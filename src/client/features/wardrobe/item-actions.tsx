@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useRevalidator } from "react-router";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/http";
+import { ItemLifecycle } from "./item-lifecycle";
 export function ItemActions({ id, revision }: { id: string; revision: number }) {
   const navigate = useNavigate();
   const revalidator = useRevalidator();
@@ -37,6 +38,7 @@ export function ItemActions({ id, revision }: { id: string; revision: number }) 
           {pending ? "复制中…" : "复制衣物"}
         </Button>
       </div>
+      <ItemLifecycle id={id} />
       {error && (
         <>
           <p role="alert" className="feedback-error">
