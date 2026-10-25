@@ -1,3 +1,8 @@
 allowBuilds:
   esbuild: true
   workerd: true
+# 上游工具尚未更新的安全补丁；升级上游后可移除对应覆盖。
+overrides:
+  '@cloudflare/vitest-plugin>zod': 4.6.7
+  'miniflare>undici': 7.30.1
+  '@esbuild-kit/core-utils>esbuild': 0.25.12
