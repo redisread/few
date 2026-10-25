@@ -1,8 +1,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { ItemInput } from "../../shared/item-input";
-import { commitWardrobeChange } from "../db/commit";
+import { commitWardrobeChange, prepared } from "../db/commit";
 import { itemScenes, itemSeasons, items } from "../db/schema/items";
+import { HttpError } from "../http";
 
 export async function createItem(
   db: D1Database,
@@ -10,6 +11,17 @@ export async function createItem(
   expectedRevision: number,
   input: ItemInput,
 ) {
+  if (input.sceneIds.length) {
+    const matched = await prepared(
+      db,
+      sql`SELECT COUNT(*) AS count FROM scenes WHERE user_id=${userId} AND id IN (${sql.join(
+        input.sceneIds.map((id) => sql`${id}`),
+        sql`,`,
+      )})`,
+    ).first<{ count: number }>();
+    if (matched?.count !== input.sceneIds.length)
+      throw new HttpError(422, "所选场景不存在，请刷新场景列表。");
+  }
   const id = crypto.randomUUID();
   const now = Date.now();
   const revision = await commitWardrobeChange(db, userId, expectedRevision, (guard) => [

@@ -33,6 +33,9 @@
   --primary: #128a76;
   --primary-foreground: #ffffff;
   --radius: 1rem;
+  --card: #ffffff;
+  --muted: #f0f3f1;
+  --border: #1a1d1f;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   color: var(--foreground);
   background: var(--background);
@@ -342,5 +345,288 @@ textarea {
     animation-duration: 0.01ms !important;
     /* biome-ignore lint/complexity/noImportantStyles: 用户减少动态偏好必须覆盖组件过渡 */
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* 衣橱工作区 */
+.app-shell {
+  min-height: 100dvh;
+}
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px max(24px, calc((100vw - 1280px) / 2));
+  border-bottom: 2px solid var(--border);
+  background: var(--card);
+}
+.app-header .brand {
+  text-decoration: none;
+}
+.app-header .brand small {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.app-main {
+  max-width: 1280px;
+  margin: auto;
+  padding: 42px 24px 80px;
+}
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+.page-heading h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 750;
+  letter-spacing: -1px;
+  margin-top: 8px;
+}
+.wardrobe-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.wardrobe-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 520px;
+  flex: 1;
+}
+.wardrobe-search > svg {
+  flex-shrink: 0;
+}
+.native-select {
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 32px 8px 12px;
+  background: var(--card);
+  font: inherit;
+}
+.category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 26px;
+}
+.wardrobe-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+}
+.garment-card {
+  display: block;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 3px 3px 0 var(--border);
+  transition: transform 0.15s;
+}
+.garment-card:hover {
+  transform: translateY(-3px);
+}
+.garment-art {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9ede4;
+  position: relative;
+}
+.garment-silhouette {
+  width: 60%;
+  height: 74%;
+}
+.garment-tag {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  font-size: 11px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--card);
+}
+.garment-caption {
+  padding: 16px;
+}
+.garment-caption h2 {
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.garment-caption p {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin-top: 6px;
+}
+.wardrobe-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+  padding: 64px 20px;
+  border: 2px dashed var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+.wardrobe-empty h2 {
+  font-size: 24px;
+  font-weight: 650;
+}
+.wardrobe-empty p {
+  color: var(--muted-foreground);
+}
+.item-editor {
+  max-width: 680px;
+  margin: auto;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 5px 5px 0 var(--border);
+  padding: 32px;
+}
+.optional-fields {
+  padding: 18px;
+  background: var(--muted);
+  border-radius: 10px;
+}
+.optional-fields summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.field-legend {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.choice-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.choice-grid label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  cursor: pointer;
+}
+.choice-grid input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+.form-two-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.item-detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  max-width: 960px;
+  margin: auto;
+}
+.detail-art {
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 5px 5px 0 var(--border);
+}
+.item-attributes {
+  margin-top: 24px;
+}
+.item-attributes > div {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.item-attributes dt {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.item-attributes dd {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+  .wardrobe-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .app-header {
+    padding: 16px;
+  }
+  .app-header .brand {
+    font-size: 17px;
+  }
+  .app-header .brand small {
+    font-size: 7px;
+  }
+  .app-main {
+    padding: 26px 16px 60px;
+  }
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .wardrobe-toolbar {
+    flex-wrap: wrap;
+  }
+  .wardrobe-search {
+    flex-basis: 100%;
+  }
+  .wardrobe-search > svg {
+    display: none;
+  }
+  .wardrobe-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .garment-caption {
+    padding: 12px;
+  }
+  .item-editor {
+    padding: 20px;
+  }
+  .optional-fields {
+    padding: 12px;
+  }
+  .form-two-columns {
+    grid-template-columns: 1fr;
+  }
+  .item-detail {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .detail-art {
+    max-width: 400px;
+    width: 100%;
+    margin: auto;
   }
 }

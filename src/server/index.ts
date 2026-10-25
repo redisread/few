@@ -1,9 +1,17 @@
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { createAuth } from "./auth";
+import { RevisionConflict } from "./db/commit";
+import { type AppEnv, HttpError } from "./http";
+import { wardrobe } from "./routes/wardrobe";
 
-const app = new Hono<{ Bindings: Env }>();
+const app = new Hono<AppEnv>();
 app.use("*", secureHeaders());
+app.use("*", async (c, next) => {
+  c.set("requestId", crypto.randomUUID());
+  await next();
+  c.header("X-Request-Id", c.get("requestId"));
+});
 app.get("/api/health", (c) => c.json({ status: "ok", service: "palette" }));
 app.all("/api/auth/*", async (c) => {
   const { auth, mailDelivery } = createAuth(c.env);
@@ -23,11 +31,17 @@ app.get("/api/me", async (c) => {
   if (!session.user.emailVerified) {
     return c.json({ error: "EMAIL_UNVERIFIED", message: "请先验证邮箱" }, 403);
   }
-  return c.json({ user: session.user });
+  return c.json({ user: session.user, requestId: c.get("requestId") });
 });
-app.notFound((c) => c.json({ error: "NOT_FOUND", message: "接口不存在" }, 404));
+app.route("/api", wardrobe);
+app.notFound((c) =>
+  c.json({ error: "NOT_FOUND", message: "接口不存在", requestId: c.get("requestId") }, 404),
+);
 app.onError((error, c) => {
-  const requestId = crypto.randomUUID();
+  const requestId = c.get("requestId");
+  if (error instanceof HttpError)
+    return c.json({ message: error.message, requestId }, error.status);
+  if (error instanceof RevisionConflict) return c.json({ message: error.message, requestId }, 409);
   console.error(JSON.stringify({ event: "request_failed", requestId, name: error.name }));
   return c.json({ error: "INTERNAL_ERROR", message: "服务暂时不可用，请稍后重试", requestId }, 500);
 });

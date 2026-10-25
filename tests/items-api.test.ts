@@ -1,0 +1,80 @@
+import { env } from "cloudflare:workers";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import app from "../src/server";
+
+const origin = "http://localhost:5173";
+afterEach(() => vi.restoreAllMocks());
+beforeEach(async () => {
+  await env.DB.prepare("DELETE FROM rate_limit").run();
+});
+async function signIn() {
+  const email = `${crypto.randomUUID()}@example.com`;
+  const password = "wardrobe-password-42";
+  const mail = vi.spyOn(env.EMAIL, "send").mockResolvedValue({ messageId: "test" });
+  await request("/auth/sign-up/email", "POST", { email, password, name: "衣橱测试" });
+  const message = mail.mock.calls.at(-1)?.[0];
+  if (!message || !("text" in message)) throw new Error("缺少验证邮件");
+  const url = message.text?.match(/https?:\/\/\S+/)?.[0];
+  if (!url) throw new Error("缺少验证链接");
+  await app.request(url, {}, env);
+  const login = await request("/auth/sign-in/email", "POST", { email, password });
+  return login.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+}
+function request(path: string, method = "GET", body?: unknown, cookie?: string, source = origin) {
+  return app.request(
+    `${origin}/api${path}`,
+    {
+      method,
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "192.0.2.15",
+        origin: source,
+        ...(cookie ? { cookie } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    },
+    env,
+  );
+}
+it("登录后初始化四个场景，衣物保存与过滤分页，其他账户不可读取", async () => {
+  const cookie = await signIn();
+  expect((await request("/items")).status).toBe(401);
+  const bootstrap = await request("/bootstrap", "POST", {}, cookie);
+  expect(bootstrap.status).toBe(200);
+  const initial = await bootstrap.json<{ revision: number; scenes: { id: string }[] }>();
+  expect(initial.scenes).toHaveLength(4);
+  const repeat = await (await request("/bootstrap", "POST", {}, cookie)).json<{
+    scenes: unknown[];
+  }>();
+  expect(repeat.scenes).toHaveLength(4);
+  const input = {
+    name: "白色衬衫 100%",
+    typeId: "top_shirt",
+    priceFen: 0,
+    seasons: ["spring"],
+    sceneIds: [initial.scenes[0]?.id],
+  };
+  const created = await request("/items", "POST", { revision: 0, item: input }, cookie);
+  expect(created.status).toBe(201);
+  const result = await created.json<{ id: string; revision: number }>();
+  expect(result.revision).toBe(1);
+  expect((await request(`/items/${result.id}`, "GET", undefined, cookie)).status).toBe(200);
+  const filtered = await (
+    await request("/items?q=100%25&season=spring&limit=1", "GET", undefined, cookie)
+  ).json<{ items: { name: string }[] }>();
+  expect(filtered.items).toHaveLength(1);
+  expect((await request("/items", "POST", { revision: 0, item: input }, cookie)).status).toBe(409);
+  const other = await signIn();
+  expect((await request(`/items/${result.id}`, "GET", undefined, other)).status).toBe(404);
+  expect(
+    (await request("/items", "POST", { revision: 1, item: input }, cookie, "https://evil.example"))
+      .status,
+  ).toBe(403);
+  expect(
+    (await request("/items", "POST", { revision: 1, item: { ...input, priceFen: -2 } }, cookie))
+      .status,
+  ).toBe(422);
+});

@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+import setup from "./setup";
+
+test.beforeEach(() => setup());
+
 test("访客进入登录页，错误保留输入，重置失效可重新申请", async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

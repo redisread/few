@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
+  // 各项目共享一个本地 D1；邮箱夹具通过 Wrangler 写入，串行避免跨进程锁竞争。
+  workers: 1,
   use: { baseURL: "http://localhost:5173", trace: "retain-on-failure" },
   projects: [
     {

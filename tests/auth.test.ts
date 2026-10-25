@@ -32,6 +32,30 @@ beforeEach(async () => {
 });
 
 describe("真实 Workers/D1 邮箱密码认证", () => {
+  it("过期密码重置 token 不能修改密码", async () => {
+    const send = vi.spyOn(env.EMAIL, "send").mockResolvedValue({ messageId: "expired-test" });
+    const email = `${crypto.randomUUID()}@example.com`;
+    const password = "unchanged-password-42";
+    await authRequest("sign-up/email", { name: "过期测试", email, password });
+    await app.request(latestEmailURL(send.mock.calls.at(-1)?.[0]), {}, env);
+    await authRequest("request-password-reset", { email, redirectTo: `${origin}/reset-password` });
+    const redirect = await app.request(latestEmailURL(send.mock.calls.at(-1)?.[0]), {}, env);
+    const token = new URL(redirect.headers.get("location") ?? origin).searchParams.get("token");
+    expect(token).toBeTruthy();
+    await env.DB.prepare("UPDATE verification SET expires_at=0 WHERE identifier=?")
+      .bind(`reset-password:${token}`)
+      .run();
+    expect(
+      (
+        await authRequest("reset-password", {
+          token: token ?? "",
+          newPassword: "must-not-be-saved",
+        })
+      ).status,
+    ).toBe(400);
+    expect((await authRequest("sign-in/email", { email, password })).status).toBe(200);
+  });
+
   it("密码重置令旧会话失效，重置 token 不可重复使用", async () => {
     const send = vi.spyOn(env.EMAIL, "send").mockResolvedValue({ messageId: "test-message" });
     const email = `${crypto.randomUUID()}@example.com`;
