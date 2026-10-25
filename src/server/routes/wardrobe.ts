@@ -7,6 +7,7 @@ import {
   sceneInputSchema,
 } from "../../shared/item-contracts";
 import { clearanceQuerySchema, clearanceSchema, deleteItemSchema } from "../../shared/lifecycle";
+import { typeChangeQuerySchema, updateItemSchema } from "../../shared/type-changes";
 import { type AppEnv, HttpError, readJson } from "../http";
 import { requireUser } from "../middleware/require-user";
 import { bootstrap, readWardrobe } from "../services/bootstrap";
@@ -17,6 +18,7 @@ import { listItems } from "../services/item-list";
 import { createItem, getItem } from "../services/items";
 import { listClearances } from "../services/lifecycle-read";
 import { createScene } from "../services/scenes";
+import { previewTypeChange } from "../services/type-changes";
 
 export const wardrobe = new Hono<AppEnv>();
 for (const path of ["/bootstrap", "/items", "/items/*", "/scenes", "/clearances"]) {
@@ -70,9 +72,16 @@ wardrobe.get("/items/:id", async (c) => {
 });
 
 wardrobe.patch("/items/:id", async (c) => {
-  const input = await readJson(c, createItemSchema);
+  const input = await readJson(c, updateItemSchema);
   return c.json({
-    ...(await updateItem(c.env.DB, c.get("userId"), c.req.param("id"), input.revision, input.item)),
+    ...(await updateItem(
+      c.env.DB,
+      c.get("userId"),
+      c.req.param("id"),
+      input.revision,
+      input.item,
+      input.resolutions,
+    )),
     requestId: c.get("requestId"),
   });
 });
@@ -126,6 +135,15 @@ wardrobe.get("/clearances", async (c) => {
   if (!query.success) throw new HttpError(422, "筛选条件无效");
   return c.json({
     ...(await listClearances(c.env.DB, c.get("userId"), query.data)),
+    requestId: c.get("requestId"),
+  });
+});
+
+wardrobe.get("/items/:id/type-change", async (c) => {
+  const query = typeChangeQuerySchema.safeParse(c.req.query());
+  if (!query.success) throw new HttpError(422, "衣物类型无效");
+  return c.json({
+    ...(await previewTypeChange(c.env.DB, c.get("userId"), c.req.param("id"), query.data.typeId)),
     requestId: c.get("requestId"),
   });
 });

@@ -61,6 +61,14 @@ it("登录后初始化四个场景，衣物保存与过滤分页，其他账户�
   expect(created.status).toBe(201);
   const result = await created.json<{ id: string; revision: number }>();
   expect(result.revision).toBe(1);
+  expect(
+    (await request(`/items/${result.id}/type-change?typeId=bottom_skirt`, "GET", undefined, cookie))
+      .status,
+  ).toBe(200);
+  expect(
+    (await request(`/items/${result.id}/type-change?typeId=invalid`, "GET", undefined, cookie))
+      .status,
+  ).toBe(422);
   expect((await request(`/items/${result.id}`, "GET", undefined, cookie)).status).toBe(200);
   const filtered = await (
     await request("/items?q=100%25&season=spring&limit=1", "GET", undefined, cookie)
