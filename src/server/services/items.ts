@@ -31,7 +31,13 @@ export async function getItem(db: D1Database, userId: string, id: string) {
     orm
       .select()
       .from(items)
-      .where(and(eq(items.userId, userId), eq(items.id, id))),
+      .where(
+        and(
+          eq(items.userId, userId),
+          eq(items.id, id),
+          sql`NOT EXISTS(SELECT 1 FROM item_deletions d WHERE d.user_id=${items.userId} AND d.item_id=${items.id} AND d.restored_at IS NULL)`,
+        ),
+      ),
     orm
       .select({ season: itemSeasons.season })
       .from(itemSeasons)

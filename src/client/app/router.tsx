@@ -27,6 +27,10 @@ export const router = createBrowserRouter([
     loader: appLoader,
     Component: AppShell,
     children: [
+      { path: "outfits", lazy: () => import("@/features/outfits/outfit-list") },
+      { path: "outfits/new", lazy: () => import("@/features/outfits/outfit-editor") },
+      { path: "outfits/:id/edit", lazy: () => import("@/features/outfits/outfit-editor") },
+      { path: "outfits/:id", lazy: () => import("@/features/outfits/outfit-detail") },
       {
         index: true,
         lazy: async () => {

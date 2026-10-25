@@ -1,6 +1,6 @@
 import { LogOut, Shirt } from "lucide-react";
 import { useState } from "react";
-import { Link, Outlet, useLoaderData, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useLoaderData, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { authClient, authError } from "@/lib/auth-client";
 import type { appLoader } from "./loaders";
@@ -44,6 +44,12 @@ export function AppShell() {
           {error}
         </p>
       )}
+      <nav className="app-navigation" aria-label="主要导航">
+        <NavLink to="/" end>
+          衣橱
+        </NavLink>
+        <NavLink to="/outfits">穿搭</NavLink>
+      </nav>
       <main className="app-main">
         <Outlet />
       </main>

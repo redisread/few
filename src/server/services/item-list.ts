@@ -22,7 +22,11 @@ function cursorCondition(cursor: string): SQL {
   return sql`(i.updated_at < ${time} OR (i.updated_at = ${time} AND i.id > ${id}))`;
 }
 export async function listItems(db: D1Database, userId: string, query: ItemQuery) {
-  const predicates: SQL[] = [sql`i.user_id=${userId}`];
+  const predicates: SQL[] = [
+    sql`i.user_id=${userId}`,
+    sql`NOT EXISTS(SELECT 1 FROM item_clearances c WHERE c.user_id=i.user_id AND c.item_id=i.id AND c.restored_at IS NULL)`,
+    sql`NOT EXISTS(SELECT 1 FROM item_deletions d WHERE d.user_id=i.user_id AND d.item_id=i.id AND d.restored_at IS NULL)`,
+  ];
   if (query.q) {
     const term = `%${query.q.replace(/[!%_]/g, "!$&")}%`;
     predicates.push(

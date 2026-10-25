@@ -4,6 +4,7 @@ import { commitWardrobeChange, RevisionConflict } from "../db/commit";
 import { HttpError } from "../http";
 import { itemRelations, validateScenes } from "./item-writes";
 import { createItem, getItem } from "./items";
+import { assertTypeCapacity } from "./type-capacity";
 
 export async function updateItem(
   db: D1Database,
@@ -15,6 +16,7 @@ export async function updateItem(
   const current = await getItem(db, userId, id);
   if (!current) throw new HttpError(404, "衣物不存在");
   if (current.revision !== expectedRevision) throw new RevisionConflict();
+  if (current.typeId !== input.typeId) await assertTypeCapacity(db, userId, id, input.typeId);
   await validateScenes(db, userId, input.sceneIds);
   const revision = await commitWardrobeChange(db, userId, expectedRevision, (guard) => [
     sql`UPDATE items SET name=${input.name},type_id=${input.typeId},color_name=${input.colorName},color_hex=${input.colorHex},brand=${input.brand},purchased_on=${input.purchasedOn},price_fen=${input.priceFen},notes=${input.notes},updated_at=${Date.now()} WHERE user_id=${userId} AND id=${id} AND ${guard}`,

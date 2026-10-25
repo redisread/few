@@ -27,7 +27,7 @@ it("无引用旧图回收，衣物和穿搭引用都阻止回收，墓碑继续�
   const orphan = await ready(userId);
   const itemPhoto = await ready(userId);
   const outfitPhoto = await ready(userId);
-  await createItem(
+  const garment = await createItem(
     env.DB,
     userId,
     0,
@@ -42,11 +42,30 @@ it("无引用旧图回收，衣物和穿搭引用都阻止回收，墓碑继续�
   await env.DB.prepare("INSERT INTO outfit_images(user_id,outfit_id,asset_id) VALUES(?,?,?)")
     .bind(userId, outfit, outfitPhoto)
     .run();
+  await env.DB.prepare(
+    "INSERT INTO outfit_items(user_id,outfit_id,item_id,sort_order) VALUES(?,?,?,0)",
+  )
+    .bind(userId, outfit, garment.id)
+    .run();
+  const batch = crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO deletion_batches(id,user_id,kind,created_at) VALUES(?,?,?,?)")
+    .bind(batch, userId, "item_with_outfits", Date.now())
+    .run();
+  await env.DB.prepare("INSERT INTO item_deletions(id,user_id,batch_id,item_id) VALUES(?,?,?,?)")
+    .bind(crypto.randomUUID(), userId, batch, garment.id)
+    .run();
+  await env.DB.prepare(
+    "INSERT INTO outfit_deletions(id,user_id,batch_id,outfit_id) VALUES(?,?,?,?)",
+  )
+    .bind(crypto.randomUUID(), userId, batch, outfit)
+    .run();
   await collectAssets(env);
   for (const id of [itemPhoto, outfitPhoto])
     expect(await env.DB.prepare("SELECT status FROM assets WHERE id=?").bind(id).first()).toEqual({
       status: "ready",
     });
+  for (const id of [itemPhoto, outfitPhoto])
+    expect(await env.BUCKET.head(`users/${userId}/assets/${id}`)).not.toBeNull();
   const key = `users/${userId}/assets/${orphan}`;
   expect(await env.BUCKET.head(key)).toBeNull();
   await env.BUCKET.put(key, imageBytes());
