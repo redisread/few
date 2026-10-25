@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { createAuth } from "./auth";
 import { AssetUnavailable, RevisionConflict } from "./db/commit";
+import { isDemoUser } from "./demo/identity";
+import { resetDemoIfDue } from "./demo/reset";
 import { type AppEnv, HttpError } from "./http";
 import { assetsApi } from "./routes/assets";
 import { outfitsApi } from "./routes/outfits";
@@ -38,7 +40,11 @@ app.get("/api/me", async (c) => {
   if (!session.user.emailVerified) {
     return c.json({ error: "EMAIL_UNVERIFIED", message: "请先验证邮箱" }, 403);
   }
-  return c.json({ user: session.user, requestId: c.get("requestId") });
+  return c.json({
+    user: session.user,
+    isDemo: isDemoUser(session.user.id),
+    requestId: c.get("requestId"),
+  });
 });
 app.route("/api/stats", statsApi);
 app.route("/api/trash", trashApi);
@@ -61,6 +67,14 @@ app.onError((error, c) => {
 export default {
   fetch: app.fetch,
   scheduled(_controller: ScheduledController, env: Env, context: ExecutionContext) {
-    context.waitUntil(collectAssets(env));
+    context.waitUntil(
+      (async () => {
+        try {
+          await resetDemoIfDue(env.DB);
+        } finally {
+          await collectAssets(env);
+        }
+      })(),
+    );
   },
 } satisfies ExportedHandler<Env>;

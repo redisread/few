@@ -10,13 +10,13 @@ import { api } from "@/lib/http";
 export const loader = () =>
   authenticated(async () => {
     const [profile, stats] = await Promise.all([
-      api<{ user: { name: string; email: string } }>("/me"),
+      api<{ user: { name: string; email: string }; isDemo: boolean }>("/me"),
       api<WardrobeStats>("/stats"),
     ]);
     return { ...profile, stats };
   });
 export function Component() {
-  const { user, stats } = useLoaderData<typeof loader>();
+  const { user, stats, isDemo } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
   const navigate = useNavigate();
   const [name, setName] = useState(user.name);
@@ -45,7 +45,9 @@ export function Component() {
         <div>
           <p className="eyebrow">YOUR OWN SPACE</p>
           <h1>账户设置</h1>
-          <p className="mt-2 text-muted-foreground">你的衣橱仅自己可见。</p>
+          <p className="mt-2 text-muted-foreground">
+            {isDemo ? "公开演示账号，资料已锁定；业务数据由所有访客共享。" : "你的衣橱仅自己可见。"}
+          </p>
         </div>
       </div>
       <section className="rounded-2xl border bg-card p-6 space-y-5" aria-label="基本资料">
@@ -82,10 +84,10 @@ export function Component() {
               onChange={(event) => setName(event.target.value)}
               maxLength={100}
               required
-              disabled={pending}
+              disabled={pending || isDemo}
             />
           </label>
-          <Button disabled={pending} type="submit">
+          <Button disabled={pending || isDemo} type="submit">
             保存资料
           </Button>
         </form>

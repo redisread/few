@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient, authError } from "@/lib/auth-client";
+import { api } from "@/lib/http";
 import { copy, type Mode } from "./auth-copy";
 import { AuthLayout } from "./auth-layout";
 
@@ -166,6 +167,33 @@ export function AuthPage({ mode }: { mode: Mode }) {
           </Button>
         </form>
       )}
+      {mode === "login" && (
+        <div className="mt-5 space-y-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full palette-control"
+            disabled={pending}
+            onClick={async () => {
+              setPending(true);
+              setError("");
+              try {
+                await api("/auth/sign-in/demo", { method: "POST", body: "{}" });
+                navigate("/", { replace: true });
+              } catch (cause) {
+                setError(cause instanceof Error ? cause.message : "演示暂时不可用，请重试");
+              } finally {
+                setPending(false);
+              }
+            }}
+          >
+            进入演示
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            无需注册 · 公开共享数据 · 每天北京时间 04:00 重置
+          </p>
+        </div>
+      )}
       <div className="auth-switch">
         {mode === "login" ? (
           <>
@@ -195,7 +223,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         )}
       </div>
       <p className="auth-privacy">
-        衣物与搭配仅你可见，
+        个人账号的衣物与搭配仅你可见，
         <br />
         不必一次整理完，从第一件开始就好。
       </p>
