@@ -32,3 +32,13 @@
 - E2E 仅将立即读取图片宽度改为有界等待 `naturalWidth === 2`；保留图片可见与原宽度断言，没有拦截图片 API 或弱化成功标准。该变化覆盖浏览器图片解码的异步时序。
 
 独立执行 `pnpm exec vitest run tests/email.test.ts tests/auth.test.ts tests/items-api.test.ts`：3 个文件、12 项通过，覆盖邮件接口约定、缺少密钥、429 与无 ID 响应，以及验证、重发、密码重置、会话和衣物 API 集成。未独立重跑完整 E2E。CI 复验与真实邮件投递仍待验证；供应商接受邮件不等于用户收到。
+
+## 增量复核：Workers Builds（2026-10-25）
+
+固定范围 `01239ac...e1a570b`，仅审查工作流与部署文档，未发现新增阻塞问题。GitHub deploy job 与生产 token 引用已完整移除，quality 的测试、审计和 E2E 保留；独立使用 Ruby `YAML.parse` 解析固定提交工作流成功。
+
+文档的构建命令先冻结安装、执行 `pnpm check` 与 audit，成功后才运行迁移及部署；迁移用 `&&` 阻断失败后的上传。`check` 最后构建 production 产物，不执行会覆盖产物的本地 E2E。认证及邮件密钥保留 Worker 运行时 Secrets，不要求复制到构建环境，符合 [Workers Builds 构建与运行时配置边界](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)。
+
+文档明确 Cloudflare 不等待 GitHub Actions；合并门禁为核对当前 PR 提交的 quality 与审查结果，未假称私有仓库已有平台分支保护。首次构建保持禁用、合并后启用及真实日志验收的流程一致。此结论替代旧部署报告中“GitHub deploy job”等已过时设计描述。
+
+未读取凭据或验证控制台实际权限。已有 Workers Builds 凭据是否支持 D1 迁移、工具版本自动选择、首次实际构建和部署仍需从真实执行结果确认；不能因可复用凭据便假定其权限充分。没有业务改动，本轮未重复业务测试。

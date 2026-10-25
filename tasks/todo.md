@@ -267,7 +267,7 @@ assets状态机、R2上传验证和鉴权读取。
 
 ## [ ] 19 GitHub与自动部署
 
-用gh创建私有仓库与PR，配置检查、密钥及部署工作流。
+用gh创建私有仓库与PR，配置 Actions 质量检查及 Cloudflare Workers Builds 原生自动部署。
 
 验收：
 - [x] 远程提交存在

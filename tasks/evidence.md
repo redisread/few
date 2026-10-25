@@ -175,3 +175,9 @@
 - 新邮件适配器测试先因缺少模块失败，再实现；pnpm check通过23文件53项测试、类型/格式检查和生产构建；完整桌面/手机E2E 16/16通过。
 - 真实Actions 40196106461质量任务仅图片断言失败：图片请求成功但可见时尚未解码。改为等待原有naturalWidth=2断言成立，保留原期望值；对应桌面/手机2/2通过，仍需Linux CI复验。
 - 经用户确认完成Resend的3条DNS记录授权。控制台确认palette.jiahongw.com域名与DKIM/发送CNAME均verified；tracking未配置。创建仅该子域Sending access的palette-production密钥并成功上传Worker RESEND_API_KEY。真实邮件投递尚待部署验证。
+
+## 原生构建部署调整
+
+- 用户要求使用 Cloudflare Workers Builds 直接连接 GitHub；未创建 palette-github-deploy 令牌，也未向 GitHub 添加部署密钥。复用已有 GitHub 安装与 Workers Builds 凭据，已连接 redisread/palette 的 main；暂禁用构建，等待代码合并后启用。
+- GitHub Actions 删除部署job，保留全部质量检查；Cloudflare部署自身先check/audit，再迁移和部署。两平台独立运行，不误称 Cloudflare 会等待 Actions。
+- Resend增量独立双轴复核通过，报告已追加；Standards独立12项、Spec独立8项测试通过。生产构建dry-run绑定正确，真实部署与邮件仍待验收。
