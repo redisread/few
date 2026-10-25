@@ -2,8 +2,10 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { revisionInputSchema } from "../../shared/item-contracts";
+import { trashQuerySchema } from "../../shared/lifecycle";
 import { type AppEnv, HttpError, readJson } from "../http";
 import { requireUser } from "../middleware/require-user";
+import { listTrash } from "../services/lifecycle-read";
 import { restoreDeleted } from "../services/restorations";
 export const trashApi = new Hono<AppEnv>();
 trashApi.use(
@@ -25,6 +27,15 @@ trashApi.post("/:kind/:id/restore", async (c) => {
       { kind: kind.data, id: c.req.param("id") },
       input.revision,
     )),
+    requestId: c.get("requestId"),
+  });
+});
+
+trashApi.get("/", async (c) => {
+  const query = trashQuerySchema.safeParse(c.req.query());
+  if (!query.success) throw new HttpError(422, "筛选条件无效");
+  return c.json({
+    ...(await listTrash(c.env.DB, c.get("userId"), query.data)),
     requestId: c.get("requestId"),
   });
 });

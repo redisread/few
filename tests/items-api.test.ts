@@ -136,6 +136,9 @@ it("清理删除恢复端点校验身份、输入和预览版本", async () => {
   );
   expect(deleted.status).toBe(200);
   const { batchId } = await deleted.json<{ batchId: string }>();
+  expect((await request("/trash?kind=item", "GET", undefined, cookie)).status).toBe(200);
+  expect((await request("/clearances?scope=all", "GET", undefined, cookie)).status).toBe(200);
+  expect((await request("/trash?limit=1000", "GET", undefined, cookie)).status).toBe(422);
   const other = await signIn();
   expect(
     (await request(`/trash/batch/${batchId}/restore`, "POST", { revision: 0 }, other)).status,

@@ -6,7 +6,7 @@ import {
   revisionInputSchema,
   sceneInputSchema,
 } from "../../shared/item-contracts";
-import { clearanceSchema, deleteItemSchema } from "../../shared/lifecycle";
+import { clearanceQuerySchema, clearanceSchema, deleteItemSchema } from "../../shared/lifecycle";
 import { type AppEnv, HttpError, readJson } from "../http";
 import { requireUser } from "../middleware/require-user";
 import { bootstrap, readWardrobe } from "../services/bootstrap";
@@ -15,10 +15,11 @@ import { deleteItem } from "../services/deletions";
 import { copyItem, updateItem } from "../services/item-edit";
 import { listItems } from "../services/item-list";
 import { createItem, getItem } from "../services/items";
+import { listClearances } from "../services/lifecycle-read";
 import { createScene } from "../services/scenes";
 
 export const wardrobe = new Hono<AppEnv>();
-for (const path of ["/bootstrap", "/items", "/items/*", "/scenes"]) {
+for (const path of ["/bootstrap", "/items", "/items/*", "/scenes", "/clearances"]) {
   wardrobe.use(
     path,
     bodyLimit({
@@ -116,6 +117,15 @@ wardrobe.post("/items/:id/delete", async (c) => {
       input.revision,
       input.cascade,
     )),
+    requestId: c.get("requestId"),
+  });
+});
+
+wardrobe.get("/clearances", async (c) => {
+  const query = clearanceQuerySchema.safeParse(c.req.query());
+  if (!query.success) throw new HttpError(422, "筛选条件无效");
+  return c.json({
+    ...(await listClearances(c.env.DB, c.get("userId"), query.data)),
     requestId: c.get("requestId"),
   });
 });

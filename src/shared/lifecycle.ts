@@ -42,3 +42,32 @@ export type RestoreResult = {
   restoredOutfits: NamedEntity[];
   blockedOutfits: { id: string; name: string; dependencies: NamedEntity[] }[];
 };
+
+const pageFields = {
+  limit: z.coerce.number().int().min(1).max(60).default(30),
+  cursor: z.string().max(200).optional(),
+};
+export const clearanceQuerySchema = z.strictObject({
+  ...pageFields,
+  scope: z.enum(["current", "all"]).default("current"),
+  itemId: z.uuid().optional(),
+});
+export const trashQuerySchema = z.strictObject({
+  ...pageFields,
+  kind: z.enum(["item", "outfit"]).default("item"),
+});
+export type ClearanceQuery = z.infer<typeof clearanceQuerySchema>;
+export type TrashQuery = z.infer<typeof trashQuerySchema>;
+export type ClearanceEntry = ClearanceEvent & {
+  itemId: string;
+  name: string;
+  imageId: string | null;
+};
+export type TrashEntry = NamedEntity & {
+  deletionId: string;
+  batchId: string;
+  batchKind: "item_only" | "item_with_outfits" | "outfit_only";
+  createdAt: number;
+  imageId: string | null;
+};
+export type HistoryPage<T> = { entries: T[]; revision: number; nextCursor: string | null };
