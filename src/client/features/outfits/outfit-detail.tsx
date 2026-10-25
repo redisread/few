@@ -1,23 +1,33 @@
+import { categories, categoryLabels, garmentTypes } from "@shared/garment-types";
 import type { OutfitDetail } from "@shared/outfit-contracts";
 import { inspectOutfit, missingPartsText, outfitStatusLabels } from "@shared/outfit-rules";
-import { ArrowLeft, Copy, Pencil, Star } from "lucide-react";
+import { Copy, Pencil, Star } from "lucide-react";
 import { useState } from "react";
 import {
   Link,
   type LoaderFunctionArgs,
   useLoaderData,
+  useLocation,
   useNavigate,
+  useParams,
   useRevalidator,
 } from "react-router";
+import { useCollectionHref } from "@/app/collection-navigation";
 import { authenticated } from "@/app/loaders";
+import { RouteDialog } from "@/app/route-dialog";
 import { Button } from "@/components/ui/button";
+import { assetUrl } from "@/features/media/upload-image";
+import { GarmentPlaceholder } from "@/features/wardrobe/garment-placeholder";
 import { api } from "@/lib/http";
 import { DeleteOutfit } from "./delete-outfit";
 import { OutfitPreview } from "./outfit-preview";
 export const loader = ({ params }: LoaderFunctionArgs) =>
   authenticated(() => api<{ outfit: OutfitDetail }>(`/outfits/${params.id}`));
 export function Component() {
+  const { itemId } = useParams();
+  const location = useLocation();
   const { outfit } = useLoaderData<typeof loader>();
+  const href = useCollectionHref();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const [error, setError] = useState("");
@@ -33,7 +43,7 @@ export function Component() {
           ...(kind === "favorite" ? { favorite: !outfit.isFavorite } : {}),
         }),
       });
-      if (kind === "copy") navigate(`/outfits/${result.id}`);
+      if (kind === "copy") navigate(href(`/outfits/${result.id}`));
       else await revalidator.revalidate();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "操作失败，请重试");
@@ -42,19 +52,19 @@ export function Component() {
     }
   }
   return (
-    <>
-      <Link to="/outfits" className="text-link inline-flex gap-2 mb-6">
-        <ArrowLeft size={18} />
-        返回穿搭
-      </Link>
-      <article className="item-detail">
-        <OutfitPreview items={outfit.items} imageId={outfit.imageId} />
-        <div>
-          <p className="eyebrow">{outfitStatusLabels[outfit.status]}</p>
-          <h1 className="text-3xl font-bold mt-3">{outfit.name}</h1>
-          <div className="flex flex-wrap gap-3 my-6">
+    <RouteDialog
+      title={outfit.name}
+      closeTo={
+        itemId
+          ? `${location.pathname.toLowerCase().startsWith("/clearances/") ? "/clearances" : ""}/items/${itemId}`
+          : "/outfits"
+      }
+      busy={pending}
+      footer={
+        <>
+          <div className="flex flex-wrap gap-3">
             <Button asChild>
-              <Link to={`/outfits/${outfit.id}/edit`}>
+              <Link to={href(`/outfits/${outfit.id}/edit`)}>
                 <Pencil />
                 编辑穿搭
               </Link>
@@ -69,38 +79,94 @@ export function Component() {
             </Button>
           </div>
           <DeleteOutfit id={outfit.id} />
-          {error && (
-            <p role="alert" className="feedback-error">
-              {error}
-              <button
-                type="button"
-                className="text-link block mt-2"
-                onClick={() => {
-                  setError("");
-                  void revalidator.revalidate();
-                }}
-              >
-                刷新后重试
-              </button>
-            </p>
-          )}
-          {outfit.status === "draft" && (
-            <p className="text-muted-foreground mb-4">
-              {missingPartsText(inspectOutfit(outfit.items).missingGroups)}
-            </p>
-          )}
-          <ul className="space-y-3">
-            {outfit.items.map((item) => (
-              <li key={item.id} className="outfit-member">
-                <Link to={`/items/${item.id}`}>{item.name}</Link>
-                {item.cleared && (
-                  <span className="text-destructive text-sm">已清理 · 请替换或移除</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </article>
-    </>
+        </>
+      }
+    >
+      <div className="flex justify-between items-center mb-4">
+        <span className={`outfit-status status-${outfit.status}`}>
+          {outfitStatusLabels[outfit.status]}
+        </span>
+      </div>
+      <OutfitPreview items={outfit.items} />
+      {outfit.imageId && (
+        <img className="detail-outfit-cover" src={assetUrl(outfit.imageId)} alt="穿搭效果图" />
+      )}
+      {error && (
+        <p role="alert" className="feedback-error">
+          {error}
+          <button
+            type="button"
+            className="text-link block mt-2"
+            onClick={() => {
+              setError("");
+              void revalidator.revalidate();
+            }}
+          >
+            刷新后重试
+          </button>
+        </p>
+      )}
+      {outfit.status === "draft" && (
+        <p className="text-muted-foreground mb-4">
+          {missingPartsText(inspectOutfit(outfit.items).missingGroups)}
+        </p>
+      )}
+      {outfit.status !== "draft" && (
+        <p className="info-note">
+          {outfit.status === "valid"
+            ? "组合完整，可以直接穿出门。"
+            : `包含已清理衣物：${outfit.items
+                .filter((item) => item.cleared)
+                .map((item) => item.name)
+                .join("、")}。请替换或移除。`}
+        </p>
+      )}
+      {categories
+        .filter((category) => outfit.items.some((item) => item.category === category))
+        .map((category) => (
+          <section className="member-group" key={category}>
+            <h3>{categoryLabels[category]}</h3>
+            {outfit.items
+              .filter((item) => item.category === category)
+              .map((item) => (
+                <Link
+                  className="outfit-member"
+                  to={
+                    itemId
+                      ? href(
+                          `${location.pathname.toLowerCase().startsWith("/clearances/") ? "/clearances" : ""}/items/${item.id}`,
+                        )
+                      : href(`/outfits/${outfit.id}/items/${item.id}`)
+                  }
+                  state={
+                    itemId ? { dialogReturnTo: location.pathname + location.search } : undefined
+                  }
+                  key={item.id}
+                >
+                  <span className="member-thumb">
+                    {item.imageId ? (
+                      <img src={assetUrl(item.imageId)} alt="" />
+                    ) : (
+                      <GarmentPlaceholder
+                        category={item.category}
+                        typeId={item.typeId}
+                        color={item.colorHex}
+                      />
+                    )}
+                  </span>
+                  <span className="grow">
+                    {item.name}
+                    <small className="block text-muted-foreground">
+                      {garmentTypes.find((type) => type.id === item.typeId)?.name}
+                    </small>
+                  </span>
+                  {item.cleared && (
+                    <span className="text-destructive text-sm">已清理 · 请替换或移除</span>
+                  )}
+                </Link>
+              ))}
+          </section>
+        ))}
+    </RouteDialog>
   );
 }

@@ -66,8 +66,9 @@ test("统计口径与空衣橱回顾", async ({ page, request }) => {
     ).toBe(true);
   }
   await page.reload();
-  await expect(page.getByText("暂无在用衣物", { exact: true })).toBeVisible();
+  await expect(page.getByText(/暂无在用衣物。/)).toBeVisible();
   await expect(page.getByRole("status", { name: "当前清理数量", exact: true })).toHaveText("2 件");
+  await page.getByText("自定义清理日期", { exact: true }).click();
   await page.getByLabel("清理开始日期").fill("2026-10-26");
   await page.getByRole("button", { name: "筛选清理日期", exact: true }).click();
   await expect(page.getByRole("status", { name: "当前清理数量", exact: true })).toHaveText("0 件");

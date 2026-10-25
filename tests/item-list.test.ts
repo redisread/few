@@ -26,6 +26,10 @@ it("游标列表无重复，组合属性不放大条数，通配符当文字查�
     );
   const first = await listItems(env.DB, userId, { limit: 2, season: "spring" });
   expect(first.items).toHaveLength(2);
+  expect(first.totalCount).toBe(3);
+  expect(first.currentCount).toBe(3);
+  expect(first.items[0]?.seasons).toEqual(["spring", "summer"]);
+  expect(first.items[0]?.sceneIds).toHaveLength(initial.scenes.length);
   expect(first.nextCursor).toBeTruthy();
   const next = await listItems(env.DB, userId, {
     limit: 2,
@@ -33,6 +37,7 @@ it("游标列表无重复，组合属性不放大条数，通配符当文字查�
     cursor: first.nextCursor ?? undefined,
   });
   expect(next.items).toHaveLength(1);
+  expect(next.totalCount).toBe(3);
   expect(next.nextCursor).toBeNull();
   expect(new Set([...first.items, ...next.items].map((item) => item.id)).size).toBe(3);
   expect((await listItems(env.DB, userId, { limit: 30, q: "%_!" })).items).toHaveLength(1);

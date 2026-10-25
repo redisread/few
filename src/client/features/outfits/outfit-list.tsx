@@ -1,14 +1,25 @@
 import type { OutfitList } from "@shared/outfit-contracts";
-import { outfitStatusLabels } from "@shared/outfit-rules";
+import { inspectOutfit, missingPartsText, outfitStatusLabels } from "@shared/outfit-rules";
 import { Plus, Star } from "lucide-react";
-import { Link, type LoaderFunctionArgs, useLoaderData, useSearchParams } from "react-router";
+import {
+  Link,
+  type LoaderFunctionArgs,
+  Outlet,
+  useLoaderData,
+  useSearchParams,
+} from "react-router";
+import { collectionSearch, useCollectionHref } from "@/app/collection-navigation";
 import { authenticated } from "@/app/loaders";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/http";
+import { OutfitCardActions } from "./outfit-card-actions";
 import { OutfitPreview } from "./outfit-preview";
 export const loader = ({ request }: LoaderFunctionArgs) =>
-  authenticated(() => api<OutfitList>(`/outfits${new URL(request.url).search}`));
+  authenticated(() =>
+    api<OutfitList>(`/outfits${collectionSearch(new URL(request.url).search, true)}`),
+  );
 export function Component() {
+  const href = useCollectionHref();
   const data = useLoaderData<typeof loader>();
   const [params, setParams] = useSearchParams();
   return (
@@ -20,7 +31,7 @@ export function Component() {
           <p className="mt-2 text-muted-foreground">把喜欢的组合留下，下一次不用从头搭配。</p>
         </div>
         <Button asChild className="palette-button">
-          <Link to="/outfits/new">
+          <Link to={href("/outfits/new")}>
             <Plus />
             新建穿搭
           </Link>
@@ -28,11 +39,11 @@ export function Component() {
       </div>
       <nav className="category-tabs" aria-label="穿搭筛选">
         {[
-          ["all", "全部"],
-          ["favorite", "收藏"],
-          ["valid", "有效"],
-          ["draft", "草稿"],
-          ["invalid", "失效"],
+          ["all", `全部 ${data.counts.total}`],
+          ["favorite", `收藏 ${data.counts.favorite}`],
+          ["valid", `有效 ${data.counts.valid}`],
+          ["draft", `草稿 ${data.counts.draft}`],
+          ["invalid", `失效 ${data.counts.invalid}`],
         ].map(([key, label]) => (
           <Button
             key={key}
@@ -47,28 +58,51 @@ export function Component() {
       {data.outfits.length ? (
         <div className="outfit-grid">
           {data.outfits.map((outfit) => (
-            <Link className="garment-card outfit-card" key={outfit.id} to={`/outfits/${outfit.id}`}>
-              <OutfitPreview compact items={outfit.items} imageId={outfit.imageId} />
-              <div className="garment-caption">
-                <h2>{outfit.name}</h2>
-                <p>
-                  <span className={`outfit-status status-${outfit.status}`}>
-                    {outfitStatusLabels[outfit.status]}
-                  </span>
-                  <span>{outfit.items.length}件单品</span>
-                  {outfit.isFavorite && <Star size={15} fill="currentColor" aria-label="已收藏" />}
-                </p>
-              </div>
-            </Link>
+            <article className="garment-card outfit-card" key={outfit.id}>
+              <Link className="block" to={href(`/outfits/${outfit.id}`)}>
+                <OutfitPreview compact items={outfit.items} imageId={outfit.imageId} />
+                <div className="garment-caption">
+                  <h2>{outfit.name}</h2>
+                  <p>
+                    <span className={`outfit-status status-${outfit.status}`}>
+                      {outfitStatusLabels[outfit.status]}
+                    </span>
+                    <span>{outfit.items.length}件单品</span>
+                    {outfit.isFavorite && (
+                      <Star size={15} fill="currentColor" aria-label="已收藏" />
+                    )}
+                  </p>
+                  <p className="text-xs mt-2">
+                    {outfit.status === "draft"
+                      ? missingPartsText(inspectOutfit(outfit.items).missingGroups)
+                      : outfit.status === "invalid"
+                        ? `已清理：${outfit.items
+                            .filter((item) => item.cleared)
+                            .map((item) => item.name)
+                            .join("、")}`
+                        : "组合完整"}
+                  </p>
+                </div>
+              </Link>
+              <OutfitCardActions outfit={outfit} revision={data.revision} />
+            </article>
           ))}
         </div>
       ) : (
         <div className="wardrobe-empty">
-          <h2>这里还没有穿搭</h2>
+          <h2>
+            {params.get("filter") && params.get("filter") !== "all"
+              ? "当前筛选下没有穿搭"
+              : "这里还没有穿搭"}
+          </h2>
           <p>先选几件单品，不完整也可以存为草稿。</p>
-          <Button asChild>
-            <Link to="/outfits/new">创建第一套穿搭</Link>
-          </Button>
+          {params.get("filter") && params.get("filter") !== "all" ? (
+            <Button onClick={() => setParams({})}>查看全部</Button>
+          ) : (
+            <Button asChild>
+              <Link to={href("/outfits/new")}>创建第一套穿搭</Link>
+            </Button>
+          )}
         </div>
       )}
       <div className="flex justify-center gap-3 mt-8">
@@ -91,6 +125,15 @@ export function Component() {
           </Button>
         )}
       </div>
+    </>
+  );
+}
+
+export function OutfitCollection() {
+  return (
+    <>
+      <Component />
+      <Outlet />
     </>
   );
 }

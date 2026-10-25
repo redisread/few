@@ -1,9 +1,11 @@
 import { dispositionLabels, dispositions, type ItemImpact } from "@shared/lifecycle";
 import { useState } from "react";
-import { useNavigate, useRevalidator } from "react-router";
+import { useLocation, useNavigate, useRevalidator } from "react-router";
+import { useCollectionHref } from "@/app/collection-navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { ApiError, api } from "@/lib/http";
 
 function today() {
@@ -11,6 +13,8 @@ function today() {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 export function ItemLifecycle({ id, restoreOnly = false }: { id: string; restoreOnly?: boolean }) {
+  const href = useCollectionHref();
+  const location = useLocation();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const [mode, setMode] = useState<"clear" | "delete" | null>(null);
@@ -50,7 +54,16 @@ export function ItemLifecycle({ id, restoreOnly = false }: { id: string; restore
     try {
       await api(`/items/${id}/${action}`, { method: "POST", body: JSON.stringify(body) });
       setMode(null);
-      if (mode === "delete") navigate("/");
+      if (mode === "delete")
+        navigate(
+          href(
+            location.pathname.toLowerCase().startsWith("/outfits/")
+              ? "/outfits"
+              : location.pathname.toLowerCase().startsWith("/clearances/")
+                ? "/clearances"
+                : "/",
+          ),
+        );
       else await revalidator.revalidate();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "操作失败，请重试");
@@ -61,15 +74,15 @@ export function ItemLifecycle({ id, restoreOnly = false }: { id: string; restore
   }
   return (
     <>
-      <div className="flex flex-wrap gap-3 mt-4">
-        <Button variant="outline" onClick={() => void preview("clear")}>
-          {restoreOnly ? "恢复到衣橱" : "清理衣物"}
-        </Button>
+      <div className="flex flex-wrap gap-3">
         {!restoreOnly && (
           <Button variant="outline" onClick={() => void preview("delete")}>
             移入回收站
           </Button>
         )}
+        <Button variant="default" onClick={() => void preview("clear")}>
+          {restoreOnly ? "恢复到衣橱" : "清理衣物"}
+        </Button>
       </div>
       <Dialog
         open={mode !== null}
@@ -77,98 +90,112 @@ export function ItemLifecycle({ id, restoreOnly = false }: { id: string; restore
           if (!open && !pending) setMode(null);
         }}
       >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto" showCloseButton={!pending}>
-          <DialogTitle>
-            {mode === "delete" ? "移入回收站" : impact?.clearance ? "恢复这件衣物" : "清理这件衣物"}
-          </DialogTitle>
-          <DialogDescription>
-            {mode === "delete"
-              ? "删除后可从回收站恢复。其他衣物不受影响。"
-              : "清理保留历史，恢复后会重新判断相关穿搭状态。"}
-          </DialogDescription>
-          {pending && !impact && <p role="status">正在读取影响清单…</p>}
-          {impact && (
-            <>
-              <p className="font-semibold">{impact.item.name}</p>
-              <p>
-                {mode === "delete"
-                  ? `关联 ${impact.outfits.length} 套穿搭`
-                  : `${impact.outfits.length} 套关联穿搭将重新判断状态`}
-              </p>
-              {impact.outfits.length > 0 && (
-                <ul className="max-h-40 overflow-y-auto list-disc pl-5">
-                  {impact.outfits.map((outfit) => (
-                    <li key={outfit.id}>{outfit.name}</li>
-                  ))}
-                </ul>
-              )}
-              {mode === "clear" && !impact.clearance && (
-                <form
-                  id="clearance-form"
-                  className="space-y-4"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void submit();
-                  }}
-                >
-                  <p>确认后，这些关联穿搭将显示为失效。</p>
-                  <label htmlFor="clearance-date" className="block space-y-2">
-                    清理日期
-                    <Input
-                      id="clearance-date"
-                      type="date"
-                      required
-                      value={date}
-                      onChange={(event) => setDate(event.target.value)}
-                      disabled={pending}
-                    />
-                  </label>
-                  <label className="block space-y-2">
-                    去向
-                    <select
-                      className="native-select w-full"
-                      value={disposition}
-                      onChange={(event) => setDisposition(event.target.value as typeof disposition)}
-                      disabled={pending}
-                    >
-                      {dispositions.map((value) => (
-                        <option key={value} value={value}>
-                          {dispositionLabels[value]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label htmlFor="clearance-reason" className="block space-y-2">
-                    清理原因
-                    <Input
-                      id="clearance-reason"
-                      maxLength={1000}
-                      value={reason}
-                      onChange={(event) => setReason(event.target.value)}
-                      disabled={pending}
-                    />
-                  </label>
-                </form>
-              )}
-              {mode === "clear" && impact.clearance && (
+        <DialogContent className="prototype-dialog" showCloseButton={!pending}>
+          <header className="prototype-dialog-head">
+            <DialogTitle>
+              {mode === "delete"
+                ? "移入回收站"
+                : impact?.clearance
+                  ? "恢复这件衣物"
+                  : "清理这件衣物"}
+            </DialogTitle>
+          </header>
+          <div className="prototype-dialog-body space-y-4">
+            <DialogDescription>
+              {mode === "delete"
+                ? "删除后可从回收站恢复。其他衣物不受影响。"
+                : "清理保留历史，恢复后会重新判断相关穿搭状态。"}
+            </DialogDescription>
+            {pending && !impact && <p role="status">正在读取影响清单…</p>}
+            {impact && (
+              <>
+                <p className="font-semibold">{impact.item.name}</p>
                 <p>
-                  当前去向：{dispositionLabels[impact.clearance.disposition]}
-                  。恢复后衣物回到在用衣橱，此次清理记录仍保留。
+                  {mode === "delete"
+                    ? `关联 ${impact.outfits.length} 套穿搭`
+                    : `${impact.outfits.length} 套关联穿搭将重新判断状态`}
                 </p>
-              )}
-            </>
-          )}
-          {error && (
-            <p role="alert" className="feedback-error">
-              {error}
-            </p>
-          )}
-          {(stale || (!impact && !pending)) && (
-            <Button variant="outline" disabled={pending} onClick={() => mode && void preview(mode)}>
-              重新读取并确认影响
-            </Button>
-          )}
-          <div className="flex flex-wrap gap-3">
+                {impact.outfits.length > 0 && (
+                  <ul className="max-h-40 overflow-y-auto list-disc pl-5">
+                    {impact.outfits.map((outfit) => (
+                      <li key={outfit.id}>{outfit.name}</li>
+                    ))}
+                  </ul>
+                )}
+                {mode === "clear" && !impact.clearance && (
+                  <form
+                    id="clearance-form"
+                    className="space-y-4"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void submit();
+                    }}
+                  >
+                    <p>确认后，这些关联穿搭将显示为失效。</p>
+                    <label htmlFor="clearance-date" className="block space-y-2">
+                      清理日期
+                      <Input
+                        id="clearance-date"
+                        type="date"
+                        required
+                        value={date}
+                        onChange={(event) => setDate(event.target.value)}
+                        disabled={pending}
+                      />
+                    </label>
+                    <fieldset>
+                      <legend className="field-legend">去向</legend>
+                      <div className="filter-chips">
+                        {dispositions.map((value) => (
+                          <Button
+                            type="button"
+                            key={value}
+                            disabled={pending}
+                            variant={disposition === value ? "default" : "outline"}
+                            aria-pressed={disposition === value}
+                            onClick={() => setDisposition(value)}
+                          >
+                            {dispositionLabels[value]}
+                          </Button>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <label htmlFor="clearance-reason" className="block space-y-2">
+                      清理原因
+                      <Textarea
+                        id="clearance-reason"
+                        maxLength={1000}
+                        value={reason}
+                        onChange={(event) => setReason(event.target.value)}
+                        disabled={pending}
+                      />
+                    </label>
+                  </form>
+                )}
+                {mode === "clear" && impact.clearance && (
+                  <p>
+                    当前去向：{dispositionLabels[impact.clearance.disposition]}
+                    。恢复后衣物回到在用衣橱，此次清理记录仍保留。
+                  </p>
+                )}
+              </>
+            )}
+            {error && (
+              <p role="alert" className="feedback-error">
+                {error}
+              </p>
+            )}
+            {(stale || (!impact && !pending)) && (
+              <Button
+                variant="outline"
+                disabled={pending}
+                onClick={() => mode && void preview(mode)}
+              >
+                重新读取并确认影响
+              </Button>
+            )}
+          </div>
+          <footer className="prototype-dialog-foot">
             <Button variant="outline" disabled={pending} onClick={() => setMode(null)}>
               取消
             </Button>
@@ -202,7 +229,7 @@ export function ItemLifecycle({ id, restoreOnly = false }: { id: string; restore
                 )}
               </>
             )}
-          </div>
+          </footer>
         </DialogContent>
       </Dialog>
     </>

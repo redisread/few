@@ -17,7 +17,14 @@ test("导航等待保留内容、键盘跳转与减少动态效果", async ({ pa
   });
   await page.route("**/api/outfits*", async (route) => {
     await held;
-    await route.fulfill({ json: { outfits: [], revision: 0, nextCursor: null } });
+    await route.fulfill({
+      json: {
+        outfits: [],
+        revision: 0,
+        nextCursor: null,
+        counts: { total: 0, valid: 0, invalid: 0, draft: 0, favorite: 0 },
+      },
+    });
   });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "我的衣橱" })).toBeVisible();
@@ -26,7 +33,7 @@ test("导航等待保留内容、键盘跳转与减少动态效果", async ({ pa
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
   await page.getByRole("button", { name: "筛选", exact: true }).click();
-  await page.getByRole("combobox", { name: "季节", exact: true }).selectOption("spring");
+  await page.getByRole("button", { name: "春", exact: true }).click();
   await page.screenshot({
     path: `test-results/filter-${test.info().project.name}.png`,
     animations: "disabled",
@@ -34,8 +41,11 @@ test("导航等待保留内容、键盘跳转与减少动态效果", async ({ pa
   await page.getByRole("button", { name: "取消", exact: true }).click();
   await expect(page).not.toHaveURL(/season=/);
   await page.getByRole("button", { name: "筛选", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "季节", exact: true })).toHaveValue("");
-  await page.getByRole("combobox", { name: "季节", exact: true }).selectOption("spring");
+  await expect(page.getByRole("button", { name: "春", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await page.getByRole("button", { name: "春", exact: true }).click();
   await page.getByRole("button", { name: "应用筛选", exact: true }).click();
   await expect(page).toHaveURL(/season=spring/);
   await expect(page.getByRole("dialog")).not.toBeVisible();
@@ -50,13 +60,13 @@ test("导航等待保留内容、键盘跳转与减少动态效果", async ({ pa
   await expect(page.getByRole("heading", { name: "我的穿搭" })).toBeVisible();
   await expect(page.locator(".navigation-feedback")).toBeEmpty();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const button = page.getByRole("button", { name: "全部", exact: true });
+  const button = page.getByRole("button", { name: "全部 0", exact: true });
   expect(
     await button.evaluate((node) => parseFloat(getComputedStyle(node).transitionDuration)),
   ).toBeLessThan(0.001);
   await expect(button).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "草稿", exact: true }).click();
-  await expect(page.getByRole("button", { name: "草稿", exact: true })).toHaveAttribute(
+  await page.getByRole("button", { name: "草稿 0", exact: true }).click();
+  await expect(page.getByRole("button", { name: "草稿 0", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );

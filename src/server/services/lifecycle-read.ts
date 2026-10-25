@@ -10,7 +10,7 @@ import type {
 import { prepared } from "../db/commit";
 import { HttpError } from "../http";
 
-function cursorPredicate(cursor: string | undefined, time: SQL, id: SQL) {
+export function cursorPredicate(cursor: string | undefined, time: SQL, id: SQL) {
   if (!cursor) return sql`1`;
   let value: unknown;
   try {
@@ -48,7 +48,7 @@ export async function listClearances(db: D1Database, userId: string, query: Clea
   return page<ClearanceEntry>(
     db,
     userId,
-    sql`SELECT c.id,c.item_id AS itemId,i.name,c.cleared_on AS clearedOn,c.disposition,c.reason,c.created_at AS createdAt,c.restored_at AS restoredAt,c.restore_source AS restoreSource,(SELECT asset_id FROM item_images im WHERE im.user_id=i.user_id AND im.item_id=i.id AND im.position=0) AS imageId FROM item_clearances c JOIN items i ON i.user_id=c.user_id AND i.id=c.item_id WHERE c.user_id=${userId} AND ${query.scope === "current" ? sql`c.restored_at IS NULL` : sql`1`} AND ${query.itemId ? sql`c.item_id=${query.itemId}` : sql`1`} AND NOT EXISTS(SELECT 1 FROM item_deletions d WHERE d.user_id=i.user_id AND d.item_id=i.id AND d.restored_at IS NULL) AND ${cursorPredicate(query.cursor, sql`c.created_at`, sql`c.id`)} ORDER BY c.created_at DESC,c.id ASC LIMIT ${query.limit + 1}`,
+    sql`SELECT (SELECT category FROM garment_types WHERE id=i.type_id) AS category,i.type_id AS typeId,c.id,c.item_id AS itemId,i.name,c.cleared_on AS clearedOn,c.disposition,c.reason,c.created_at AS createdAt,c.restored_at AS restoredAt,c.restore_source AS restoreSource,(SELECT asset_id FROM item_images im WHERE im.user_id=i.user_id AND im.item_id=i.id AND im.position=0) AS imageId FROM item_clearances c JOIN items i ON i.user_id=c.user_id AND i.id=c.item_id WHERE c.user_id=${userId} AND ${query.scope === "current" ? sql`c.restored_at IS NULL` : sql`1`} AND ${query.itemId ? sql`c.item_id=${query.itemId}` : sql`1`} AND NOT EXISTS(SELECT 1 FROM item_deletions d WHERE d.user_id=i.user_id AND d.item_id=i.id AND d.restored_at IS NULL) AND ${cursorPredicate(query.cursor, sql`c.created_at`, sql`c.id`)} ORDER BY c.created_at DESC,c.id ASC LIMIT ${query.limit + 1}`,
     query.limit,
     (row) => row.id,
   );

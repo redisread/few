@@ -2,11 +2,12 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { revisionInputSchema } from "../../shared/item-contracts";
-import { trashQuerySchema } from "../../shared/lifecycle";
+import { trashBatchQuerySchema, trashQuerySchema } from "../../shared/lifecycle";
 import { type AppEnv, HttpError, readJson } from "../http";
 import { requireUser } from "../middleware/require-user";
 import { listTrash } from "../services/lifecycle-read";
 import { previewRestoration, restoreDeleted } from "../services/restorations";
+import { listTrashBatches } from "../services/trash-batches";
 export const trashApi = new Hono<AppEnv>();
 trashApi.use(
   "*",
@@ -31,6 +32,11 @@ trashApi.post("/:kind/:id/restore", async (c) => {
   });
 });
 
+trashApi.get("/batches", async (c) => {
+  const query = trashBatchQuerySchema.safeParse(c.req.query());
+  if (!query.success) throw new HttpError(422, "分页条件无效");
+  return c.json(await listTrashBatches(c.env.DB, c.get("userId"), query.data));
+});
 trashApi.get("/", async (c) => {
   const query = trashQuerySchema.safeParse(c.req.query());
   if (!query.success) throw new HttpError(422, "筛选条件无效");

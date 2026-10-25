@@ -29,26 +29,89 @@ export const router = createBrowserRouter([
       { path: "account", lazy: () => import("@/features/account/account-page") },
       { path: "stats", lazy: () => import("@/features/stats/stats-page") },
       { path: "trash", lazy: () => import("@/features/trash/trash-page") },
-      { path: "clearances", lazy: () => import("@/features/wardrobe/clearance-history") },
-      { path: "outfits", lazy: () => import("@/features/outfits/outfit-list") },
-      { path: "outfits/new", lazy: () => import("@/features/outfits/outfit-editor") },
-      { path: "outfits/:id/edit", lazy: () => import("@/features/outfits/outfit-editor") },
-      { path: "outfits/:id", lazy: () => import("@/features/outfits/outfit-detail") },
       {
-        index: true,
+        path: "clearances",
+        shouldRevalidate: () => true,
+        lazy: async () => {
+          const page = await import("@/features/wardrobe/clearance-history");
+          return { loader: page.loader, Component: page.HistoryCollection };
+        },
+        children: [
+          { index: true, element: null },
+          { path: "items/:id/edit", lazy: loadItemForm },
+          {
+            path: "items/:itemId/outfits/:id",
+            lazy: () => import("@/features/outfits/outfit-detail"),
+          },
+          {
+            path: "items/:itemId/outfits/:id/edit",
+            lazy: () => import("@/features/outfits/outfit-editor"),
+          },
+          {
+            path: "items/:id",
+            lazy: async () => {
+              const page = await import("@/features/wardrobe/item-detail");
+              return { Component: page.ItemDetailPage, loader: page.itemDetailLoader };
+            },
+          },
+        ],
+      },
+      {
+        path: "outfits",
+        id: "outfits",
+        shouldRevalidate: () => true,
+        lazy: async () => {
+          const page = await import("@/features/outfits/outfit-list");
+          return {
+            loader: page.loader,
+            Component: page.OutfitCollection,
+          };
+        },
+        children: [
+          { index: true, element: null },
+          { path: "new", lazy: () => import("@/features/outfits/outfit-editor") },
+          { path: ":outfitId/items/:id/edit", lazy: loadItemForm },
+          {
+            path: ":outfitId/items/:id",
+            lazy: async () => {
+              const page = await import("@/features/wardrobe/item-detail");
+              return { Component: page.ItemDetailPage, loader: page.itemDetailLoader };
+            },
+          },
+          { path: ":id/edit", lazy: () => import("@/features/outfits/outfit-editor") },
+          { path: ":id", lazy: () => import("@/features/outfits/outfit-detail") },
+        ],
+      },
+      {
+        id: "wardrobe",
+        shouldRevalidate: () => true,
         lazy: async () => {
           const page = await import("@/features/wardrobe/wardrobe-page");
-          return { Component: page.WardrobePage, loader: page.wardrobeLoader };
+          return {
+            loader: page.wardrobeLoader,
+            Component: page.WardrobeCollection,
+          };
         },
-      },
-      { path: "items/new", lazy: loadItemForm },
-      { path: "items/:id/edit", lazy: loadItemForm },
-      {
-        path: "items/:id",
-        lazy: async () => {
-          const page = await import("@/features/wardrobe/item-detail");
-          return { Component: page.ItemDetailPage, loader: page.itemDetailLoader };
-        },
+        children: [
+          { index: true, element: null },
+          { path: "items/new", lazy: loadItemForm },
+          { path: "items/:id/edit", lazy: loadItemForm },
+          {
+            path: "items/:itemId/outfits/:id",
+            lazy: () => import("@/features/outfits/outfit-detail"),
+          },
+          {
+            path: "items/:itemId/outfits/:id/edit",
+            lazy: () => import("@/features/outfits/outfit-editor"),
+          },
+          {
+            path: "items/:id",
+            lazy: async () => {
+              const page = await import("@/features/wardrobe/item-detail");
+              return { Component: page.ItemDetailPage, loader: page.itemDetailLoader };
+            },
+          },
+        ],
       },
     ],
     ErrorBoundary: RouteError,

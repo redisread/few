@@ -3,7 +3,8 @@ import type { ItemInput } from "@shared/item-input";
 import { inspectOutfit, outfitStatusLabels } from "@shared/outfit-rules";
 import type { TypeChangePlan, TypeResolution } from "@shared/type-changes";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
+import { useCollectionHref } from "@/app/collection-navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http";
@@ -24,6 +25,8 @@ export function TypeChangeDialog({
   draft: ItemInput;
   onClose: () => void;
 }) {
+  const location = useLocation();
+  const href = useCollectionHref();
   const navigate = useNavigate();
   const [plan, setPlan] = useState(initial);
   const [selected, setSelected] = useState(() => choices(initial));
@@ -64,7 +67,7 @@ export function TypeChangeDialog({
         method: "PATCH",
         body: JSON.stringify({ revision: plan.revision, item: draft, resolutions }),
       });
-      navigate(`/items/${plan.itemId}`, { replace: true });
+      navigate(href(`/items/${plan.itemId}`), { replace: true, state: location.state });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "保存失败，请重试");
       if (cause instanceof ApiError && cause.status === 409) setStale(true);

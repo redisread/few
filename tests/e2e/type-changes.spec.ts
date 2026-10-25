@@ -53,7 +53,16 @@ test("类型变更统一处理在用与回收站穿搭", async ({ page, request 
     outfit: { name: "旧组合", itemIds: [a.id, b.id], imageId: null },
   });
   await post(`/api/outfits/${two.id}/delete`, { revision: 4 });
-  await page.goto(`/items/${a.id}/edit`);
+  await page.goto(`/items/${a.id}`);
+  await page
+    .getByRole("dialog", { name: "衣物详情" })
+    .getByRole("link", { name: /在用组合/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: "在用组合" })
+    .getByRole("link", { name: /白衬衫/ })
+    .click();
+  await page.getByRole("link", { name: "编辑衣物", exact: true }).click();
   await page.getByLabel("衣物类型").selectOption("bottom_skirt");
   await page.getByRole("button", { name: "保存衣物", exact: true }).click();
   const dialog = page.getByRole("dialog");
@@ -93,4 +102,6 @@ test("类型变更统一处理在用与回收站穿搭", async ({ page, request 
   expect(outfit.outfit.items.map((row: { id: string }) => row.id)).toEqual([a.id]);
   expect((await page.request.get(`/api/items/${b.id}`)).status()).toBe(200);
   expect((await page.request.get(`/api/outfits/${two.id}`)).status()).toBe(404);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "在用组合" })).toBeVisible();
 });
