@@ -13,7 +13,14 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       route.fulfill({ json: { items: [], revision: 0, nextCursor: null } }),
     );
     await page.route("**/api/outfits*", (route) =>
-      route.fulfill({ json: { outfits: [], revision: 0, nextCursor: null } }),
+      route.fulfill({
+        json: {
+          outfits: [],
+          revision: 0,
+          nextCursor: null,
+          counts: { total: 0, valid: 0, invalid: 0, draft: 0, favorite: 0 },
+        },
+      }),
     );
     let release = () => {};
     const held = new Promise<void>((resolve) => {
@@ -25,7 +32,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     });
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "我的衣橱" })).toBeVisible();
-    const nav = page.getByRole("navigation", { name: "主要导航" });
+    const nav = page.getByRole("navigation", { name: "主要导航", includeHidden: true });
     const pill = nav.locator(".nav-pill");
     await expect(pill).toHaveCount(1);
     const from = (await pill.boundingBox())?.x ?? -1;
@@ -74,12 +81,18 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
           .toBeLessThan(2);
       }
       await page.goto("/ITEMS/new/");
-      await expect(nav.getByRole("link", { name: "衣橱" })).toHaveAttribute("aria-current", "page");
-      await expect(pill).toHaveCount(1);
+      await expect(nav.getByRole("link", { name: "衣橱", includeHidden: true })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await expect(page.locator(".nav-pill")).toHaveCount(1);
       await page.goto("/OUTFITS/");
       await expect(nav.getByRole("link", { name: "穿搭" })).toHaveAttribute("aria-current", "page");
       await page.goBack();
-      await expect(nav.getByRole("link", { name: "衣橱" })).toHaveAttribute("aria-current", "page");
+      await expect(nav.getByRole("link", { name: "衣橱", includeHidden: true })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
       await page.screenshot({
         path: `test-results/navigation-${test.info().project.name}-${reducedMotion}.png`,
         animations: "disabled",

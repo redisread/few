@@ -1,30 +1,43 @@
 import { garmentTypes, seasonLabels } from "@shared/garment-types";
 import type { Bootstrap, ItemDetail as Item } from "@shared/item-contracts";
-import { ArrowLeft } from "lucide-react";
+import type { ItemImpact } from "@shared/lifecycle";
+import { outfitStatusLabels } from "@shared/outfit-rules";
 import { useState } from "react";
-import { Link, type LoaderFunctionArgs, useLoaderData, useSearchParams } from "react-router";
+import {
+  Link,
+  type LoaderFunctionArgs,
+  useLoaderData,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import { authenticated } from "@/app/loaders";
+import { RouteDialog } from "@/app/route-dialog";
 import { assetUrl } from "@/features/media/upload-image";
 import { api } from "@/lib/http";
 import { GarmentPlaceholder } from "./garment-placeholder";
 import { ItemActions } from "./item-actions";
 export async function itemDetailLoader({ params }: LoaderFunctionArgs) {
   return authenticated(async () => {
-    const [{ item }, bootstrap] = await Promise.all([
+    const [{ item }, bootstrap, impact] = await Promise.all([
       api<{ item: Item }>(`/items/${params.id}`),
       api<Bootstrap>("/scenes"),
+      api<ItemImpact>(`/items/${params.id}/impact`),
     ]);
-    return { item, scenes: bootstrap.scenes };
+    return { item, scenes: bootstrap.scenes, related: impact.outfits };
   });
 }
 export function ItemDetailPage() {
-  const { item, scenes } = useLoaderData<typeof itemDetailLoader>();
+  const { item, scenes, related } = useLoaderData<typeof itemDetailLoader>();
   const [params] = useSearchParams();
+  const { outfitId } = useParams();
+  const location = useLocation();
   const [selected, setSelected] = useState(0);
   const imageId = item.imageIds[selected] ?? item.imageIds[0];
   const type = garmentTypes.find((type) => type.id === item.typeId);
   const values = [
     ["类型", type?.name],
+    ["颜色", item.colorName],
     ["季节", item.seasons.map((season) => seasonLabels[season]).join("、")],
     [
       "使用场景",
@@ -33,17 +46,28 @@ export function ItemDetailPage() {
         .map((scene) => scene.name)
         .join("、"),
     ],
-    ["颜色", item.colorName],
     ["品牌", item.brand],
     ["购入日期", item.purchasedOn],
-    ["购买价格", item.priceFen === null ? null : `¥${(item.priceFen / 100).toFixed(2)}`],
+    [
+      "购买价格",
+      item.priceFen === null ? "未填写（不计为 0 元）" : `¥${(item.priceFen / 100).toFixed(2)}`,
+    ],
   ];
   return (
-    <>
-      <Link to="/" className="text-link inline-flex gap-2 items-center mb-6">
-        <ArrowLeft size={18} />
-        返回衣橱
-      </Link>
+    <RouteDialog
+      title="衣物详情"
+      closeTo={
+        typeof location.state?.dialogReturnTo === "string" &&
+        location.state.dialogReturnTo.startsWith("/")
+          ? location.state.dialogReturnTo
+          : outfitId
+            ? `/outfits/${outfitId}`
+            : location.pathname.toLowerCase().startsWith("/clearances/")
+              ? "/clearances"
+              : "/"
+      }
+      footer={<ItemActions id={item.id} revision={item.revision} />}
+    >
       {params.has("created") && (
         <aside className="rounded-2xl border bg-primary/10 p-5 mb-6 space-y-2">
           <h2 className="font-semibold">衣物已加入，试着搭配一下</h2>
@@ -53,7 +77,7 @@ export function ItemDetailPage() {
           </Link>
         </aside>
       )}
-      <article className="item-detail">
+      <article className="prototype-item-detail">
         <div>
           <div className="garment-art detail-art">
             {imageId ? (
@@ -79,9 +103,7 @@ export function ItemDetailPage() {
           )}
         </div>
         <div>
-          <p className="eyebrow">YOUR WARDROBE</p>
-          <h1 className="text-3xl font-bold mt-3 break-words">{item.name}</h1>
-          <ItemActions id={item.id} revision={item.revision} />
+          <h2 className="text-xl font-bold break-words">{item.name}</h2>
           <dl className="item-attributes">
             {values.map(([label, value]) => (
               <div key={label}>
@@ -100,6 +122,37 @@ export function ItemDetailPage() {
           )}
         </div>
       </article>
-    </>
+      <section className="related-outfits">
+        <h3>
+          关联穿搭 <span>({related.length})</span>
+        </h3>
+        {related.length ? (
+          related.map((outfit) => (
+            <Link
+              key={outfit.id}
+              to={
+                outfitId
+                  ? `/outfits/${outfit.id}${location.search}`
+                  : `${location.pathname.replace(/\/$/, "")}/outfits/${outfit.id}${location.search}`
+              }
+              className="outfit-member"
+            >
+              <span>
+                {outfit.name}
+                <small className="block text-muted-foreground">{outfit.summary}</small>
+              </span>
+              <span className={`outfit-status status-${outfit.status}`}>
+                {outfitStatusLabels[outfit.status]}
+              </span>
+            </Link>
+          ))
+        ) : (
+          <p className="text-muted-foreground text-sm mt-2">还没有穿搭使用这件衣物。</p>
+        )}
+      </section>
+      <Link className="text-link text-sm" to={`/clearances?scope=all&itemId=${item.id}`}>
+        查看这件衣物的清理记录
+      </Link>
+    </RouteDialog>
   );
 }

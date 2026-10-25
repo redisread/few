@@ -1,5 +1,7 @@
 import { z } from "zod";
+import type { Category } from "./garment-types";
 import { revisionSchema } from "./item-input";
+import type { OutfitStatus } from "./outfit-rules";
 export const dispositions = ["sold", "donated", "discarded", "other"] as const;
 export const dispositionLabels = {
   sold: "出售",
@@ -32,7 +34,7 @@ export type ClearanceEvent = {
 };
 export type ItemImpact = {
   item: NamedEntity;
-  outfits: NamedEntity[];
+  outfits: (NamedEntity & { status: OutfitStatus; summary: string })[];
   clearance: ClearanceEvent | null;
   revision: number;
 };
@@ -59,6 +61,7 @@ export const trashQuerySchema = z.strictObject({
 export type ClearanceQuery = z.infer<typeof clearanceQuerySchema>;
 export type TrashQuery = z.infer<typeof trashQuerySchema>;
 export type ClearanceEntry = ClearanceEvent & {
+  category: Category;
   itemId: string;
   name: string;
   imageId: string | null;
@@ -71,3 +74,20 @@ export type TrashEntry = NamedEntity & {
   imageId: string | null;
 };
 export type HistoryPage<T> = { entries: T[]; revision: number; nextCursor: string | null };
+
+export type TrashBatchEntry = TrashEntry & {
+  kind: "item" | "outfit";
+  typeName: string | null;
+  dependencies: NamedEntity[];
+};
+export type TrashBatch = { id: string; createdAt: number; entries: TrashBatchEntry[] };
+export type TrashBatches = {
+  batches: TrashBatch[];
+  revision: number;
+  nextCursor: string | null;
+  counts: { items: number; outfits: number };
+};
+export const trashBatchQuerySchema = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(20).default(10),
+  cursor: z.string().max(200).optional(),
+});

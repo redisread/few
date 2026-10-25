@@ -1,8 +1,10 @@
 import { categories, categoryLabels, garmentTypes } from "@shared/garment-types";
 import type { Bootstrap, ItemDetail } from "@shared/item-contracts";
-import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
-import { Link, type LoaderFunctionArgs, useLoaderData } from "react-router";
+import { LoaderCircle, Save } from "lucide-react";
+import { useState } from "react";
+import { type LoaderFunctionArgs, useLoaderData } from "react-router";
 import { authenticated } from "@/app/loaders";
+import { RouteDialog } from "@/app/route-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,15 +40,36 @@ function ItemFormFields({ initial }: { initial: ItemFormData }) {
     submit,
     refreshVersion,
   } = useItemForm(initial);
+  const [expanded, setExpanded] = useState(Boolean(initial.item));
   return (
-    <section className="item-editor">
-      <Link to="/" className="text-link inline-flex gap-2 items-center mb-6">
-        <ArrowLeft size={18} />
-        返回衣橱
-      </Link>
-      <h1 className="text-3xl font-bold">{initial.item ? "编辑衣物" : "添加衣物"}</h1>
-      <p className="mt-2 text-muted-foreground">先记录名称与类型，其他信息可以慢慢补充。</p>
-      <form onSubmit={submit} className="mt-8 space-y-6">
+    <RouteDialog
+      title={initial.item ? "编辑衣物" : "添加衣物"}
+      closeTo={initial.item ? `/items/${initial.item.id}` : "/"}
+      busy={pending || imageBusy}
+      footer={
+        <>
+          <Button
+            variant="ghost"
+            aria-expanded={expanded}
+            aria-controls="item-optional"
+            onClick={() => setExpanded(!expanded)}
+          >
+            补充可选信息
+          </Button>
+          {conflict ? (
+            <Button disabled={pending || imageBusy} onClick={refreshVersion}>
+              刷新版本并保留输入
+            </Button>
+          ) : (
+            <Button type="submit" form="item-form" disabled={pending || imageBusy}>
+              {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
+              {pending ? "正在保存…" : "保存衣物"}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <form id="item-form" onSubmit={submit} className="space-y-5">
         <ImagePicker value={imageIds} onChange={setImageIds} onBusyChange={setImageBusy} />
         <div className="space-y-2">
           <Label htmlFor="item-name">
@@ -89,32 +112,19 @@ function ItemFormFields({ initial }: { initial: ItemFormData }) {
             ))}
           </select>
         </div>
-        <ItemOptionalFields
-          initialScenes={initial.scenes}
-          initialItem={initial.item}
-          revision={revision}
-          onRevision={setRevision}
-        />
+        <div id="item-optional" hidden={!expanded}>
+          <ItemOptionalFields
+            initialScenes={initial.scenes}
+            initialItem={initial.item}
+            revision={revision}
+            onRevision={setRevision}
+          />
+        </div>
         {error && (
           <p role="alert" className="feedback-error">
             {error}
           </p>
         )}
-        <div className="flex flex-wrap gap-3">
-          {conflict ? (
-            <Button type="button" disabled={pending || imageBusy} onClick={refreshVersion}>
-              刷新版本并保留输入
-            </Button>
-          ) : (
-            <Button type="submit" disabled={pending || imageBusy} className="palette-button">
-              {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
-              {pending ? "正在保存…" : "保存衣物"}
-            </Button>
-          )}
-          <Button variant="outline" asChild>
-            <Link to="/">取消</Link>
-          </Button>
-        </div>
       </form>
       {typeChange && (
         <TypeChangeDialog
@@ -123,6 +133,6 @@ function ItemFormFields({ initial }: { initial: ItemFormData }) {
           onClose={closeTypeChange}
         />
       )}
-    </section>
+    </RouteDialog>
   );
 }

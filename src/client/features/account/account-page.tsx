@@ -1,4 +1,5 @@
 import { profileSchema } from "@shared/profile";
+import type { WardrobeStats } from "@shared/stats";
 import { useState } from "react";
 import { Link, useLoaderData, useNavigate, useRevalidator } from "react-router";
 import { authenticated } from "@/app/loaders";
@@ -7,9 +8,15 @@ import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/http";
 export const loader = () =>
-  authenticated(() => api<{ user: { name: string; email: string } }>("/me"));
+  authenticated(async () => {
+    const [profile, stats] = await Promise.all([
+      api<{ user: { name: string; email: string } }>("/me"),
+      api<WardrobeStats>("/stats"),
+    ]);
+    return { ...profile, stats };
+  });
 export function Component() {
-  const { user } = useLoaderData<typeof loader>();
+  const { user, stats } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
   const navigate = useNavigate();
   const [name, setName] = useState(user.name);
@@ -30,7 +37,10 @@ export function Component() {
     }
   }
   return (
-    <div className="max-w-2xl">
+    <div>
+      <Link className="text-link" to="/">
+        返回衣橱
+      </Link>
       <div className="page-heading">
         <div>
           <p className="eyebrow">YOUR OWN SPACE</p>
@@ -40,12 +50,8 @@ export function Component() {
       </div>
       <section className="rounded-2xl border bg-card p-6 space-y-5" aria-label="基本资料">
         <h2 className="text-xl font-semibold">基本资料</h2>
-        <div>
-          <p className="text-sm text-muted-foreground">邮箱地址 · 已验证</p>
-          <p className="break-all mt-1">{user.email}</p>
-        </div>
         <form
-          className="space-y-4"
+          className="profile-form"
           onSubmit={async (event) => {
             event.preventDefault();
             setError("");
@@ -83,6 +89,11 @@ export function Component() {
             保存资料
           </Button>
         </form>
+        <div>
+          <p className="text-sm text-muted-foreground">邮箱地址 · 已验证</p>
+          <p className="break-all mt-1">{user.email}</p>
+        </div>
+
         {message && <p role="status">{message}</p>}
         {error && (
           <p role="alert" className="feedback-error">
@@ -91,15 +102,32 @@ export function Component() {
         )}
       </section>
       <section className="rounded-2xl border bg-card p-6 my-6 space-y-4">
-        <h2 className="text-xl font-semibold">回收站</h2>
+        <h2 className="text-xl font-semibold">数据一览</h2>
+        <div className="metric-grid">
+          {[
+            ["当前衣物", stats.current.count],
+            ["穿搭", stats.outfits.total],
+            ["已清理", stats.totalClearances],
+            ["回收站", stats.trash.items + stats.trash.outfits],
+          ].map(([label, count]) => (
+            <div className="metric-card" key={label}>
+              <h3>{label}</h3>
+              <p>{count}</p>
+            </div>
+          ))}
+        </div>
         <p className="text-muted-foreground">查看和恢复已删除的衣物与穿搭，内容不会自动清除。</p>
         <Button variant="outline" asChild>
           <Link to="/trash">打开回收站</Link>
         </Button>
       </section>
-      <Button variant="outline" disabled={pending} onClick={() => void logout()}>
-        退出当前账户
-      </Button>
+      <section className="danger-panel">
+        <h2>退出登录</h2>
+        <p>退出当前账户，衣橱数据会安全保存在云端。</p>
+        <Button variant="destructive" disabled={pending} onClick={() => void logout()}>
+          退出当前账户
+        </Button>
+      </section>
     </div>
   );
 }

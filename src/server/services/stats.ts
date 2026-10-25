@@ -11,7 +11,7 @@ export async function readStats(
   const live = sql`i.user_id=${userId} AND NOT EXISTS(SELECT 1 FROM item_deletions d WHERE d.user_id=i.user_id AND d.item_id=i.id AND d.restored_at IS NULL)`;
   const active = sql`${live} AND NOT EXISTS(SELECT 1 FROM item_clearances c WHERE c.user_id=i.user_id AND c.item_id=i.id AND c.restored_at IS NULL)`;
   const cleared = sql`${live} AND c.restored_at IS NULL AND ${query.from ? sql`c.cleared_on>=${query.from}` : sql`1`} AND ${query.to ? sql`c.cleared_on<=${query.to}` : sql`1`}`;
-  const [totals, types, seasons, scenes, clearTypes, dispositions, outfits, integrity] =
+  const [totals, types, seasons, scenes, clearTypes, dispositions, outfits, integrity, additional] =
     await db.batch<Record<string, unknown>>([
       prepared(
         db,
@@ -42,6 +42,10 @@ export async function readStats(
         sql`SELECT ${statusSql()} AS status,COUNT(*) AS count,SUM(o.is_favorite) AS favorite FROM outfits o WHERE o.user_id=${userId} AND NOT EXISTS(SELECT 1 FROM outfit_deletions d WHERE d.user_id=o.user_id AND d.outfit_id=o.id AND d.restored_at IS NULL) GROUP BY status`,
       ),
       prepared(db, outfitIntegrityQuery(userId)),
+      prepared(
+        db,
+        sql`SELECT (SELECT COUNT(*) FROM item_deletions WHERE user_id=${userId} AND restored_at IS NULL) AS items, (SELECT COUNT(*) FROM outfit_deletions WHERE user_id=${userId} AND restored_at IS NULL) AS outfits, (SELECT COUNT(*) FROM items i JOIN item_clearances c ON c.user_id=i.user_id AND c.item_id=i.id WHERE ${live} AND c.restored_at IS NULL) AS totalClearances`,
+      ),
     ]);
   assertOutfitIntegrity(integrity);
   if (!totals || !types || !seasons || !scenes || !clearTypes || !dispositions || !outfits)
@@ -63,6 +67,11 @@ export async function readStats(
   }
   const byType = clearTypes.results as CountGroup[];
   return {
+    trash: {
+      items: Number(additional?.results[0]?.items ?? 0),
+      outfits: Number(additional?.results[0]?.outfits ?? 0),
+    },
+    totalClearances: Number(additional?.results[0]?.totalClearances ?? 0),
     current: {
       ...total,
       priceCoverage: total.count ? total.pricedCount / total.count : null,

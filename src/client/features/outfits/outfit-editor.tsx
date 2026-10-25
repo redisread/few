@@ -1,5 +1,5 @@
 import { type Category, categories, categoryLabels } from "@shared/garment-types";
-import type { Bootstrap } from "@shared/item-contracts";
+import type { Bootstrap, ItemSummary } from "@shared/item-contracts";
 import { type OutfitDetail, type OutfitItem, outfitInputSchema } from "@shared/outfit-contracts";
 import {
   inspectOutfit,
@@ -7,15 +7,18 @@ import {
   outfitLimits,
   outfitStatusLabels,
 } from "@shared/outfit-rules";
-import { ArrowLeft, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useState } from "react";
-import { Link, type LoaderFunctionArgs, useLoaderData, useNavigate } from "react-router";
+import { type LoaderFunctionArgs, useLoaderData, useNavigate } from "react-router";
+import { useCollectionHref } from "@/app/collection-navigation";
 import { authenticated } from "@/app/loaders";
+import { RouteDialog } from "@/app/route-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ImagePicker } from "@/features/media/image-picker";
 import { ApiError, api } from "@/lib/http";
+import { InlineItemRail } from "./inline-item-rail";
 import { ItemSelector } from "./item-selector";
 import { OutfitPreview } from "./outfit-preview";
 export async function loader({ params }: LoaderFunctionArgs) {
@@ -32,6 +35,7 @@ export function Component() {
   return <Editor key={data.outfit?.id ?? "new"} data={data} />;
 }
 function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
+  const href = useCollectionHref();
   const navigate = useNavigate();
   const [name, setName] = useState(data.outfit?.name ?? "");
   const [items, setItems] = useState<OutfitItem[]>(data.outfit?.items ?? []);
@@ -45,6 +49,26 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
   const inspection = inspectOutfit(items);
+  function toggle(item: ItemSummary) {
+    setError("");
+    if (items.some((entry) => entry.id === item.id)) {
+      setItems(items.filter((entry) => entry.id !== item.id));
+      return;
+    }
+    const limit = outfitLimits[item.category];
+    if (limit === 1) {
+      setItems([
+        ...items.filter((entry) => entry.category !== item.category),
+        { ...item, cleared: false },
+      ]);
+      return;
+    }
+    if (limit && items.filter((entry) => entry.category === item.category).length >= limit) {
+      setError(`${categoryLabels[item.category]}最多${limit}件，请先取消一个已选单品。`);
+      return;
+    }
+    setItems([...items, { ...item, cleared: false }]);
+  }
   async function save() {
     const parsed = outfitInputSchema.safeParse({
       name,
@@ -65,7 +89,7 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
           body: JSON.stringify({ revision, outfit: parsed.data }),
         },
       );
-      navigate(`/outfits/${result.id}`, { replace: true });
+      navigate(href(`/outfits/${result.id}`), { replace: true });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "保存失败");
       setConflict(cause instanceof ApiError && cause.status === 409);
@@ -87,12 +111,40 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
     }
   }
   return (
-    <>
-      <Link to="/outfits" className="text-link inline-flex gap-2 mb-6">
-        <ArrowLeft size={18} />
-        返回穿搭
-      </Link>
-      <h1 className="text-3xl font-bold mb-6">{data.outfit ? "编辑穿搭" : "创建穿搭"}</h1>
+    <RouteDialog
+      title={data.outfit ? "编辑穿搭" : "创建穿搭"}
+      wide
+      closeTo={data.outfit ? `/outfits/${data.outfit.id}` : "/outfits"}
+      busy={busy || imageBusy}
+      footer={
+        <>
+          <Button
+            variant="outline"
+            disabled={busy || imageBusy}
+            onClick={() =>
+              navigate(href(data.outfit ? `/outfits/${data.outfit.id}` : "/outfits"), {
+                replace: true,
+              })
+            }
+          >
+            取消
+          </Button>
+          <Button
+            className="palette-button"
+            disabled={busy || imageBusy || inspection.conflicts.length > 0}
+            onClick={conflict ? refresh : save}
+          >
+            {busy
+              ? "请稍候…"
+              : conflict
+                ? "刷新版本并保留选择"
+                : inspection.status === "draft"
+                  ? "保存草稿"
+                  : "保存穿搭"}
+          </Button>
+        </>
+      }
+    >
       <div className="outfit-editor-layout">
         <section className="space-y-6">
           <div className="space-y-2">
@@ -105,6 +157,12 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
               onChange={(event) => setName(event.target.value)}
             />
           </div>
+          <OutfitPreview items={items} />
+          <p className="info-note">
+            {inspection.status === "draft"
+              ? missingPartsText(inspection.missingGroups)
+              : `当前状态：${outfitStatusLabels[inspection.status]}`}
+          </p>
           {categories.map((category) => (
             <section key={category} className="outfit-slot">
               <div className="flex items-center justify-between gap-3">
@@ -120,7 +178,8 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
                   选择{categoryLabels[category]}
                 </Button>
               </div>
-              <ul className="space-y-2 mt-3">
+              <InlineItemRail category={category} selected={items} onToggle={toggle} />
+              <ul className="selected-items">
                 {items
                   .filter((item) => item.category === category)
                   .map((item) => (
@@ -146,16 +205,13 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
           ))}
         </section>
         <aside className="space-y-5">
-          <OutfitPreview items={items} imageId={imageIds[0]} />
-          <p className="font-medium">当前状态：{outfitStatusLabels[inspection.status]}</p>
-          {inspection.status === "draft" && <p>{missingPartsText(inspection.missingGroups)}</p>}
           {inspection.conflicts.map((issue) => (
             <p role="alert" key={issue.category} className="feedback-error">
               {issue.label}最多{issue.limit}件，请移除多余单品。
             </p>
           ))}
-          <details className="optional-fields">
-            <summary>添加上身效果图（可选）</summary>
+          <section className="optional-fields">
+            <h2>添加上身效果图（可选）</h2>
             <div className="pt-4">
               <ImagePicker
                 value={imageIds}
@@ -164,25 +220,12 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
                 maxCount={1}
               />
             </div>
-          </details>
+          </section>
           {error && (
             <p role="alert" className="feedback-error">
               {error}
             </p>
           )}
-          <Button
-            className="w-full palette-button"
-            disabled={busy || imageBusy || inspection.conflicts.length > 0}
-            onClick={conflict ? refresh : save}
-          >
-            {busy
-              ? "请稍候…"
-              : conflict
-                ? "刷新版本并保留选择"
-                : inspection.status === "draft"
-                  ? "保存草稿"
-                  : "保存穿搭"}
-          </Button>
         </aside>
       </div>
       {selecting && (
@@ -191,16 +234,10 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
           category={selecting}
           scenes={data.scenes}
           selected={items.map((item) => item.id)}
-          onToggle={(item) =>
-            setItems(
-              items.some((selected) => selected.id === item.id)
-                ? items.filter((selected) => selected.id !== item.id)
-                : [...items, { ...item, cleared: false }],
-            )
-          }
+          onToggle={toggle}
           onClose={() => setSelecting(null)}
         />
       )}
-    </>
+    </RouteDialog>
   );
 }

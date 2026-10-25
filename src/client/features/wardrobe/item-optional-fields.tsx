@@ -16,10 +16,13 @@ export function ItemOptionalFields({
   revision: number;
   onRevision: (value: number) => void;
 }) {
+  const [color, setColor] = useState({
+    name: initialItem?.colorName ?? "",
+    hex: initialItem?.colorHex ?? "",
+  });
   const [scenes, setScenes] = useState(initialScenes);
   return (
-    <details className="optional-fields">
-      <summary>补充季节、场景与购入信息</summary>
+    <div className="optional-fields">
       <div className="space-y-6 pt-5">
         <fieldset>
           <legend className="field-legend">适合季节</legend>
@@ -60,17 +63,46 @@ export function ItemOptionalFields({
             onRevision(nextRevision);
           }}
         />
-        <div className="form-two-columns">
-          <div className="space-y-2">
-            <Label htmlFor="item-color">颜色</Label>
-            <Input
-              id="item-color"
-              defaultValue={initialItem?.colorName ?? ""}
-              name="colorName"
-              maxLength={40}
-              placeholder="例如：米白、多色"
-            />
+        <fieldset>
+          <legend className="field-legend">选择颜色</legend>
+          <div className="color-swatches">
+            {[
+              ["白色", "#FFFFFF"],
+              ["米色", "#E9DFC8"],
+              ["灰色", "#929292"],
+              ["黑色", "#252525"],
+              ["蓝色", "#5F8DCB"],
+              ["绿色", "#7D9D80"],
+              ["红色", "#CF6765"],
+              ["粉色", "#EBA8BC"],
+              ["黄色", "#EACD69"],
+              ["棕色", "#99745B"],
+              ["紫色", "#AB94BF"],
+            ].map(([name, hex]) => (
+              <button
+                key={name}
+                type="button"
+                aria-label={name}
+                aria-pressed={color.hex === hex}
+                style={{ background: hex }}
+                onClick={() => setColor({ name: name ?? "", hex: hex ?? "" })}
+              />
+            ))}
           </div>
+          <input type="hidden" name="colorHex" value={color.hex} />
+        </fieldset>
+        <div className="space-y-2">
+          <Label htmlFor="item-color">颜色</Label>
+          <Input
+            id="item-color"
+            value={color.name}
+            onChange={(event) => setColor({ name: event.target.value, hex: "" })}
+            name="colorName"
+            maxLength={40}
+            placeholder="未选择 / 自定义颜色"
+          />
+        </div>
+        <div className="form-two-columns">
           <div className="space-y-2">
             <Label htmlFor="item-brand">品牌</Label>
             <Input
@@ -80,8 +112,6 @@ export function ItemOptionalFields({
               maxLength={100}
             />
           </div>
-        </div>
-        <div className="form-two-columns">
           <div className="space-y-2">
             <Label htmlFor="item-date">购入日期</Label>
             <Input
@@ -91,6 +121,8 @@ export function ItemOptionalFields({
               type="date"
             />
           </div>
+        </div>
+        <div className="form-two-columns">
           <div className="space-y-2">
             <Label htmlFor="item-price">购买价格（元）</Label>
             <Input
@@ -100,22 +132,22 @@ export function ItemOptionalFields({
               }
               name="price"
               inputMode="decimal"
-              placeholder="未填写"
+              placeholder="未填写（不计为 0 元）"
               maxLength={15}
             />
           </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="item-notes">备注</Label>
-          <Textarea
-            id="item-notes"
-            defaultValue={initialItem?.notes ?? ""}
-            name="notes"
-            maxLength={2000}
-            placeholder="面料、尺码，或你喜欢它的原因"
-          />
+          <div className="space-y-2">
+            <Label htmlFor="item-notes">备注</Label>
+            <Textarea
+              id="item-notes"
+              defaultValue={initialItem?.notes ?? ""}
+              name="notes"
+              maxLength={2000}
+              placeholder="面料、尺码，或你喜欢它的原因"
+            />
+          </div>
         </div>
       </div>
-    </details>
+    </div>
   );
 }

@@ -109,6 +109,10 @@ export async function listOutfits(
     ),
     prepared(db, sql`SELECT revision FROM wardrobe_revisions WHERE user_id=${userId}`),
     prepared(db, outfitIntegrityQuery(userId)),
+    prepared(
+      db,
+      sql`SELECT ${statusSql()} AS status, COUNT(*) AS count, SUM(o.is_favorite) AS favorite FROM outfits o WHERE o.user_id=${userId} AND ${live} GROUP BY status`,
+    ),
   ]);
   assertOutfitIntegrity(results[3]);
   const rows = results[0]?.results as Row[];
@@ -116,7 +120,20 @@ export async function listOutfits(
   const revision = Number(results[2]?.results[0]?.revision ?? 0);
   const visible = rows.slice(0, query.limit);
   const last = visible.at(-1);
+  const counts = { total: 0, valid: 0, invalid: 0, draft: 0, favorite: 0 };
+  const summary = results[4];
+  if (!summary) throw new Error("穿搭计数快照不完整");
+  for (const row of summary.results as {
+    status: "valid" | "draft" | "invalid";
+    count: number;
+    favorite: number;
+  }[]) {
+    counts[row.status] = row.count;
+    counts.total += row.count;
+    counts.favorite += row.favorite;
+  }
   return {
+    counts,
     outfits: visible.map((row) => assemble(row, members, revision)),
     revision,
     nextCursor:

@@ -8,6 +8,8 @@ export const statsQuerySchema = z
 export type StatsQuery = z.infer<typeof statsQuerySchema>;
 export type CountGroup = { id: string; name: string; count: number };
 export type WardrobeStats = {
+  trash: { items: number; outfits: number };
+  totalClearances: number;
   current: {
     count: number;
     pricedCount: number;

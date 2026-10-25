@@ -51,7 +51,9 @@ test("清理影响确认、恢复与联动删除", async ({ page, request }) => 
   const outfit = await outfitResponse.json();
   await page.goto(`/items/${item.id}`);
   await page.getByRole("button", { name: "清理衣物", exact: true }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog").filter({
+    has: page.getByRole("heading", { name: /^(清理这件衣物|恢复这件衣物|移入回收站)$/ }),
+  });
   await expect(dialog.getByText("通勤组合", { exact: true })).toBeVisible();
   await dialog.getByLabel("清理原因").fill("不再合身");
   await page.request.post("/api/items", {
@@ -72,12 +74,22 @@ test("清理影响确认、恢复与联动删除", async ({ page, request }) => 
   await expect(dialog).not.toBeVisible();
   const invalid = await (await page.request.get(`/api/outfits/${outfit.id}`)).json();
   expect(invalid.outfit.status).toBe("invalid");
-  await page.getByRole("link", { name: "返回衣橱", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "衣物详情" })
+    .getByRole("button", { name: "关闭", exact: true })
+    .click();
   await expect(page.getByRole("link", { name: "清理历史", exact: true })).toBeVisible({
     timeout: 1000,
   });
   await page.getByRole("link", { name: "清理历史", exact: true }).click();
   await expect(page.getByText("不再合身", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "白衬衫", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "衣物详情" }).getByText("失效", { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/clearances$/);
+  await expect(page.getByRole("heading", { name: "清理历史", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "恢复到衣橱", exact: true }).click();
   await dialog.getByRole("button", { name: "恢复为在用", exact: true }).click();
   await expect(dialog).not.toBeVisible();
@@ -103,8 +115,14 @@ test("清理影响确认、恢复与联动删除", async ({ page, request }) => 
   await expect(page.getByRole("heading", { name: "回收站", exact: true })).toBeVisible({
     timeout: 1000,
   });
-  await page.getByRole("button", { name: "恢复本次删除", exact: true }).click();
-  await expect(page.getByRole("dialog").getByText("通勤组合", { exact: true })).toBeVisible();
+  await page
+    .getByRole("region")
+    .filter({ hasText: "通勤组合" })
+    .getByRole("button", { name: "恢复本次删除", exact: true })
+    .click();
+  await expect(
+    page.getByRole("dialog").last().getByText("通勤组合", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "确认恢复", exact: true }).click();
   await expect(page.getByRole("dialog").getByText("部分恢复完成", { exact: true })).toBeVisible();
   await expect(
@@ -119,24 +137,25 @@ test("清理影响确认、恢复与联动删除", async ({ page, request }) => 
   await expect(page.getByRole("heading", { name: "白衬衫", exact: true })).not.toBeVisible();
   await page
     .getByRole("article")
-    .filter({ hasText: "黑长裤" })
+    .filter({ has: page.getByRole("heading", { name: "黑长裤", exact: true }) })
     .getByRole("button", { name: "单项恢复", exact: true })
     .click();
   await page.getByRole("button", { name: "确认恢复", exact: true }).click();
   await page.getByRole("button", { name: "完成", exact: true }).click();
-  await expect(page.getByText("暂无已删除衣物", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "已删除穿搭", exact: true }).click();
+  await expect(page.getByText(/已删除衣物 0 件/)).toBeVisible();
   await page.getByRole("button", { name: "恢复本次删除", exact: true }).click();
   await page.getByRole("button", { name: "确认恢复", exact: true }).click();
   await page.getByRole("button", { name: "完成", exact: true }).click();
-  await expect(page.getByText("暂无已删除穿搭", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "回收站为空", exact: true })).toBeVisible();
   expect((await page.request.get(`/api/outfits/${outfit.id}`)).status()).toBe(200);
   await page.goto(`/outfits/${outfit.id}`);
   await expect(page.getByRole("button", { name: "删除穿搭", exact: true })).toBeVisible({
     timeout: 1000,
   });
   await page.getByRole("button", { name: "删除穿搭", exact: true }).click();
-  await expect(page.getByRole("dialog").getByText("通勤组合", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("dialog").last().getByText("通勤组合", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "确认移入回收站", exact: true }).click();
   await expect(page.getByRole("heading", { name: "我的穿搭", exact: true })).toBeVisible();
   expect((await page.request.get(`/api/items/${item.id}`)).status()).toBe(200);
@@ -145,5 +164,5 @@ test("清理影响确认、恢复与联动删除", async ({ page, request }) => 
   await page.getByRole("button", { name: "单项恢复", exact: true }).click();
   await page.getByRole("button", { name: "确认恢复", exact: true }).click();
   await page.getByRole("button", { name: "完成", exact: true }).click();
-  await expect(page.getByText("暂无已删除穿搭", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "回收站为空", exact: true })).toBeVisible();
 });

@@ -73,7 +73,7 @@ export function ImagePicker({
         </h2>
         <p className="text-xs text-muted-foreground">第一张为主图</p>
       </div>
-      <div className="image-picker-grid">
+      <div className={`image-picker-grid ${value.length ? "" : "image-picker-empty"}`}>
         {value.map((id, index) => (
           <div key={id} className="image-picker-card">
             <img src={assetUrl(id)} alt={`衣物图片 ${index + 1}`} />
@@ -138,7 +138,7 @@ export function ImagePicker({
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        支持 JPEG、PNG、WebP；照片会压缩并移除位置信息。
+        支持 JPEG、PNG、WebP；照片会压缩并移除位置信息。无图时使用衣物品类占位图。
       </p>
       {error && (
         <p role="alert" className="feedback-error">

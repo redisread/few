@@ -33,6 +33,7 @@ export function WardrobeFilters({
     setDraft((previous) => {
       const next = new URLSearchParams(previous);
       next.delete("cursor");
+      if (key === "category") next.delete("type");
       if (value) next.set(key, value);
       else next.delete(key);
       return next;
@@ -52,82 +53,53 @@ export function WardrobeFilters({
           筛选{count > 0 && <span className="filter-count">{count}</span>}
         </Button>
       </DialogTrigger>
-      <DialogContent>
-        <DialogTitle>筛选衣物</DialogTitle>
-        <DialogDescription>按季节、场景或类型缩小范围，选择后应用筛选。</DialogDescription>
-        <div className="wardrobe-filter-fields">
-          <label className="flex items-center gap-2 text-sm">
-            季节
-            <select
-              className="native-select"
-              value={draft.get("season") ?? ""}
-              onChange={(event) => change("season", event.target.value)}
-            >
-              <option value="">全部季节</option>
-              {seasons.map((season) => (
-                <option key={season} value={season}>
-                  {seasonLabels[season]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            场景
-            <select
-              className="native-select"
-              value={draft.get("scene") ?? ""}
-              onChange={(event) => change("scene", event.target.value)}
-            >
-              <option value="">全部场景</option>
-              {scenes.map((scene) => (
-                <option key={scene.id} value={scene.id}>
-                  {scene.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            类型
-            <select
-              className="native-select"
-              value={draft.get("type") ?? ""}
-              onChange={(event) => change("type", event.target.value)}
-            >
-              <option value="">全部类型</option>
-              {categories.map((category) => (
-                <optgroup label={categoryLabels[category]} key={category}>
-                  {garmentTypes
-                    .filter((type) => type.category === category)
-                    .map((type) => (
-                      <option key={type.id} value={type.id}>
-                        {type.name}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <nav className="category-tabs" aria-label="衣物分类">
-            <Button
-              aria-pressed={!draft.get("category")}
-              variant={!draft.get("category") ? "default" : "ghost"}
-              onClick={() => change("category", "")}
-            >
-              全部
-            </Button>
-            {categories.map((category) => (
-              <Button
-                key={category}
-                aria-pressed={draft.get("category") === category}
-                variant={draft.get("category") === category ? "default" : "ghost"}
-                onClick={() => change("category", category)}
-              >
-                {categoryLabels[category]}
-              </Button>
+      <DialogContent className="prototype-dialog filter-sheet">
+        <header className="prototype-dialog-head">
+          <DialogTitle>筛选衣物</DialogTitle>
+        </header>
+        <div className="prototype-dialog-body">
+          <DialogDescription>按季节、场景或类型缩小范围，选择后应用筛选。</DialogDescription>
+          <div className="wardrobe-filter-fields">
+            {[
+              {
+                key: "category",
+                label: "大类",
+                options: categories.map((id) => ({ id, name: categoryLabels[id] })),
+              },
+              {
+                key: "type",
+                label: "类型",
+                options: garmentTypes.filter(
+                  (type) => !draft.get("category") || type.category === draft.get("category"),
+                ),
+              },
+              {
+                key: "season",
+                label: "季节",
+                options: seasons.map((id) => ({ id, name: seasonLabels[id] })),
+              },
+              { key: "scene", label: "场景", options: scenes },
+            ].map((group) => (
+              <fieldset key={group.key}>
+                <legend className="field-legend">{group.label}</legend>
+                <div className="filter-chips">
+                  {[{ id: "", name: "全部" }, ...group.options].map((option) => (
+                    <Button
+                      size="sm"
+                      key={option.id}
+                      variant={(draft.get(group.key) ?? "") === option.id ? "default" : "outline"}
+                      aria-pressed={(draft.get(group.key) ?? "") === option.id}
+                      onClick={() => change(group.key, option.id)}
+                    >
+                      {option.name}
+                    </Button>
+                  ))}
+                </div>
+              </fieldset>
             ))}
-          </nav>
+          </div>
         </div>
-        <div className="flex flex-wrap justify-end gap-3">
+        <footer className="prototype-dialog-foot">
           <Button
             variant="ghost"
             onClick={() =>
@@ -147,7 +119,7 @@ export function WardrobeFilters({
           >
             应用筛选
           </Button>
-        </div>
+        </footer>
       </DialogContent>
     </Dialog>
   );

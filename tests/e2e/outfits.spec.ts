@@ -35,6 +35,7 @@ test("穿搭草稿、选衣成套、收藏与复制走真实 API", async ({ page
   for (const [name, typeId] of [
     ["白衬衫", "top_shirt"],
     ["黑长裤", "bottom_trousers"],
+    ["灰长裤", "bottom_trousers"],
     ["运动鞋", "shoes_sneakers"],
   ]) {
     const response = await page.request.post("/api/items", {
@@ -67,6 +68,21 @@ test("穿搭草稿、选衣成套、收藏与复制走真实 API", async ({ page
       await expect(page.getByText("还缺：鞋履", { exact: true })).toBeVisible();
   }
   await expect(page.getByText("当前状态：有效", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "选用灰长裤", exact: true }).click();
+  await expect(page.getByRole("button", { name: "选用黑长裤", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(page.getByRole("button", { name: "选用灰长裤", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("button", { name: "保存穿搭", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "选用黑长裤", exact: true }).click();
+  await expect(
+    page.getByRole("dialog").getByRole("heading", { name: "创建穿搭" }),
+  ).toBeInViewport();
+  await expect(page.getByRole("button", { name: "保存穿搭", exact: true })).toBeInViewport();
   await page.screenshot({
     path: `test-results/outfit-editor-${test.info().project.name}.png`,
     fullPage: true,
@@ -80,8 +96,8 @@ test("穿搭草稿、选衣成套、收藏与复制走真实 API", async ({ page
     page.getByRole("heading", { name: "通勤基础款（副本）", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "收藏穿搭", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "返回穿搭", exact: true }).click();
-  await page.getByRole("button", { name: "收藏", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "关闭", exact: true }).click();
+  await page.getByRole("button", { name: /^收藏 \d/ }).click();
   await expect(page.getByRole("heading", { name: "通勤基础款", exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "通勤基础款（副本）", exact: true }),

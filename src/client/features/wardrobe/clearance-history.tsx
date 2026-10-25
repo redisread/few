@@ -1,15 +1,35 @@
 import { type ClearanceEntry, dispositionLabels, type HistoryPage } from "@shared/lifecycle";
-import { Link, type LoaderFunctionArgs, useLoaderData, useSearchParams } from "react-router";
+import type { WardrobeStats } from "@shared/stats";
+import {
+  Link,
+  type LoaderFunctionArgs,
+  Outlet,
+  useLoaderData,
+  useSearchParams,
+} from "react-router";
+import { useCollectionHref } from "@/app/collection-navigation";
 import { authenticated } from "@/app/loaders";
 import { Button } from "@/components/ui/button";
 import { assetUrl } from "@/features/media/upload-image";
 import { api } from "@/lib/http";
+import { GarmentPlaceholder } from "./garment-placeholder";
 import { ItemLifecycle } from "./item-lifecycle";
 export const loader = ({ request }: LoaderFunctionArgs) =>
-  authenticated(() =>
-    api<HistoryPage<ClearanceEntry>>(`/clearances${new URL(request.url).search}`),
-  );
+  authenticated(async () => {
+    const [history, stats] = await Promise.all([
+      api<HistoryPage<ClearanceEntry>>(
+        `/clearances${(() => {
+          const params = new URL(request.url).searchParams;
+          params.delete("created");
+          return params.size ? `?${params}` : "";
+        })()}`,
+      ),
+      api<WardrobeStats>("/stats"),
+    ]);
+    return { ...history, stats };
+  });
 export function Component() {
+  const href = useCollectionHref();
   const data = useLoaderData<typeof loader>();
   const [params, setParams] = useSearchParams();
   const all = params.get("scope") === "all";
@@ -39,26 +59,42 @@ export function Component() {
           全部记录
         </Button>
       </nav>
+      <p className="result-meta">
+        当前已清理 {data.stats.totalClearances} 件 ·{" "}
+        {data.stats.clearances.byDisposition
+          .map(
+            (row) =>
+              `${row.name === "sold" ? "出售" : row.name === "donated" ? "捐赠" : row.name === "discarded" ? "丢弃" : "其他"} ${row.count}`,
+          )
+          .join(" · ")}
+      </p>
       {data.entries.length ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="history-panel">
           {data.entries.map((entry) => (
-            <article key={entry.id} className="rounded-2xl border bg-card p-5 space-y-3">
-              <div className="flex items-center gap-4">
-                {entry.imageId && (
+            <article key={entry.id} className="history-row">
+              <div className="flex items-center gap-4 grow min-w-0">
+                {entry.imageId ? (
                   <img
                     className="size-20 rounded-lg object-cover"
                     src={assetUrl(entry.imageId)}
                     alt=""
                   />
+                ) : (
+                  <span className="history-thumb">
+                    <GarmentPlaceholder category={entry.category} color={null} />
+                  </span>
                 )}
                 <div>
                   <h2 className="text-lg font-semibold">
-                    <Link className="text-link" to={`/items/${entry.itemId}`}>
+                    <Link className="text-link" to={href(`/items/${entry.itemId}`)}>
                       {entry.name}
                     </Link>
                   </h2>
                   <p>
-                    {entry.clearedOn} · {dispositionLabels[entry.disposition]}
+                    {entry.clearedOn} ·{" "}
+                    <span className={`disposition disposition-${entry.disposition}`}>
+                      {dispositionLabels[entry.disposition]}
+                    </span>
                   </p>
                 </div>
               </div>
@@ -81,6 +117,9 @@ export function Component() {
         <div className="wardrobe-empty">
           <h2>{all ? "暂无清理记录" : "暂无已清理衣物"}</h2>
           <p>清理后的衣物会出现在这里，记录会在恢复后保留。</p>
+          <Link className="text-link" to="/">
+            返回衣橱
+          </Link>
         </div>
       )}
       <div className="flex justify-center gap-3 mt-8">
@@ -109,6 +148,15 @@ export function Component() {
           </Button>
         )}
       </div>
+    </>
+  );
+}
+
+export function HistoryCollection() {
+  return (
+    <>
+      <Component />
+      <Outlet />
     </>
   );
 }

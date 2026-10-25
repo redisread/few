@@ -1,10 +1,13 @@
 import { Copy, Pencil } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate, useRevalidator } from "react-router";
+import { Link, useLocation, useNavigate, useRevalidator } from "react-router";
+import { useCollectionHref } from "@/app/collection-navigation";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/http";
 import { ItemLifecycle } from "./item-lifecycle";
 export function ItemActions({ id, revision }: { id: string; revision: number }) {
+  const location = useLocation();
+  const href = useCollectionHref();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const [pending, setPending] = useState(false);
@@ -17,7 +20,7 @@ export function ItemActions({ id, revision }: { id: string; revision: number }) 
         method: "POST",
         body: JSON.stringify({ revision }),
       });
-      navigate(`/items/${result.id}`);
+      navigate(href(`/items/${result.id}`));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "复制失败，请重试。");
     } finally {
@@ -25,22 +28,19 @@ export function ItemActions({ id, revision }: { id: string; revision: number }) 
     }
   }
   return (
-    <div className="mt-6 space-y-3">
+    <div className="detail-actions">
       <div className="flex gap-3">
-        <Button asChild>
-          <Link to={`/items/${id}/edit`}>
-            <Pencil />
-            编辑衣物
-          </Link>
-        </Button>
         <Button variant="outline" onClick={copy} disabled={pending}>
           <Copy />
           {pending ? "复制中…" : "复制衣物"}
         </Button>
+        <Button asChild variant="outline">
+          <Link to={href(`/items/${id}/edit`)} state={location.state}>
+            <Pencil />
+            编辑衣物
+          </Link>
+        </Button>
       </div>
-      <Link className="text-link inline-block" to={`/clearances?scope=all&itemId=${id}`}>
-        查看这件衣物的清理记录
-      </Link>
       <ItemLifecycle id={id} />
       {error && (
         <>

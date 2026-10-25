@@ -1,10 +1,13 @@
 import type { OutfitDetail } from "@shared/outfit-contracts";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { useCollectionHref } from "@/app/collection-navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http";
-export function DeleteOutfit({ id }: { id: string }) {
+export function DeleteOutfit({ id, compact = false }: { id: string; compact?: boolean }) {
+  const href = useCollectionHref();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [outfit, setOutfit] = useState<OutfitDetail | null>(null);
@@ -35,7 +38,7 @@ export function DeleteOutfit({ id }: { id: string }) {
         body: JSON.stringify({ revision: outfit.revision }),
       });
       setOpen(false);
-      navigate("/outfits");
+      navigate(href("/outfits"));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "删除失败");
       if (cause instanceof ApiError && cause.status === 409) setStale(true);
@@ -45,8 +48,13 @@ export function DeleteOutfit({ id }: { id: string }) {
   }
   return (
     <>
-      <Button variant="outline" onClick={() => void preview()}>
-        删除穿搭
+      <Button
+        variant={compact ? "ghost" : "outline"}
+        size={compact ? "icon" : "default"}
+        aria-label="删除穿搭"
+        onClick={() => void preview()}
+      >
+        {compact ? <Trash2 /> : "删除穿搭"}
       </Button>
       <Dialog
         open={open}

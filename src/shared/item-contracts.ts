@@ -38,6 +38,12 @@ export type ItemDetail = ItemInput & {
   createdAt: number;
   updatedAt: number;
 };
-export type ItemList = { items: ItemSummary[]; revision: number; nextCursor: string | null };
+export type ItemList = {
+  items: (ItemSummary & Pick<ItemInput, "seasons" | "sceneIds">)[];
+  totalCount: number;
+  currentCount: number;
+  revision: number;
+  nextCursor: string | null;
+};
 
 export const MAX_SCENES = 100;

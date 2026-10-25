@@ -39,6 +39,7 @@ export type OutfitDetail = {
   updatedAt: number;
 };
 export type OutfitList = {
+  counts: { total: number; valid: number; invalid: number; draft: number; favorite: number };
   outfits: Omit<OutfitDetail, "revision">[];
   revision: number;
   nextCursor: string | null;

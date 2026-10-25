@@ -2,7 +2,8 @@ import type { Bootstrap, ItemDetail } from "@shared/item-contracts";
 import { type ItemInput, itemInputSchema } from "@shared/item-input";
 import type { TypeChangePlan } from "@shared/type-changes";
 import { type FormEvent, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
+import { useCollectionHref } from "@/app/collection-navigation";
 import { ApiError, api } from "@/lib/http";
 export type ItemFormData = Bootstrap & { item: ItemDetail | null };
 export function useItemForm(initial: ItemFormData) {
@@ -15,6 +16,8 @@ export function useItemForm(initial: ItemFormData) {
   const [imageBusy, setImageBusy] = useState(false);
   const [imageIds, setImageIds] = useState<string[]>(initial.item?.imageIds ?? []);
   const [conflict, setConflict] = useState(false);
+  const location = useLocation();
+  const href = useCollectionHref();
   const navigate = useNavigate();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,7 +31,7 @@ export function useItemForm(initial: ItemFormData) {
     }
     const parsed = itemInputSchema.safeParse({
       imageIds,
-      colorHex: initial.item?.colorHex ?? null,
+      colorHex: String(form.get("colorHex") || "") || null,
       name: value("name"),
       typeId: value("typeId"),
       brand: value("brand"),
@@ -63,7 +66,10 @@ export function useItemForm(initial: ItemFormData) {
           body: JSON.stringify({ revision, item: parsed.data }),
         },
       );
-      navigate(`/items/${result.id}${initial.item ? "" : "?created=1"}`, { replace: true });
+      navigate(href(`/items/${result.id}${initial.item ? "" : "?created=1"}`), {
+        replace: true,
+        state: location.state,
+      });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "保存失败，请重试");
       setConflict(cause instanceof ApiError && cause.status === 409);

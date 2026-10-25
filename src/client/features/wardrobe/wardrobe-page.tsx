@@ -1,14 +1,17 @@
-import { categoryLabels } from "@shared/garment-types";
+import { garmentTypes, seasonLabels } from "@shared/garment-types";
 import type { ItemList } from "@shared/item-contracts";
 import { History, Plus, Search, Shirt } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import {
   Form,
   Link,
   type LoaderFunctionArgs,
+  Outlet,
   useLoaderData,
   useRouteLoaderData,
   useSearchParams,
 } from "react-router";
+import { collectionSearch, useCollectionHref } from "@/app/collection-navigation";
 import { type appLoader, authenticated } from "@/app/loaders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,12 +20,37 @@ import { api } from "@/lib/http";
 import { GarmentPlaceholder } from "./garment-placeholder";
 import { WardrobeFilters } from "./wardrobe-filters";
 export async function wardrobeLoader({ request }: LoaderFunctionArgs) {
-  return authenticated(() => api<ItemList>(`/items${new URL(request.url).search}`));
+  return authenticated(() =>
+    api<ItemList>(`/items${collectionSearch(new URL(request.url).search, false)}`),
+  );
 }
 export function WardrobePage() {
+  const href = useCollectionHref();
   const data = useLoaderData<typeof wardrobeLoader>();
   const context = useRouteLoaderData<typeof appLoader>("app");
   const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState(params.get("q") ?? "");
+  const submittedSearch = useRef(params.get("q") ?? "");
+  useEffect(() => {
+    const query = params.get("q") ?? "";
+    if (query !== submittedSearch.current) {
+      setSearch(query);
+      submittedSearch.current = query;
+    }
+  }, [params]);
+  useEffect(() => {
+    if (search === (params.get("q") ?? "")) return;
+    const timer = setTimeout(() => {
+      if (submittedSearch.current === search) return;
+      const next = new URLSearchParams(params);
+      next.delete("cursor");
+      if (search) next.set("q", search);
+      else next.delete("q");
+      submittedSearch.current = search;
+      setParams(next, { replace: true });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search, params, setParams]);
   function paginate(cursor: string) {
     const next = new URLSearchParams(params);
     if (cursor) next.set("cursor", cursor);
@@ -46,7 +74,7 @@ export function WardrobePage() {
             </Link>
           </Button>
           <Button asChild className="palette-button">
-            <Link to="/items/new">
+            <Link to={href("/items/new")}>
               <Plus />
               添加衣物
             </Link>
@@ -54,14 +82,19 @@ export function WardrobePage() {
         </div>
       </div>
       <section className="wardrobe-toolbar" aria-label="衣物筛选">
-        <Form className="wardrobe-search">
+        <Form
+          className="wardrobe-search"
+          onSubmit={() => {
+            submittedSearch.current = search;
+          }}
+        >
           <Search aria-hidden="true" />
           <Input
-            key={params.get("q")}
             name="q"
             aria-label="搜索衣物"
             placeholder="搜索名称、品牌或颜色"
-            defaultValue={params.get("q") ?? ""}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
           />
           {[...params]
             .filter(([key]) => key !== "q" && key !== "cursor")
@@ -76,7 +109,7 @@ export function WardrobePage() {
       </section>
       <div className="result-meta">
         <span>
-          本页 {data.items.length} 件衣物{data.nextCursor ? " · 还有更多" : ""}
+          {data.totalCount} 件衣物 · 衣橱共 {data.currentCount} 件
         </span>
         {filtered && (
           <Button variant="link" onClick={() => setParams({})}>
@@ -87,7 +120,7 @@ export function WardrobePage() {
       {data.items.length ? (
         <div className="wardrobe-grid">
           {data.items.map((item) => (
-            <Link className="garment-card" key={item.id} to={`/items/${item.id}`}>
+            <Link className="garment-card" key={item.id} to={href(`/items/${item.id}`)}>
               <div className="garment-art">
                 {item.imageId ? (
                   <img
@@ -99,14 +132,24 @@ export function WardrobePage() {
                 ) : (
                   <GarmentPlaceholder category={item.category} color={item.colorHex} />
                 )}
-                <span className="garment-tag">{categoryLabels[item.category]}</span>
               </div>
               <div className="garment-caption">
                 <h2>{item.name}</h2>
                 <p>
-                  {item.brand ?? item.colorName ?? "你的日常单品"}
-                  {item.priceFen !== null && <span>¥{(item.priceFen / 100).toFixed(2)}</span>}
+                  {garmentTypes.find((type) => type.id === item.typeId)?.name}
+                  {item.brand ? ` · ${item.brand}` : ""}
                 </p>
+                <div className="mini-tags">
+                  {item.seasons?.length > 0 && (
+                    <span>{item.seasons.map((season) => seasonLabels[season]).join("·")}</span>
+                  )}
+                  {context?.scenes
+                    .filter((scene) => item.sceneIds?.includes(scene.id))
+                    .slice(0, 2)
+                    .map((scene) => (
+                      <span key={scene.id}>{scene.name}</span>
+                    ))}
+                </div>
               </div>
             </Link>
           ))}
@@ -124,7 +167,7 @@ export function WardrobePage() {
             </Button>
           ) : (
             <Button asChild>
-              <Link to="/items/new">
+              <Link to={href("/items/new")}>
                 <Plus />
                 添加第一件衣物
               </Link>
@@ -144,6 +187,15 @@ export function WardrobePage() {
           </Button>
         )}
       </div>
+    </>
+  );
+}
+
+export function WardrobeCollection() {
+  return (
+    <>
+      <WardrobePage />
+      <Outlet />
     </>
   );
 }
