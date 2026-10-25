@@ -31,7 +31,7 @@
 
 ## [ ] 03 邮箱密码注册与验证
 
-Better Auth/Hono 端点、注册页和验证引导接 Cloudflare 邮件。
+Better Auth/Hono 端点、注册页和验证引导接 Resend 邮件。
 
 验收：
 - [ ] 未验证禁止业务访问

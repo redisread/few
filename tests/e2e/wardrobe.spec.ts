@@ -66,7 +66,9 @@ test("真实数据库：登录、添加衣物、刷新详情、搜索与窄屏�
   await page.reload();
   const photo = page.getByRole("img", { name: "白色亚麻衬衫 100%", exact: true });
   await expect(photo).toBeVisible();
-  expect(await photo.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(2);
+  await expect
+    .poll(() => photo.evaluate((image) => (image as HTMLImageElement).naturalWidth))
+    .toBe(2);
   await expect(page.getByText("¥0.00", { exact: true })).toBeVisible();
   await expect(page.locator("dd").filter({ hasText: "周末" })).toContainText("旅行");
   const originalUrl = page.url();

@@ -9,6 +9,7 @@ export default defineConfig(async () => ({
       miniflare: {
         bindings: {
           BETTER_AUTH_SECRET: "test-only-secret-for-isolated-workers-never-production",
+          RESEND_API_KEY: "test-only-not-a-real-api-key",
           TEST_MIGRATIONS: await readD1Migrations("./drizzle"),
         },
       },

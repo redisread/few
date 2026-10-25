@@ -12,8 +12,8 @@
 
 ## 首次开通
 
-1. 启用 Workers Paid；Email Sending 依赖该计划。用户须确认订阅费用。
-2. 用 `pnpm exec wrangler email sending enable palette.jiahongw.com --zone-id f9692edb7019617e2c0ccaf292c76515` 开通专用域，检查 DNS 验证状态。
+1. 在 Resend 添加并验证 `palette.jiahongw.com`；按供应商生成的记录配置两条发送 CNAME 与 DKIM TXT，关闭点击追踪，保留验证码链接原样。
+2. 创建仅限该子域 Sending access 的 `palette-production` 密钥，通过受保护文件/stdin上传为 Worker `RESEND_API_KEY` Secret。无需开通Cloudflare Email Sending，也不因邮件升级Workers Paid。
 3. 通过受保护文件/stdin 设置 production 的 `BETTER_AUTH_SECRET`（随机独立生成，不复用本地值）；不放入 GitHub 测试环境。
 4. GitHub 的 production Environment 仅配置有最小所需权限的 `CLOUDFLARE_API_TOKEN`。需要目标账户 Workers Scripts/D1/R2 权限及目标域名 Workers Routes/DNS 权限；按实际 API 请求核对。不把个人 Wrangler OAuth 作为 CI 凭据。
 5. 执行迁移、构建、dry-run，检查绑定后部署。
@@ -39,4 +39,4 @@ main 的质量任务通过后，部署任务先应用向后兼容迁移，再上
 
 回滚前记录 `wrangler deployments list` 的版本。使用 `wrangler rollback <version-id> --env production` 回退 Worker；D1/R2 数据不会随之回滚。迁移采用先扩展后收缩；数据修复另行评估，不自动删除生产数据。
 
-参考：[Vite 环境](https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/)、[GitHub Actions 部署](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[Email Sending 开通](https://developers.cloudflare.com/email-service/get-started/send-emails/)。
+参考：[Vite 环境](https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/)、[GitHub Actions 部署](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[Resend 域名验证](https://resend.com/docs/dashboard/domains/introduction)。

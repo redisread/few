@@ -8,7 +8,8 @@
   ],
   "secrets": {
     "required": [
-      "BETTER_AUTH_SECRET"
+      "BETTER_AUTH_SECRET",
+      "RESEND_API_KEY"
     ]
   },
   "assets": {
@@ -47,11 +48,6 @@
       "*/5 * * * *"
     ]
   },
-  "send_email": [
-    {
-      "name": "EMAIL"
-    }
-  ],
   "vars": {
     "APP_URL": "http://localhost:5173",
     "EMAIL_FROM": "Palette <noreply@example.com>"
@@ -86,14 +82,10 @@
           "bucket_name": "palette-images"
         }
       ],
-      "send_email": [
-        {
-          "name": "EMAIL"
-        }
-      ],
       "secrets": {
         "required": [
-          "BETTER_AUTH_SECRET"
+          "BETTER_AUTH_SECRET",
+          "RESEND_API_KEY"
         ]
       }
     }

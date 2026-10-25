@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { app } from "../src/server";
+import * as mailService from "../src/server/services/email";
 
 const origin = "http://localhost:5173";
 afterEach(() => vi.restoreAllMocks());
@@ -10,9 +11,9 @@ beforeEach(async () => {
 async function signIn() {
   const email = `${crypto.randomUUID()}@example.com`;
   const password = "wardrobe-password-42";
-  const mail = vi.spyOn(env.EMAIL, "send").mockResolvedValue({ messageId: "test" });
+  const mail = vi.spyOn(mailService, "sendEmail").mockResolvedValue({ id: "test" });
   await request("/auth/sign-up/email", "POST", { email, password, name: "衣橱测试" });
-  const message = mail.mock.calls.at(-1)?.[0];
+  const message = mail.mock.calls.at(-1)?.[1];
   if (!message || !("text" in message)) throw new Error("缺少验证邮件");
   const url = message.text?.match(/https?:\/\/\S+/)?.[0];
   if (!url) throw new Error("缺少验证链接");

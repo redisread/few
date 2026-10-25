@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzle } from "drizzle-orm/d1";
 import { authOptions } from "./auth-options";
 import * as schema from "./db/schema/auth";
+import { sendEmail } from "./services/email";
 
 export function createAuth(env: Env) {
   const mailDelivery = { failed: false };
@@ -11,7 +12,7 @@ export function createAuth(env: Env) {
       throw new Error("认证邮件链接来源不可信");
     }
     try {
-      await env.EMAIL.send({
+      await sendEmail(env, {
         from: env.EMAIL_FROM,
         to,
         subject: `Palette 衣谱 · ${action}`,

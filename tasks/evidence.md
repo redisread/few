@@ -168,3 +168,10 @@
 - PR #1已创建并附加当前对话。GitHub拒绝私有仓库分支保护（403，需Pro或公开）；保持私有并在合并前显式核查检查，不误称平台强制门禁。
 - 真实Actions首次启动暴露workflow YAML单行run中的`mode: 0o600`冒号解析错误，Ruby复现line25column161。改成块标量后语法解析通过；需继续观察真实CI，未把仅静态审查当作流水线成功。
 - 生产D1核验：foreign_key_check无异常，28个衣物类型，7项迁移记录。
+
+## Resend 切换与 CI 图片等待修复
+
+- 用户明确改用 Resend；移除 Cloudflare Email Sending 绑定，事务邮件通过固定 Resend HTTPS 端点发送，10秒超时、响应ID校验、失败信息脱敏。生产密钥仅存 Worker Secret；本地测试不使用真实发信密钥。
+- 新邮件适配器测试先因缺少模块失败，再实现；pnpm check通过23文件53项测试、类型/格式检查和生产构建；完整桌面/手机E2E 16/16通过。
+- 真实Actions 40196106461质量任务仅图片断言失败：图片请求成功但可见时尚未解码。改为等待原有naturalWidth=2断言成立，保留原期望值；对应桌面/手机2/2通过，仍需Linux CI复验。
+- 经用户确认完成Resend的3条DNS记录授权。控制台确认palette.jiahongw.com域名与DKIM/发送CNAME均verified；tracking未配置。创建仅该子域Sending access的palette-production密钥并成功上传Worker RESEND_API_KEY。真实邮件投递尚待部署验证。
