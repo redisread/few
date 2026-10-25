@@ -12,6 +12,7 @@ import {
 import { authenticated } from "@/app/loaders";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/http";
+import { DeleteOutfit } from "./delete-outfit";
 import { OutfitPreview } from "./outfit-preview";
 export const loader = ({ params }: LoaderFunctionArgs) =>
   authenticated(() => api<{ outfit: OutfitDetail }>(`/outfits/${params.id}`));
@@ -67,6 +68,7 @@ export function Component() {
               复制穿搭
             </Button>
           </div>
+          <DeleteOutfit id={outfit.id} />
           {error && (
             <p role="alert" className="feedback-error">
               {error}
