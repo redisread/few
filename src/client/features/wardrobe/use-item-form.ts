@@ -1,10 +1,14 @@
 import type { Bootstrap, ItemDetail } from "@shared/item-contracts";
-import { itemInputSchema } from "@shared/item-input";
+import { type ItemInput, itemInputSchema } from "@shared/item-input";
+import type { TypeChangePlan } from "@shared/type-changes";
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router";
 import { ApiError, api } from "@/lib/http";
 export type ItemFormData = Bootstrap & { item: ItemDetail | null };
 export function useItemForm(initial: ItemFormData) {
+  const [typeChange, setTypeChange] = useState<{ plan: TypeChangePlan; draft: ItemInput } | null>(
+    null,
+  );
   const [revision, setRevision] = useState(initial.item?.revision ?? initial.revision);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -41,6 +45,17 @@ export function useItemForm(initial: ItemFormData) {
     }
     setPending(true);
     try {
+      if (initial.item && parsed.data.typeId !== initial.item.typeId) {
+        const plan = await api<TypeChangePlan>(
+          `/items/${initial.item.id}/type-change?typeId=${parsed.data.typeId}`,
+        );
+        if (plan.revision !== revision)
+          throw new ApiError(409, "衣橱已发生变化，请刷新版本后重新确认。");
+        if (plan.outfits.length) {
+          setTypeChange({ plan, draft: parsed.data });
+          return;
+        }
+      }
       const result = await api<{ id: string }>(
         initial.item ? `/items/${initial.item.id}` : "/items",
         {
@@ -70,6 +85,8 @@ export function useItemForm(initial: ItemFormData) {
     }
   }
   return {
+    typeChange,
+    closeTypeChange: () => setTypeChange(null),
     revision,
     setRevision,
     error,

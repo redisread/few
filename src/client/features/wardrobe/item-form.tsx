@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { ImagePicker } from "@/features/media/image-picker";
 import { api } from "@/lib/http";
 import { ItemOptionalFields } from "./item-optional-fields";
+import { TypeChangeDialog } from "./type-change-dialog";
 import { type ItemFormData, useItemForm } from "./use-item-form";
 export async function itemFormLoader({ params }: LoaderFunctionArgs): Promise<ItemFormData> {
   return authenticated(async () => {
@@ -23,6 +24,8 @@ export function ItemForm() {
 }
 function ItemFormFields({ initial }: { initial: ItemFormData }) {
   const {
+    typeChange,
+    closeTypeChange,
     revision,
     setRevision,
     error,
@@ -113,6 +116,13 @@ function ItemFormFields({ initial }: { initial: ItemFormData }) {
           </Button>
         </div>
       </form>
+      {typeChange && (
+        <TypeChangeDialog
+          initial={typeChange.plan}
+          draft={typeChange.draft}
+          onClose={closeTypeChange}
+        />
+      )}
     </section>
   );
 }
