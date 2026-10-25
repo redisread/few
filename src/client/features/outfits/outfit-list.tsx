@@ -36,6 +36,7 @@ export function Component() {
         ].map(([key, label]) => (
           <Button
             key={key}
+            aria-pressed={(params.get("filter") ?? "all") === key}
             variant={(params.get("filter") ?? "all") === key ? "default" : "ghost"}
             onClick={() => setParams({ filter: key ?? "all" })}
           >
@@ -44,16 +45,17 @@ export function Component() {
         ))}
       </nav>
       {data.outfits.length ? (
-        <div className="wardrobe-grid">
+        <div className="outfit-grid">
           {data.outfits.map((outfit) => (
-            <Link className="garment-card" key={outfit.id} to={`/outfits/${outfit.id}`}>
-              <OutfitPreview items={outfit.items} imageId={outfit.imageId} />
+            <Link className="garment-card outfit-card" key={outfit.id} to={`/outfits/${outfit.id}`}>
+              <OutfitPreview compact items={outfit.items} imageId={outfit.imageId} />
               <div className="garment-caption">
                 <h2>{outfit.name}</h2>
                 <p>
-                  <span>
-                    {outfitStatusLabels[outfit.status]} · {outfit.items.length}件单品
+                  <span className={`outfit-status status-${outfit.status}`}>
+                    {outfitStatusLabels[outfit.status]}
                   </span>
+                  <span>{outfit.items.length}件单品</span>
                   {outfit.isFavorite && <Star size={15} fill="currentColor" aria-label="已收藏" />}
                 </p>
               </div>
