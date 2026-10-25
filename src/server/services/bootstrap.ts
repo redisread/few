@@ -1,8 +1,10 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
+import { MAX_SCENES } from "../../shared/item-contracts";
 import { prepared } from "../db/commit";
 import { scenes } from "../db/schema/items";
 import { wardrobeRevisions } from "../db/schema/revision";
+import { HttpError } from "../http";
 
 export async function bootstrap(db: D1Database, userId: string) {
   const now = Date.now();
@@ -35,7 +37,9 @@ export async function readWardrobe(db: D1Database, userId: string) {
       .select({ id: scenes.id, name: scenes.name, sortOrder: scenes.sortOrder })
       .from(scenes)
       .where(eq(scenes.userId, userId))
-      .orderBy(asc(scenes.sortOrder), asc(scenes.name)),
+      .orderBy(asc(scenes.sortOrder), asc(scenes.name))
+      .limit(MAX_SCENES + 1),
   ]);
+  if (labels.length > MAX_SCENES) throw new HttpError(500, "场景数据超过容量，请联系支持。");
   return { revision: versions[0]?.revision ?? 0, scenes: labels };
 }

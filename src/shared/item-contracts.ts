@@ -39,3 +39,5 @@ export type ItemDetail = ItemInput & {
   updatedAt: number;
 };
 export type ItemList = { items: ItemSummary[]; revision: number; nextCursor: string | null };
+
+export const MAX_SCENES = 100;
