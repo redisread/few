@@ -6,7 +6,7 @@ import { trashQuerySchema } from "../../shared/lifecycle";
 import { type AppEnv, HttpError, readJson } from "../http";
 import { requireUser } from "../middleware/require-user";
 import { listTrash } from "../services/lifecycle-read";
-import { restoreDeleted } from "../services/restorations";
+import { previewRestoration, restoreDeleted } from "../services/restorations";
 export const trashApi = new Hono<AppEnv>();
 trashApi.use(
   "*",
@@ -36,6 +36,18 @@ trashApi.get("/", async (c) => {
   if (!query.success) throw new HttpError(422, "筛选条件无效");
   return c.json({
     ...(await listTrash(c.env.DB, c.get("userId"), query.data)),
+    requestId: c.get("requestId"),
+  });
+});
+
+trashApi.get("/:kind/:id/preview", async (c) => {
+  const kind = z.enum(["batch", "item", "outfit"]).safeParse(c.req.param("kind"));
+  if (!kind.success) throw new HttpError(422, "恢复类型无效");
+  return c.json({
+    ...(await previewRestoration(c.env.DB, c.get("userId"), {
+      kind: kind.data,
+      id: c.req.param("id"),
+    })),
     requestId: c.get("requestId"),
   });
 });

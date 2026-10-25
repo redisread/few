@@ -6,7 +6,7 @@ import { deleteItem, deleteOutfit } from "../src/server/services/deletions";
 import { createItem, getItem } from "../src/server/services/items";
 import { getOutfit } from "../src/server/services/outfit-read";
 import { saveOutfit } from "../src/server/services/outfits";
-import { restoreDeleted } from "../src/server/services/restorations";
+import { previewRestoration, restoreDeleted } from "../src/server/services/restorations";
 import { itemInputSchema } from "../src/shared/item-input";
 
 async function owner() {
@@ -89,6 +89,11 @@ it("批次部分恢复并报告外部依赖；旧删除与重新删除不能串�
   await expect(deleteItem(env.DB, userId, a.id, 5, false)).rejects.toThrow("联动删除");
   const aBatch = await deleteItem(env.DB, userId, a.id, 5, true);
   const bBatch = await deleteItem(env.DB, userId, b.id, 6, false);
+  const preview = await previewRestoration(env.DB, userId, { kind: "batch", id: aBatch.batchId });
+  expect(preview.revision).toBe(7);
+  expect(preview.restoredItems.map((row) => row.id)).toEqual([a.id]);
+  expect(preview.blockedOutfits[0]?.dependencies.map((row) => row.id)).toEqual([b.id]);
+  expect(await getItem(env.DB, userId, a.id)).toBeNull();
   const partial = await restoreDeleted(env.DB, userId, { kind: "batch", id: aBatch.batchId }, 7);
   expect(partial.restoredItems.map((row) => row.id)).toEqual([a.id]);
   expect(partial.restoredOutfits).toHaveLength(0);

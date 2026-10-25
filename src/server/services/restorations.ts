@@ -4,12 +4,7 @@ import { commitWardrobeChange, prepared, RevisionConflict } from "../db/commit";
 import { HttpError } from "../http";
 
 type Target = { kind: "batch" | "item" | "outfit"; id: string };
-export async function restoreDeleted(
-  db: D1Database,
-  userId: string,
-  target: Target,
-  expectedRevision: number,
-): Promise<RestoreResult> {
+async function planRestoration(db: D1Database, userId: string, target: Target) {
   const itemScope =
     target.kind === "batch"
       ? sql`d.batch_id=${target.id}`
@@ -48,7 +43,8 @@ export async function restoreDeleted(
   ]);
   if (!exists || !items || !outfits || !dependencies || !version) throw new Error("恢复快照不完整");
   if (!exists.results.length) throw new HttpError(404, "回收站记录不存在");
-  if (version.results[0]?.revision !== expectedRevision) throw new RevisionConflict();
+  const revision = version.results[0]?.revision;
+  if (typeof revision !== "number") throw new Error("恢复版本不存在");
   const restoredItems = items.results as NamedEntity[];
   const itemIds = new Set(restoredItems.map((item) => item.id));
   const blocked = new Map<string, NamedEntity[]>();
@@ -65,8 +61,33 @@ export async function restoreDeleted(
     if (dependencies) blockedOutfits.push({ ...outfit, dependencies });
     else restoredOutfits.push(outfit);
   }
-  const result = { revision: expectedRevision, restoredItems, restoredOutfits, blockedOutfits };
-  if (!restoredItems.length && !restoredOutfits.length) return result;
+  return {
+    result: { revision, restoredItems, restoredOutfits, blockedOutfits },
+    itemScope,
+    outfitScope,
+    itemCandidates,
+  };
+}
+export async function previewRestoration(
+  db: D1Database,
+  userId: string,
+  target: Target,
+): Promise<RestoreResult> {
+  return (await planRestoration(db, userId, target)).result;
+}
+export async function restoreDeleted(
+  db: D1Database,
+  userId: string,
+  target: Target,
+  expectedRevision: number,
+): Promise<RestoreResult> {
+  const { result, itemScope, outfitScope, itemCandidates } = await planRestoration(
+    db,
+    userId,
+    target,
+  );
+  if (result.revision !== expectedRevision) throw new RevisionConflict();
+  if (!result.restoredItems.length && !result.restoredOutfits.length) return result;
   const now = Date.now();
   // 先结束本次衣物删除，再用数据库里的实际剩余依赖决定穿搭恢复。
   const eligibleOutfits = sql`SELECT d.outfit_id FROM outfit_deletions d WHERE d.user_id=${userId} AND d.restored_at IS NULL AND ${outfitScope} AND NOT EXISTS(SELECT 1 FROM outfit_items oi JOIN item_deletions di ON di.user_id=oi.user_id AND di.item_id=oi.item_id AND di.restored_at IS NULL WHERE oi.user_id=d.user_id AND oi.outfit_id=d.outfit_id)`;

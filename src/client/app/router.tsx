@@ -27,6 +27,7 @@ export const router = createBrowserRouter([
     loader: appLoader,
     Component: AppShell,
     children: [
+      { path: "trash", lazy: () => import("@/features/trash/trash-page") },
       { path: "clearances", lazy: () => import("@/features/wardrobe/clearance-history") },
       { path: "outfits", lazy: () => import("@/features/outfits/outfit-list") },
       { path: "outfits/new", lazy: () => import("@/features/outfits/outfit-editor") },
