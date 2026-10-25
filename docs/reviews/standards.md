@@ -22,3 +22,13 @@
 - **场景容量问题已关闭。** 0006 的 AFTER INSERT 触发器以同事务计数拒绝第101条，`RAISE(ABORT)` 使 guarded batch 连同 revision 回滚；初始化 `ON CONFLICT DO NOTHING` 不触发实际新增，满额重试仍幂等。读取只取101条用于异常检测，不静默截断。100条容量已写入技术方案与共享契约，未发现此修复引入的并发越界路径。
 
 独立执行 `pnpm exec vitest run tests/outfit-concurrency.test.ts tests/scene-capacity.test.ts tests/outfits.test.ts`：3个文件、5项全部通过。代码检查与这组运行结果共同支持关闭原2项问题；本次没有新阻塞发现，不把该结论扩展为 CI、生产邮件或部署已验证。Standards 本轮复核通过。
+
+## 增量复核：Resend 与图片等待（2026-10-25）
+
+固定范围 `git diff 90ca0af...01239ac`，唯一提交 `01239ac feat: switch transactional email to scoped Resend delivery`。重新读取 AGENTS.md、CODING_STANDARDS.md，并按 Standards 轴与 smell baseline 检查。结论：本次无可确认的硬规则违规或阻塞问题，也无需要单独提出的判断性 smell。
+
+- 邮件适配器限于服务端，固定 HTTPS 目标，密钥通过请求头使用；默认及 production 均声明必需 Secret，移除旧邮件绑定。未读取 `.secrets`、未查看或输出凭据；实际密钥权限／上传状态来自已有证据，不冒充本次独立验证。
+- 请求格式与 [Resend 官方发送接口](https://resend.com/docs/api-reference/emails/send-email) 一致。await 发送、10 秒 AbortSignal、HTTP 成功与 Zod 非空 ID 检查共同约束成功路径；网络错误及供应商错误转为固定消息，不拼接原始响应、收件人或认证链接。每次请求的发送失败标记仍隔离；注册保留账户并支持重发，密码找回维持原公开响应策略。
+- E2E 仅将立即读取图片宽度改为有界等待 `naturalWidth === 2`；保留图片可见与原宽度断言，没有拦截图片 API 或弱化成功标准。该变化覆盖浏览器图片解码的异步时序。
+
+独立执行 `pnpm exec vitest run tests/email.test.ts tests/auth.test.ts tests/items-api.test.ts`：3 个文件、12 项通过，覆盖邮件接口约定、缺少密钥、429 与无 ID 响应，以及验证、重发、密码重置、会话和衣物 API 集成。未独立重跑完整 E2E。CI 复验与真实邮件投递仍待验证；供应商接受邮件不等于用户收到。

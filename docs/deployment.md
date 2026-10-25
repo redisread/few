@@ -15,7 +15,7 @@
 1. 在 Resend 添加并验证 `palette.jiahongw.com`；按供应商生成的记录配置两条发送 CNAME 与 DKIM TXT，关闭点击追踪，保留验证码链接原样。
 2. 创建仅限该子域 Sending access 的 `palette-production` 密钥，通过受保护文件/stdin上传为 Worker `RESEND_API_KEY` Secret。无需开通Cloudflare Email Sending，也不因邮件升级Workers Paid。
 3. 通过受保护文件/stdin 设置 production 的 `BETTER_AUTH_SECRET`（随机独立生成，不复用本地值）；不放入 GitHub 测试环境。
-4. GitHub 的 production Environment 仅配置有最小所需权限的 `CLOUDFLARE_API_TOKEN`。需要目标账户 Workers Scripts/D1/R2 权限及目标域名 Workers Routes/DNS 权限；按实际 API 请求核对。不把个人 Wrangler OAuth 作为 CI 凭据。
+4. 在 Worker 设置 → 构建连接 `redisread/palette`，生产分支选 `main`，关闭预览构建。复用 Cloudflare 已有 Workers Builds 凭据，不向 GitHub 保存部署令牌；确认凭据有本应用部署及 D1 迁移所需权限。
 5. 执行迁移、构建、dry-run，检查绑定后部署。
 
 ```sh
@@ -29,9 +29,17 @@ pnpm exec wrangler deploy
 
 ## 自动部署
 
-`.github/workflows/ci.yml` 在 PR 和 main 上执行冻结锁文件安装、类型/格式/Worker 测试/生产构建、依赖审计与桌面/手机 E2E。临时测试密钥每次随机生成，只用于本地模拟。生产凭据只进入部署步骤。
+GitHub Actions（`.github/workflows/ci.yml`）仅负责 PR/main 的质量检查：冻结锁文件安装、类型/格式/Worker 测试/生产构建、依赖审计与桌面/手机 E2E。临时测试密钥每次随机生成，只用于本地模拟；GitHub 不持有生产部署凭据。
 
-main 的质量任务通过后，部署任务先应用向后兼容迁移，再上传同一提交代码，并检查 `/api/health`。部署按分支串行且不取消正在进行的 main 部署。合并前必须核对 `quality` 成功。当前 GitHub 套餐对该私有仓库拒绝分支保护（403，要求 Pro 或公开仓库）；保持私有，通过代理核对执行门禁，平台尚不能强制阻断。
+Cloudflare Workers Builds 负责 main 自动部署，配置如下：
+
+- 根目录：`/`；生产分支：`main`；预览构建：关闭。
+- 构建变量：`SKIP_DEPENDENCY_INSTALL=1`；Node 读取 `.node-version`，pnpm 读取 `package.json#packageManager`，不要在控制台重复覆盖版本。
+- 构建命令：`pnpm install --frozen-lockfile && pnpm check && pnpm audit --audit-level=high`。
+- 部署命令：`pnpm db:migrate:remote && pnpm exec wrangler deploy`。
+- Resend 与认证密钥保存在 Worker 运行时 Secrets，不复制到构建环境。
+
+Cloudflare 构建独立于 GitHub Actions，不会等待 main 的 Actions 结果。因此合并前必须核对当前 PR 提交的 `quality` 成功及独立审查通过，生产构建再执行自己的检查后迁移与部署。当前 GitHub 套餐对私有仓库拒绝分支保护（403，要求 Pro 或公开仓库）；保持私有并由代理执行合并门禁，平台尚不能强制阻断直接推送。首次连接先禁用构建，待应用代码合并再启用；验收以真实构建日志与线上健康/业务流程为准。
 
 ## 生产验收与回滚
 
@@ -39,4 +47,4 @@ main 的质量任务通过后，部署任务先应用向后兼容迁移，再上
 
 回滚前记录 `wrangler deployments list` 的版本。使用 `wrangler rollback <version-id> --env production` 回退 Worker；D1/R2 数据不会随之回滚。迁移采用先扩展后收缩；数据修复另行评估，不自动删除生产数据。
 
-参考：[Vite 环境](https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/)、[GitHub Actions 部署](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[Resend 域名验证](https://resend.com/docs/dashboard/domains/introduction)。
+参考：[Vite 环境](https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/)、[Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)、[Resend 域名验证](https://resend.com/docs/dashboard/domains/introduction)。

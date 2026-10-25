@@ -26,3 +26,14 @@
 本次实际执行 `pnpm exec vitest run tests/outfit-integrity.test.ts tests/outfit-rules.test.ts`，2文件4项通过；另检查新增E2E断言与 tasks/evidence.md 的50项数据测试、16项浏览器回归记录。未重复执行完整E2E。
 
 原报告4项已修复，无新增修复阻塞。该结论仅覆盖本次应用实现修复，不等于CI、部署或真实邮件/R2生产验证完成。
+
+## Resend 增量复核（90ca0af..01239ac）
+
+受审提交 `01239ac`，按产品决策.md:77、技术方案.md:583–587及用户明确授权核对。结论：未发现缺失、错误实现或范围外变更，无新增阻塞。
+
+- `src/server/services/email.ts:10–32` 使用固定 Resend HTTPS 端点、10秒超时、HTTP状态与非空邮件ID校验；失败不会透传供应商正文。认证回调仍 await发送并记录不含个人信息的事件。
+- 验证后登录、验证失败保留账户/重发、找回密码与会话撤销规则未改；`src/server/index.ts:26–34` 继续避免将邮件失败暴露为账户存在差异。
+- Wrangler与生成类型删除旧EMAIL绑定，声明RESEND_API_KEY；产品决策、技术方案、部署说明和任务清单一致更新。仅修改邮件服务边界，没有新增业务范围。
+- `tests/e2e/wardrobe.spec.ts:69–71` 改为等待同一个真实图片宽度断言（2像素），没有跳过图片加载验证或降低预期。
+
+独立实际执行 `pnpm exec vitest run tests/email.test.ts tests/auth.test.ts`，2文件8项通过；未重跑完整E2E。测试使用模拟邮件适配器，不能证明真实投递。生产域名/发送权限、额度、验证及重置邮件实际到达仍须部署验收；CI、生产部署与R2验证不属于本次增量批准范围。未读取任何.secrets内容。
