@@ -195,3 +195,13 @@
 
 - 补充生产1600×1200 PNG上传验证：HTTP200、尺寸识别正确。原记录中“返回WebP”不准确，服务端保留已验证的输入格式；浏览器上传可在客户端转换WebP。
 - Cloudflare构建启用开关需点击底部“保存”才持久化；首次切换后导航导致未保存，已补保存并复核。PR #2的Actions成功，原生构建仍待后续push触发，不把开关显示状态当作部署成功。
+
+## 自动部署验收完成
+
+- PR #3在当前提交quality通过后合并为cdbb6a6。GitHub推送实际触发Workers Builds `6d101138-7b5a-4ccb-9eae-c5485050d4c7`，不是本机手动部署。
+- Cloudflare日志确认Node24.19.0/pnpm12.15.0来自仓库版本配置；冻结安装、类型/格式/53项Worker测试、生产构建及依赖审计通过。原生部署执行远程D1迁移检查（无待应用迁移）后发布，绑定palette D1、palette-images R2、生产域名及5分钟Cron正确。
+- 构建终态“Success! Build completed”，生产版本60bc5f58-3607-4269-8885-c107af5894a8。GitHub对应Workers Builds检查success。部署后健康、已验证会话、统计、衣物、穿搭、私有图片读取均HTTP200，原有数据与密钥保留。
+- [原生构建记录](https://dash.cloudflare.com/e3afbb613458022947cd9dc9f5bd6334/workers/services/view/palette/production/builds/6d101138-7b5a-4ccb-9eae-c5485050d4c7)；[PR #3质量检查](https://github.com/redisread/palette/actions/runs/40198046972)。
+- 完成度核对：20项实现任务及检查点均有代码、独立审查、测试或真实生产证据。中文协作规则、技术/产品决策、数据库迁移、部署运维文档均入库；仓库维持PRIVATE。私有仓库套餐不支持强制分支保护的限制仍保留在部署说明，未宣称平台强制门禁。
+
+- 最终方案核对修正§10遗留EMAIL绑定描述为RESEND_API_KEY Secret；补充D1恢复操作说明。实际只读time-travel info成功返回生产恢复书签，未执行覆盖数据的restore。
