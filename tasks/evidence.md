@@ -164,3 +164,7 @@
 - 更换依赖后E2E开发服务器发生页面重载，trace记录表单503后再次连接Vite，导致账户输入断言失败（15/16）。改为构建后用vite preview运行本地环境，禁止复用开发服务器；相同16项用例全部通过（52秒），不加入重试或放宽断言。
 - production D1的0000–0006七个迁移实际应用成功；已创建palette Worker并单独生成/上传生产BETTER_AUTH_SECRET，未复用测试密钥。此时仅有Worker初始壳，尚非应用上线。
 - 私有仓库redisread/palette已创建，main保存方案基线，feat/palette-app保存实现。production Environment限制main部署；部署token仍待配置。
+
+- PR #1已创建并附加当前对话。GitHub拒绝私有仓库分支保护（403，需Pro或公开）；保持私有并在合并前显式核查检查，不误称平台强制门禁。
+- 真实Actions首次启动暴露workflow YAML单行run中的`mode: 0o600`冒号解析错误，Ruby复现line25column161。改成块标量后语法解析通过；需继续观察真实CI，未把仅静态审查当作流水线成功。
+- 生产D1核验：foreign_key_check无异常，28个衣物类型，7项迁移记录。

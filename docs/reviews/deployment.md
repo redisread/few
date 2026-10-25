@@ -20,3 +20,9 @@
 核对当前生成产物的 APP_URL 为 localhost；D1/R2 未开启 remote，迁移与邮箱夹具仍显式使用 `--local`。检查已安装 Cloudflare 插件实现，preview 通过 Miniflare 执行编译后的 Worker，并使用本地持久化目录，因此不是只有静态页面的替代测试。移除开发服务器依赖预构建／HMR 引起的页面刷新，符合本次回归的验证目的。
 
 E2E 会覆盖本地 dist 为测试环境产物；现有部署 job 使用独立 checkout 并重新执行 `pnpm build` 选择 production，不复用 quality 的 E2E 产物，因此没有测试产物误发布路径。已阅读 evidence 中 16/16 通过记录，本次仅做配置与代码复核，未独立重跑；真实 CI 仍待取得证据。
+
+## 工作流 YAML 漏检与修复复核
+
+此前审查遗漏 `.github/workflows/ci.yml:25` 的 YAML 语法错误：单行 `run` 中 JavaScript 对象的 `mode: 0o600` 包含冒号与空格，shell 单引号不能保护 YAML 普通标量，导致工作流无法解析。此前“无阻塞问题”结论在该点不充分。
+
+复核 `3f898fb`：将命令改为 `run: |` 块标量，命令内容与密钥处理行为不变。独立用 Ruby `YAML.parse` 分别解析 Git 中固定版本：`24980ba` 在 line 25 column 161 复现 `mapping values are not allowed in this context`；`3f898fb` 解析成功。该修复关闭语法阻塞；语法解析不等于 Actions 执行通过，真实 CI 重跑结果仍待确认。
