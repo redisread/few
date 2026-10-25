@@ -3,7 +3,7 @@ import type { z } from "zod";
 export type AppEnv = { Bindings: Env; Variables: { userId: string; requestId: string } };
 export class HttpError extends Error {
   constructor(
-    public readonly status: 400 | 403 | 404 | 409 | 413 | 422 | 429,
+    public readonly status: 400 | 403 | 404 | 409 | 413 | 422 | 429 | 500,
     message: string,
   ) {
     super(message);

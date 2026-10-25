@@ -9,6 +9,7 @@ import type {
 import { completeGroups, inspectOutfit } from "../../shared/outfit-rules";
 import { prepared } from "../db/commit";
 import { HttpError } from "../http";
+import { assertOutfitIntegrity, outfitIntegrityQuery } from "./outfit-integrity";
 
 type Row = {
   id: string;
@@ -47,7 +48,9 @@ export async function getOutfit(db: D1Database, userId: string, id: string) {
     ),
     prepared(db, outfitMemberQuery(sql`oi.user_id=${userId} AND oi.outfit_id=${id}`)),
     prepared(db, sql`SELECT revision FROM wardrobe_revisions WHERE user_id=${userId}`),
+    prepared(db, outfitIntegrityQuery(userId, id)),
   ]);
+  assertOutfitIntegrity(results[3]);
   const row = results[0]?.results[0] as Row | undefined;
   return row
     ? assemble(row, results[1]?.results as Member[], Number(results[2]?.results[0]?.revision ?? 0))
@@ -105,7 +108,9 @@ export async function listOutfits(
       outfitMemberQuery(sql`oi.user_id=${userId} AND oi.outfit_id IN (SELECT o.id ${matching})`),
     ),
     prepared(db, sql`SELECT revision FROM wardrobe_revisions WHERE user_id=${userId}`),
+    prepared(db, outfitIntegrityQuery(userId)),
   ]);
+  assertOutfitIntegrity(results[3]);
   const rows = results[0]?.results as Row[];
   const members = results[1]?.results as Member[];
   const revision = Number(results[2]?.results[0]?.revision ?? 0);

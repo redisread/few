@@ -139,3 +139,11 @@
 - 在Better Auth update-user入口增加已验证会话、同源检查、4KiB限制及Zod严格名称校验，再交给Better Auth更新和管理会话。测试先发现库默认允许空白名称，增加校验后拒绝空名/额外邮箱字段，并验证去空格后的名称持久化。
 - 账户浏览器测试先因缺少设置入口失败；接入后覆盖模拟503保留输入、重试保存、刷新持久化及回收站入口。手机截图已查看。
 - pnpm check通过：19文件46项测试、类型检查、Biome、双端构建；完整pnpm test:e2e 16/16通过。任务14的账户入口补齐，任务16统计与资料验收满足。最终需求走查、独立双轴审查、CI与生产验证仍待执行。
+
+## 独立审查与首批修复
+
+- 按两个指定CR技能并行执行Standards/Spec，固定基线65cc07b，受审HEAD c262ee1；独立报告保存在docs/reviews/standards.md与spec.md。Standards发现2项P2，Spec发现2项P2、2项P3；报告保留受审时状态，修复后另做复核。
+- 新建穿搭的未来revision攻击已用提交前并发清理夹具复现：原实现错误成功并返回revision3。成员与revision改为同一batch读取并先比对；收藏也补齐读取版本比对。回归通过。
+- 损坏依赖夹具复现正常穿搭引用已删除衣物仍被返回。详情、列表（含状态过滤）与统计增加同快照完整性检查，返回明确500并记录wardrobe_integrity_failed结构化事件；跨用户仍不可见。回归通过。
+- pnpm check通过：21文件48项、类型检查、Biome与双端构建。场景容量边界、草稿缺失部位、单品历史入口和新增后搭配引导待修复，不能创建已通过审查的PR。
+- 上线能力核验：Wrangler OAuth whoami确认目标账户e3afbb613458022947cd9dc9f5bd6334，含email_sending write。OAuth与现有API token的email sending list均返回2036 Unauthorized；对专用子域palette.jiahongw.com的enable请求也被拒绝，尚未开通或验证邮件。需进一步核对账户服务能力，未切换到其他邮件供应商。
