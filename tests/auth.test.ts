@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import app from "../src/server";
+import { app } from "../src/server";
 
 const origin = "http://localhost:5173";
 function authRequest(path: string, body: Record<string, string>, cookie?: string) {

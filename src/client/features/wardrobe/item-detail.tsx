@@ -7,6 +7,7 @@ import { authenticated } from "@/app/loaders";
 import { assetUrl } from "@/features/media/upload-image";
 import { api } from "@/lib/http";
 import { GarmentPlaceholder } from "./garment-placeholder";
+import { ItemActions } from "./item-actions";
 export async function itemDetailLoader({ params }: LoaderFunctionArgs) {
   return authenticated(async () => {
     const [{ item }, bootstrap] = await Promise.all([
@@ -70,6 +71,7 @@ export function ItemDetailPage() {
         <div>
           <p className="eyebrow">YOUR WARDROBE</p>
           <h1 className="text-3xl font-bold mt-3 break-words">{item.name}</h1>
+          <ItemActions id={item.id} revision={item.revision} />
           <dl className="item-attributes">
             {values.map(([label, value]) => (
               <div key={label}>

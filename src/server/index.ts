@@ -5,8 +5,9 @@ import { AssetUnavailable, RevisionConflict } from "./db/commit";
 import { type AppEnv, HttpError } from "./http";
 import { assetsApi } from "./routes/assets";
 import { wardrobe } from "./routes/wardrobe";
+import { collectAssets } from "./services/asset-gc";
 
-const app = new Hono<AppEnv>();
+export const app = new Hono<AppEnv>();
 app.use("*", secureHeaders());
 app.use("*", async (c, next) => {
   c.set("requestId", crypto.randomUUID());
@@ -49,4 +50,9 @@ app.onError((error, c) => {
   return c.json({ error: "INTERNAL_ERROR", message: "服务暂时不可用，请稍后重试", requestId }, 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  scheduled(_controller: ScheduledController, env: Env, context: ExecutionContext) {
+    context.waitUntil(collectAssets(env));
+  },
+} satisfies ExportedHandler<Env>;

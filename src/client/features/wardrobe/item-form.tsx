@@ -1,88 +1,47 @@
 import { categories, categoryLabels, garmentTypes } from "@shared/garment-types";
-import type { Bootstrap } from "@shared/item-contracts";
-import { itemInputSchema } from "@shared/item-input";
+import type { Bootstrap, ItemDetail } from "@shared/item-contracts";
 import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
-import { type FormEvent, useState } from "react";
-import { Link, useLoaderData, useNavigate } from "react-router";
+import { Link, type LoaderFunctionArgs, useLoaderData } from "react-router";
 import { authenticated } from "@/app/loaders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ImagePicker } from "@/features/media/image-picker";
-import { ApiError, api } from "@/lib/http";
+import { api } from "@/lib/http";
 import { ItemOptionalFields } from "./item-optional-fields";
-export async function itemFormLoader() {
-  return authenticated(() => api<Bootstrap>("/bootstrap", { method: "POST", body: "{}" }));
+import { type ItemFormData, useItemForm } from "./use-item-form";
+export async function itemFormLoader({ params }: LoaderFunctionArgs): Promise<ItemFormData> {
+  return authenticated(async () => {
+    const bootstrap = await api<Bootstrap>("/bootstrap", { method: "POST", body: "{}" });
+    const item = params.id ? (await api<{ item: ItemDetail }>(`/items/${params.id}`)).item : null;
+    return { ...bootstrap, item };
+  });
 }
 export function ItemForm() {
   const initial = useLoaderData<typeof itemFormLoader>();
-  const [revision, setRevision] = useState(initial.revision);
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
-  const [imageBusy, setImageBusy] = useState(false);
-  const [imageIds, setImageIds] = useState<string[]>([]);
-  const [conflict, setConflict] = useState(false);
-  const navigate = useNavigate();
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    const form = new FormData(event.currentTarget);
-    const value = (key: string) => String(form.get(key) ?? "");
-    const price = value("price").trim();
-    if (price && !/^\d+(\.\d{1,2})?$/.test(price)) {
-      setError("价格请填写非负金额，最多两位小数。");
-      return;
-    }
-    const parsed = itemInputSchema.safeParse({
-      imageIds,
-      name: value("name"),
-      typeId: value("typeId"),
-      brand: value("brand"),
-      colorName: value("colorName"),
-      notes: value("notes"),
-      priceFen: price ? Math.round(Number(price) * 100) : null,
-      purchasedOn: value("purchasedOn") || null,
-      seasons: form.getAll("seasons"),
-      sceneIds: form.getAll("sceneIds"),
-    });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "请检查填写内容");
-      return;
-    }
-    setPending(true);
-    try {
-      const result = await api<{ id: string }>("/items", {
-        method: "POST",
-        body: JSON.stringify({ revision, item: parsed.data }),
-      });
-      navigate(`/items/${result.id}`, { replace: true });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "保存失败，请重试");
-      setConflict(cause instanceof ApiError && cause.status === 409);
-    } finally {
-      setPending(false);
-    }
-  }
-  async function refreshVersion() {
-    setPending(true);
-    try {
-      const latest = await api<Bootstrap>("/bootstrap", { method: "POST", body: "{}" });
-      setRevision(latest.revision);
-      setConflict(false);
-      setError("衣橱版本已刷新，输入已保留。请再次保存。");
-    } catch {
-      setError("刷新失败，请重试。");
-    } finally {
-      setPending(false);
-    }
-  }
+  return <ItemFormFields key={initial.item?.id ?? "new"} initial={initial} />;
+}
+function ItemFormFields({ initial }: { initial: ItemFormData }) {
+  const {
+    revision,
+    setRevision,
+    error,
+    pending,
+    imageBusy,
+    setImageBusy,
+    imageIds,
+    setImageIds,
+    conflict,
+    submit,
+    refreshVersion,
+  } = useItemForm(initial);
   return (
     <section className="item-editor">
       <Link to="/" className="text-link inline-flex gap-2 items-center mb-6">
         <ArrowLeft size={18} />
         返回衣橱
       </Link>
-      <h1 className="text-3xl font-bold">添加衣物</h1>
+      <h1 className="text-3xl font-bold">{initial.item ? "编辑衣物" : "添加衣物"}</h1>
       <p className="mt-2 text-muted-foreground">先记录名称与类型，其他信息可以慢慢补充。</p>
       <form onSubmit={submit} className="mt-8 space-y-6">
         <ImagePicker value={imageIds} onChange={setImageIds} onBusyChange={setImageBusy} />
@@ -91,6 +50,7 @@ export function ItemForm() {
             衣物名称 <span aria-hidden="true">*</span>
           </Label>
           <Input
+            defaultValue={initial.item?.name}
             autoFocus
             id="item-name"
             name="name"
@@ -108,7 +68,7 @@ export function ItemForm() {
             name="typeId"
             className="native-select w-full"
             required
-            defaultValue=""
+            defaultValue={initial.item?.typeId ?? ""}
           >
             <option value="" disabled>
               选择类型
@@ -128,6 +88,7 @@ export function ItemForm() {
         </div>
         <ItemOptionalFields
           initialScenes={initial.scenes}
+          initialItem={initial.item}
           revision={revision}
           onRevision={setRevision}
         />

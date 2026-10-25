@@ -1,9 +1,15 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { createItemSchema, itemQuerySchema, sceneInputSchema } from "../../shared/item-contracts";
+import {
+  createItemSchema,
+  itemQuerySchema,
+  revisionInputSchema,
+  sceneInputSchema,
+} from "../../shared/item-contracts";
 import { type AppEnv, HttpError, readJson } from "../http";
 import { requireUser } from "../middleware/require-user";
 import { bootstrap, readWardrobe } from "../services/bootstrap";
+import { copyItem, updateItem } from "../services/item-edit";
 import { listItems } from "../services/item-list";
 import { createItem, getItem } from "../services/items";
 import { createScene } from "../services/scenes";
@@ -57,4 +63,22 @@ wardrobe.get("/items/:id", async (c) => {
   const item = await getItem(c.env.DB, c.get("userId"), c.req.param("id"));
   if (!item) throw new HttpError(404, "衣物不存在");
   return c.json({ item, requestId: c.get("requestId") });
+});
+
+wardrobe.patch("/items/:id", async (c) => {
+  const input = await readJson(c, createItemSchema);
+  return c.json({
+    ...(await updateItem(c.env.DB, c.get("userId"), c.req.param("id"), input.revision, input.item)),
+    requestId: c.get("requestId"),
+  });
+});
+wardrobe.post("/items/:id/copy", async (c) => {
+  const input = await readJson(c, revisionInputSchema);
+  return c.json(
+    {
+      ...(await copyItem(c.env.DB, c.get("userId"), c.req.param("id"), input.revision)),
+      requestId: c.get("requestId"),
+    },
+    201,
+  );
 });

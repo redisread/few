@@ -1,12 +1,13 @@
 import { createBrowserRouter, useRouteError } from "react-router";
 import { Button } from "@/components/ui/button";
 import { AuthPage } from "@/features/auth/auth-page";
-import { ItemDetailPage, itemDetailLoader } from "@/features/wardrobe/item-detail";
-import { ItemForm, itemFormLoader } from "@/features/wardrobe/item-form";
-import { WardrobePage, wardrobeLoader } from "@/features/wardrobe/wardrobe-page";
 import { AppShell } from "./app-shell";
 import { appLoader } from "./loaders";
 
+async function loadItemForm() {
+  const page = await import("@/features/wardrobe/item-form");
+  return { Component: page.ItemForm, loader: page.itemFormLoader };
+}
 function RouteError() {
   const error = useRouteError();
   return (
@@ -26,9 +27,22 @@ export const router = createBrowserRouter([
     loader: appLoader,
     Component: AppShell,
     children: [
-      { index: true, loader: wardrobeLoader, Component: WardrobePage },
-      { path: "items/new", loader: itemFormLoader, Component: ItemForm },
-      { path: "items/:id", loader: itemDetailLoader, Component: ItemDetailPage },
+      {
+        index: true,
+        lazy: async () => {
+          const page = await import("@/features/wardrobe/wardrobe-page");
+          return { Component: page.WardrobePage, loader: page.wardrobeLoader };
+        },
+      },
+      { path: "items/new", lazy: loadItemForm },
+      { path: "items/:id/edit", lazy: loadItemForm },
+      {
+        path: "items/:id",
+        lazy: async () => {
+          const page = await import("@/features/wardrobe/item-detail");
+          return { Component: page.ItemDetailPage, loader: page.itemDetailLoader };
+        },
+      },
     ],
     ErrorBoundary: RouteError,
     HydrateFallback: () => (

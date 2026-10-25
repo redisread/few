@@ -61,6 +61,34 @@ test("真实数据库：登录、添加衣物、刷新详情、搜索与窄屏�
   expect(await photo.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(2);
   await expect(page.getByText("¥0.00", { exact: true })).toBeVisible();
   await expect(page.locator("dd").filter({ hasText: "周末" })).toContainText("旅行");
+  const originalUrl = page.url();
+  const originalImage = await photo.getAttribute("src");
+  await page.getByRole("button", { name: "复制衣物", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "白色亚麻衬衫 100%（副本）", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "编辑衣物", exact: true }).click();
+  await expect(page.getByLabel("衣物名称")).toHaveValue("白色亚麻衬衫 100%（副本）");
+  await page.getByLabel("衣物名称").fill("修改后的副本");
+  await page.getByRole("button", { name: "调整图片 1", exact: true }).click();
+  await expect(page.getByRole("img", { name: "裁剪预览" })).toBeVisible();
+  await page.getByRole("button", { name: "旋转90°", exact: true }).click();
+  await page.getByRole("slider", { name: "放大", exact: true }).fill("2");
+  await page.getByRole("button", { name: "应用调整", exact: true }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await page.getByRole("button", { name: "保存衣物", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "修改后的副本", exact: true })).toBeVisible();
+  const edited = page.getByRole("img", { name: "修改后的副本", exact: true });
+  await expect
+    .poll(() => edited.evaluate((image) => (image as HTMLImageElement).naturalWidth))
+    .toBe(1);
+  expect(await edited.getAttribute("src")).not.toBe(originalImage);
+  await expect(page.getByText("¥0.00", { exact: true })).toBeVisible();
+  await page.goto(originalUrl);
+  await expect(photo).toHaveAttribute("src", originalImage ?? "");
+  await expect
+    .poll(() => photo.evaluate((image) => (image as HTMLImageElement).naturalWidth))
+    .toBe(2);
   await page.getByRole("link", { name: "返回衣橱" }).click();
   await page.getByLabel("搜索衣物").fill("100%");
   await page.getByRole("button", { name: "搜索", exact: true }).click();

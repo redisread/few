@@ -3,6 +3,7 @@ import { type Category, categories, type GarmentTypeId, seasons } from "./garmen
 import { type ItemInput, itemInputSchema, revisionSchema } from "./item-input";
 
 export const createItemSchema = z.strictObject({ revision: revisionSchema, item: itemInputSchema });
+export const revisionInputSchema = z.strictObject({ revision: revisionSchema });
 export const sceneInputSchema = z.strictObject({
   revision: revisionSchema,
   name: z.string().trim().min(1).max(40),
@@ -31,5 +32,10 @@ export type ItemSummary = {
   priceFen: number | null;
   updatedAt: number;
 };
-export type ItemDetail = ItemInput & { id: string; createdAt: number; updatedAt: number };
+export type ItemDetail = ItemInput & {
+  revision: number;
+  id: string;
+  createdAt: number;
+  updatedAt: number;
+};
 export type ItemList = { items: ItemSummary[]; revision: number; nextCursor: string | null };

@@ -1,6 +1,7 @@
-import { ImagePlus, LoaderCircle, Star, X } from "lucide-react";
+import { Crop, ImagePlus, LoaderCircle, Star, X } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ImageEditor } from "./image-editor";
 import { processImage } from "./process-image";
 import { assetUrl, uploadImage } from "./upload-image";
 export function ImagePicker({
@@ -15,6 +16,7 @@ export function ImagePicker({
   maxCount?: number;
 }) {
   const inputId = useId();
+  const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [failed, setFailed] = useState<File[]>([]);
@@ -48,6 +50,20 @@ export function ImagePicker({
   }
   return (
     <section className="space-y-3" aria-label="衣物图片">
+      {editing && (
+        <ImageEditor
+          id={editing}
+          onCancel={() => {
+            setEditing(null);
+            onBusyChange(false);
+          }}
+          onSave={(id) => {
+            onChange(value.map((image) => (image === editing ? id : image)));
+            setEditing(null);
+            onBusyChange(false);
+          }}
+        />
+      )}
       <div className="flex justify-between items-center">
         <h2 className="text-sm font-medium">
           图片{" "}
@@ -62,6 +78,19 @@ export function ImagePicker({
           <div key={id} className="image-picker-card">
             <img src={assetUrl(id)} alt={`衣物图片 ${index + 1}`} />
             <div className="image-picker-actions">
+              <Button
+                type="button"
+                size="icon"
+                variant="secondary"
+                disabled={busy}
+                aria-label={`调整图片 ${index + 1}`}
+                onClick={() => {
+                  setEditing(id);
+                  onBusyChange(true);
+                }}
+              >
+                <Crop />
+              </Button>
               <Button
                 type="button"
                 size="icon"
