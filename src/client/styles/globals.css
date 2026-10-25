@@ -747,10 +747,13 @@ textarea {
   object-fit: contain;
 }
 .app-navigation {
+  position: relative;
+  isolation: isolate;
   display: flex;
   gap: 8px;
 }
 .app-navigation a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -766,11 +769,24 @@ textarea {
     color var(--motion-fast),
     border-color var(--motion-fast);
 }
-.app-navigation a.active {
-  background: var(--primary);
+.app-navigation a[data-selected="true"] {
   color: white;
-  border-color: var(--border);
-  box-shadow: 2px 2px 0 var(--border);
+}
+.nav-pill {
+  position: absolute;
+  z-index: 0;
+  inset: -2px;
+  background: var(--primary);
+  border: 2px solid var(--border);
+  pointer-events: none;
+}
+.nav-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
 }
 .outfit-preview {
   aspect-ratio: 1;

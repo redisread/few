@@ -1,9 +1,10 @@
-import { ChartNoAxesCombined, Layers, LogOut, Settings, Shirt } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
 import { useState } from "react";
-import { Link, NavLink, Outlet, useLoaderData, useNavigate, useNavigation } from "react-router";
+import { Link, Outlet, useLoaderData, useNavigate, useNavigation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { authClient, authError } from "@/lib/auth-client";
 import type { appLoader } from "./loaders";
+import { PrimaryNavigation } from "./primary-navigation";
 export function AppShell() {
   const { user } = useLoaderData<typeof appLoader>();
   const navigate = useNavigate();
@@ -35,20 +36,7 @@ export function AppShell() {
             Palette 衣谱<small>YOUR PERSONAL WARDROBE</small>
           </span>
         </Link>
-        <nav className="app-navigation" aria-label="主要导航">
-          <NavLink to="/" end>
-            <Shirt aria-hidden="true" />
-            衣橱
-          </NavLink>
-          <NavLink to="/outfits">
-            <Layers aria-hidden="true" />
-            穿搭
-          </NavLink>
-          <NavLink to="/stats">
-            <ChartNoAxesCombined aria-hidden="true" />
-            统计
-          </NavLink>
-        </nav>
+        <PrimaryNavigation />
         <div className="header-actions">
           <span className="hidden lg:block text-sm text-muted-foreground">{user.name}</span>
           <Button variant="ghost" size="icon" asChild>
