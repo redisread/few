@@ -38,6 +38,9 @@ export function ItemActions({ id, revision }: { id: string; revision: number }) 
           {pending ? "复制中…" : "复制衣物"}
         </Button>
       </div>
+      <Link className="text-link inline-block" to={`/clearances?scope=all&itemId=${id}`}>
+        查看这件衣物的清理记录
+      </Link>
       <ItemLifecycle id={id} />
       {error && (
         <>

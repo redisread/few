@@ -63,7 +63,7 @@ export function useItemForm(initial: ItemFormData) {
           body: JSON.stringify({ revision, item: parsed.data }),
         },
       );
-      navigate(`/items/${result.id}`, { replace: true });
+      navigate(`/items/${result.id}${initial.item ? "" : "?created=1"}`, { replace: true });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "保存失败，请重试");
       setConflict(cause instanceof ApiError && cause.status === 409);

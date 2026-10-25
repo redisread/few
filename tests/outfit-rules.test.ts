@@ -24,3 +24,9 @@ it("上装允许3件，裤装连体鞋各1件，配饰内衣可多件", () => {
     ),
   ).toEqual(["top", "shoes"]);
 });
+it("缺失提示排除已有部位，并去掉更复杂的重复补全方案", () => {
+  expect(inspectOutfit(garments("top", "bottom")).missingGroups).toEqual([["shoes"]]);
+  expect(inspectOutfit(garments("onepiece")).missingGroups).toEqual([["shoes"]]);
+  expect(inspectOutfit(garments("shoes")).missingGroups).toEqual([["top", "bottom"], ["onepiece"]]);
+  expect(inspectOutfit(garments("onepiece", "shoes")).missingGroups).toEqual([]);
+});

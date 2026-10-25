@@ -63,6 +63,8 @@ test("穿搭草稿、选衣成套、收藏与复制走真实 API", async ({ page
         .selectOption("top_shirt");
     await page.getByLabel(name ?? "", { exact: true }).check();
     await page.getByRole("button", { name: "完成选择", exact: true }).click();
+    if (category === "下装")
+      await expect(page.getByText("还缺：鞋履", { exact: true })).toBeVisible();
   }
   await expect(page.getByText("当前状态：有效", { exact: true })).toBeVisible();
   await page.screenshot({

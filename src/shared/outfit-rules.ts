@@ -34,5 +34,22 @@ export function inspectOutfit(
   const invalidIds = items.filter((item) => item.cleared).map((item) => item.id);
   const complete = completeGroups.some((group) => group.every((category) => counts[category] > 0));
   const status: OutfitStatus = invalidIds.length ? "invalid" : complete ? "valid" : "draft";
-  return { status, conflicts, invalidIds, counts };
+  const missing = completeGroups.map((group) => group.filter((category) => counts[category] === 0));
+  const missingGroups = complete
+    ? []
+    : missing.filter(
+        (group, index) =>
+          !missing.some(
+            (other, otherIndex) =>
+              otherIndex !== index &&
+              other.every((category) => group.includes(category)) &&
+              (other.length < group.length || otherIndex < index),
+          ),
+      );
+  return { status, conflicts, invalidIds, counts, missingGroups };
+}
+export function missingPartsText(groups: readonly (readonly Category[])[]) {
+  return groups.length
+    ? `还缺：${groups.map((group) => group.map((category) => categoryLabels[category]).join("、")).join("；或")}`
+    : "";
 }

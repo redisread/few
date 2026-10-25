@@ -1,5 +1,5 @@
 import type { OutfitDetail } from "@shared/outfit-contracts";
-import { outfitStatusLabels } from "@shared/outfit-rules";
+import { inspectOutfit, missingPartsText, outfitStatusLabels } from "@shared/outfit-rules";
 import { ArrowLeft, Copy, Pencil, Star } from "lucide-react";
 import { useState } from "react";
 import {
@@ -86,7 +86,7 @@ export function Component() {
           )}
           {outfit.status === "draft" && (
             <p className="text-muted-foreground mb-4">
-              再选上装、下装与鞋履，或连体衣物与鞋履，即可组成完整穿搭。
+              {missingPartsText(inspectOutfit(outfit.items).missingGroups)}
             </p>
           )}
           <ul className="space-y-3">

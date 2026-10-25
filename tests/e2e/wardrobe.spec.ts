@@ -55,6 +55,14 @@ test("真实数据库：登录、添加衣物、刷新详情、搜索与窄屏�
   await page.getByLabel("品牌", { exact: true }).fill("日常");
   await page.getByRole("button", { name: "保存衣物" }).click();
   await expect(page.getByRole("heading", { name: "白色亚麻衬衫 100%" })).toBeVisible();
+  await expect(page.getByText("衣物已加入，试着搭配一下", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "创建一套穿搭", exact: true })).toHaveAttribute(
+    "href",
+    "/outfits/new",
+  );
+  await expect(
+    page.getByRole("link", { name: "查看这件衣物的清理记录", exact: true }),
+  ).toHaveAttribute("href", /\/clearances\?scope=all&itemId=/);
   await page.reload();
   const photo = page.getByRole("img", { name: "白色亚麻衬衫 100%", exact: true });
   await expect(photo).toBeVisible();

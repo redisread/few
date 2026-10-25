@@ -1,7 +1,12 @@
 import { type Category, categories, categoryLabels } from "@shared/garment-types";
 import type { Bootstrap } from "@shared/item-contracts";
 import { type OutfitDetail, type OutfitItem, outfitInputSchema } from "@shared/outfit-contracts";
-import { inspectOutfit, outfitLimits, outfitStatusLabels } from "@shared/outfit-rules";
+import {
+  inspectOutfit,
+  missingPartsText,
+  outfitLimits,
+  outfitStatusLabels,
+} from "@shared/outfit-rules";
 import { ArrowLeft, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Link, type LoaderFunctionArgs, useLoaderData, useNavigate } from "react-router";
@@ -143,6 +148,7 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
         <aside className="space-y-5">
           <OutfitPreview items={items} imageId={imageIds[0]} />
           <p className="font-medium">当前状态：{outfitStatusLabels[inspection.status]}</p>
+          {inspection.status === "draft" && <p>{missingPartsText(inspection.missingGroups)}</p>}
           {inspection.conflicts.map((issue) => (
             <p role="alert" key={issue.category} className="feedback-error">
               {issue.label}最多{issue.limit}件，请移除多余单品。
