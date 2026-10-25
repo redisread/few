@@ -5,6 +5,7 @@ import { AssetUnavailable, RevisionConflict } from "./db/commit";
 import { type AppEnv, HttpError } from "./http";
 import { assetsApi } from "./routes/assets";
 import { outfitsApi } from "./routes/outfits";
+import { trashApi } from "./routes/trash";
 import { wardrobe } from "./routes/wardrobe";
 import { collectAssets } from "./services/asset-gc";
 
@@ -36,6 +37,7 @@ app.get("/api/me", async (c) => {
   }
   return c.json({ user: session.user, requestId: c.get("requestId") });
 });
+app.route("/api/trash", trashApi);
 app.route("/api/assets", assetsApi);
 app.route("/api/outfits", outfitsApi);
 app.route("/api", wardrobe);

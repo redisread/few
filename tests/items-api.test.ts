@@ -99,3 +99,49 @@ it("图片 HTTP 端点要求会话，真实字节验证后仅本人可读取", a
   const other = await signIn();
   expect((await app.request(url, { headers: { cookie: other } }, env)).status).toBe(404);
 });
+
+it("清理删除恢复端点校验身份、输入和预览版本", async () => {
+  const cookie = await signIn();
+  await request("/bootstrap", "POST", {}, cookie);
+  const item = await (
+    await request(
+      "/items",
+      "POST",
+      { revision: 0, item: { name: "生命周期", typeId: "top_shirt" } },
+      cookie,
+    )
+  ).json<{ id: string }>();
+  const impactPath = `/items/${item.id}/impact`;
+  expect((await request(impactPath)).status).toBe(401);
+  expect((await request(impactPath, "GET", undefined, cookie)).status).toBe(200);
+  const clearPath = `/items/${item.id}/clearance`;
+  const clearance = { revision: 1, clearedOn: "2026-10-25", disposition: "sold" };
+  expect(
+    (await request(clearPath, "POST", { ...clearance, disposition: "invalid" }, cookie)).status,
+  ).toBe(422);
+  expect((await request(clearPath, "POST", clearance, cookie, "https://evil.example")).status).toBe(
+    403,
+  );
+  expect((await request(clearPath, "POST", clearance, cookie)).status).toBe(200);
+  expect(
+    (await request(`/items/${item.id}/delete`, "POST", { revision: 1, cascade: false }, cookie))
+      .status,
+  ).toBe(409);
+  expect((await request(`${clearPath}/restore`, "POST", { revision: 2 }, cookie)).status).toBe(200);
+  const deleted = await request(
+    `/items/${item.id}/delete`,
+    "POST",
+    { revision: 3, cascade: false },
+    cookie,
+  );
+  expect(deleted.status).toBe(200);
+  const { batchId } = await deleted.json<{ batchId: string }>();
+  const other = await signIn();
+  expect(
+    (await request(`/trash/batch/${batchId}/restore`, "POST", { revision: 0 }, other)).status,
+  ).toBe(404);
+  expect(
+    (await request(`/trash/batch/${batchId}/restore`, "POST", { revision: 4 }, cookie)).status,
+  ).toBe(200);
+  expect((await request(impactPath, "GET", undefined, cookie)).status).toBe(200);
+});

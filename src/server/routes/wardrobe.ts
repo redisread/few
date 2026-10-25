@@ -6,9 +6,12 @@ import {
   revisionInputSchema,
   sceneInputSchema,
 } from "../../shared/item-contracts";
+import { clearanceSchema, deleteItemSchema } from "../../shared/lifecycle";
 import { type AppEnv, HttpError, readJson } from "../http";
 import { requireUser } from "../middleware/require-user";
 import { bootstrap, readWardrobe } from "../services/bootstrap";
+import { clearItem, itemImpact, restoreClearance } from "../services/clearances";
+import { deleteItem } from "../services/deletions";
 import { copyItem, updateItem } from "../services/item-edit";
 import { listItems } from "../services/item-list";
 import { createItem, getItem } from "../services/items";
@@ -81,4 +84,38 @@ wardrobe.post("/items/:id/copy", async (c) => {
     },
     201,
   );
+});
+
+wardrobe.get("/items/:id/impact", async (c) =>
+  c.json({
+    ...(await itemImpact(c.env.DB, c.get("userId"), c.req.param("id"))),
+    requestId: c.get("requestId"),
+  }),
+);
+wardrobe.post("/items/:id/clearance", async (c) => {
+  const input = await readJson(c, clearanceSchema);
+  return c.json({
+    ...(await clearItem(c.env.DB, c.get("userId"), c.req.param("id"), input)),
+    requestId: c.get("requestId"),
+  });
+});
+wardrobe.post("/items/:id/clearance/restore", async (c) => {
+  const input = await readJson(c, revisionInputSchema);
+  return c.json({
+    ...(await restoreClearance(c.env.DB, c.get("userId"), c.req.param("id"), input.revision)),
+    requestId: c.get("requestId"),
+  });
+});
+wardrobe.post("/items/:id/delete", async (c) => {
+  const input = await readJson(c, deleteItemSchema);
+  return c.json({
+    ...(await deleteItem(
+      c.env.DB,
+      c.get("userId"),
+      c.req.param("id"),
+      input.revision,
+      input.cascade,
+    )),
+    requestId: c.get("requestId"),
+  });
 });

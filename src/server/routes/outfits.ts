@@ -4,6 +4,7 @@ import { revisionInputSchema } from "../../shared/item-contracts";
 import { favoriteSchema, outfitQuerySchema, saveOutfitSchema } from "../../shared/outfit-contracts";
 import { type AppEnv, HttpError, readJson } from "../http";
 import { requireUser } from "../middleware/require-user";
+import { deleteOutfit } from "../services/deletions";
 import { getOutfit, listOutfits } from "../services/outfit-read";
 import { copyOutfit, saveOutfit, setOutfitFavorite } from "../services/outfits";
 export const outfitsApi = new Hono<AppEnv>();
@@ -65,6 +66,14 @@ outfitsApi.post("/:id/favorite", async (c) => {
       body.revision,
       body.favorite,
     )),
+    requestId: c.get("requestId"),
+  });
+});
+
+outfitsApi.post("/:id/delete", async (c) => {
+  const input = await readJson(c, revisionInputSchema);
+  return c.json({
+    ...(await deleteOutfit(c.env.DB, c.get("userId"), c.req.param("id"), input.revision)),
     requestId: c.get("requestId"),
   });
 });
