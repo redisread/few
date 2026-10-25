@@ -6,7 +6,7 @@ import { authClient, authError } from "@/lib/auth-client";
 import type { appLoader } from "./loaders";
 import { PrimaryNavigation } from "./primary-navigation";
 export function AppShell() {
-  const { user } = useLoaderData<typeof appLoader>();
+  const { user, isDemo } = useLoaderData<typeof appLoader>();
   const navigate = useNavigate();
   const navigation = useNavigation();
   const [error, setError] = useState("");
@@ -64,6 +64,12 @@ export function AppShell() {
         className="app-main"
         aria-busy={navigation.state !== "idle"}
       >
+        {isDemo && (
+          <aside className="demo-notice" aria-label="演示说明">
+            公开演示 · 所有访客共用数据，请勿上传私人图片或填写个人信息。每天北京时间 04:00
+            恢复示例数据，修改不会长期保存。
+          </aside>
+        )}
         <Outlet />
       </main>
     </div>

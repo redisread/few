@@ -12,8 +12,10 @@ export async function authenticated<T>(operation: () => Promise<T>) {
 }
 export async function appLoader() {
   return authenticated(async () => {
-    const { user } = await api<{ user: { name: string; email: string } }>("/me");
+    const { user, isDemo } = await api<{ user: { name: string; email: string }; isDemo: boolean }>(
+      "/me",
+    );
     const wardrobe = await api<Bootstrap>("/bootstrap", { method: "POST", body: "{}" });
-    return { user, ...wardrobe };
+    return { user, isDemo, ...wardrobe };
   });
 }

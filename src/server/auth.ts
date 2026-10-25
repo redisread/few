@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzle } from "drizzle-orm/d1";
 import { authOptions } from "./auth-options";
 import * as schema from "./db/schema/auth";
+import { demoAuthPlugin } from "./demo/auth-plugin";
 import { sendEmail } from "./services/email";
 
 export function createAuth(env: Env) {
@@ -26,6 +27,7 @@ export function createAuth(env: Env) {
   };
   const auth = betterAuth({
     ...authOptions,
+    plugins: [demoAuthPlugin(env)],
     baseURL: env.APP_URL,
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins: [new URL(env.APP_URL).origin],
