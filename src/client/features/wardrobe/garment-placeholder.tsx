@@ -1,29 +1,62 @@
-import type { Category } from "@shared/garment-types";
+import type { Category, GarmentTypeId } from "@shared/garment-types";
+import { garmentArtwork } from "./garment-artwork";
 
-const paths: Record<Category, string> = {
-  top: "M35 22 20 31 8 54 25 63 32 48 30 110 90 110 88 48 95 63 112 54 100 31 85 22Q60 40 35 22Z",
-  bottom: "M32 18H88L97 112H65L60 57 55 112H23Z",
-  onepiece: "M45 17H75L82 42 73 55 100 111H20L47 55 38 42Z",
-  shoes: "M20 55 45 59 54 83 103 92Q116 96 109 111H13Q7 93 20 55Z",
-  underwear: "M24 46H96L88 73 74 99H46L32 73Z",
-  accessory: "M26 47H94L102 110H18ZM42 47V32Q60 8 78 32V47",
+type Artwork = keyof typeof garmentArtwork;
+const defaults: Record<Category, Artwork> = {
+  top: "tshirt",
+  bottom: "pants",
+  onepiece: "dress",
+  shoes: "sneakers",
+  underwear: "underwear",
+  accessory: "bag",
+};
+const types: Partial<Record<GarmentTypeId, Artwork>> = {
+  top_tshirt: "tshirt",
+  top_shirt: "shirt",
+  top_sweatshirt: "hoodie",
+  top_sweater: "sweater",
+  top_outerwear: "coat",
+  bottom_trousers: "pants",
+  bottom_shorts: "shorts",
+  bottom_skirt: "skirt",
+  onepiece_dress: "dress",
+  onepiece_jumpsuit: "jumpsuit",
+  onepiece_other: "jumpsuit",
+  shoes_sneakers: "sneakers",
+  shoes_casual: "skate",
+  shoes_boots: "boots",
+  shoes_sandals: "sandals",
+  underwear_underpants: "underwear",
+  underwear_underwear: "bra",
+  underwear_socks: "socks",
+  underwear_other: "socks",
+  accessory_bag: "bag",
+  accessory_hat: "cap",
+  accessory_scarf: "scarf",
+  accessory_belt: "belt",
+  accessory_jewelry: "necklace",
 };
 export function GarmentPlaceholder({
   category,
+  typeId,
   color,
 }: {
   category: Category;
+  typeId?: GarmentTypeId;
   color?: string | null;
 }) {
+  const key = (typeId && types[typeId]) || defaults[category];
   return (
-    <svg viewBox="0 0 120 130" className="garment-silhouette" aria-hidden="true">
-      <path
-        d={paths[category]}
-        fill={color ?? "#e6e9e0"}
-        stroke="#263830"
-        strokeWidth="3"
+    <svg viewBox="0 0 96 96" className="garment-silhouette" aria-hidden="true">
+      <g
+        fill={color ?? "#8FA3B8"}
+        color={color ?? "#8FA3B8"}
+        stroke="rgba(26,29,31,.24)"
+        strokeWidth="1.4"
         strokeLinejoin="round"
-      />
+      >
+        {garmentArtwork[key]}
+      </g>
     </svg>
   );
 }

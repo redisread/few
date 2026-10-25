@@ -41,6 +41,7 @@ export function OutfitPreview({
                 ) : (
                   <GarmentPlaceholder
                     category={slot.items[0].category}
+                    typeId={slot.items[0].typeId}
                     color={slot.items[0].colorHex}
                   />
                 )}

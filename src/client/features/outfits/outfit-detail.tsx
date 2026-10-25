@@ -147,7 +147,11 @@ export function Component() {
                     {item.imageId ? (
                       <img src={assetUrl(item.imageId)} alt="" />
                     ) : (
-                      <GarmentPlaceholder category={item.category} color={item.colorHex} />
+                      <GarmentPlaceholder
+                        category={item.category}
+                        typeId={item.typeId}
+                        color={item.colorHex}
+                      />
                     )}
                   </span>
                   <span className="grow">

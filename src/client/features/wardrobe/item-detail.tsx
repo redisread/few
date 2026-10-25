@@ -83,7 +83,11 @@ export function ItemDetailPage() {
             {imageId ? (
               <img className="garment-photo" src={assetUrl(imageId)} alt={item.name} />
             ) : (
-              <GarmentPlaceholder category={type?.category ?? "top"} color={item.colorHex} />
+              <GarmentPlaceholder
+                category={type?.category ?? "top"}
+                typeId={item.typeId}
+                color={item.colorHex}
+              />
             )}
           </div>
           {item.imageIds.length > 1 && (

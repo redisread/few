@@ -130,7 +130,11 @@ export function WardrobePage() {
                     loading="lazy"
                   />
                 ) : (
-                  <GarmentPlaceholder category={item.category} color={item.colorHex} />
+                  <GarmentPlaceholder
+                    category={item.category}
+                    typeId={item.typeId}
+                    color={item.colorHex}
+                  />
                 )}
               </div>
               <div className="garment-caption">

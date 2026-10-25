@@ -81,7 +81,11 @@ export function Component() {
                   />
                 ) : (
                   <span className="history-thumb">
-                    <GarmentPlaceholder category={entry.category} color={null} />
+                    <GarmentPlaceholder
+                      category={entry.category}
+                      typeId={entry.typeId}
+                      color={null}
+                    />
                   </span>
                 )}
                 <div>

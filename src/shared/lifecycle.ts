@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Category } from "./garment-types";
+import type { Category, GarmentTypeId } from "./garment-types";
 import { revisionSchema } from "./item-input";
 import type { OutfitStatus } from "./outfit-rules";
 export const dispositions = ["sold", "donated", "discarded", "other"] as const;
@@ -62,6 +62,7 @@ export type ClearanceQuery = z.infer<typeof clearanceQuerySchema>;
 export type TrashQuery = z.infer<typeof trashQuerySchema>;
 export type ClearanceEntry = ClearanceEvent & {
   category: Category;
+  typeId: GarmentTypeId;
   itemId: string;
   name: string;
   imageId: string | null;
