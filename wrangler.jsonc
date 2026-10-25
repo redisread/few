@@ -15,7 +15,7 @@
     "traces": { "enabled": true, "head_sampling_rate": 0.1 }
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "palette", "database_id": "local-placeholder", "migrations_dir": "drizzle" }
+    { "binding": "DB", "database_name": "palette", "database_id": "f49b1de6-dd2f-49be-a31f-5bf05e37f59a", "migrations_dir": "drizzle" }
   ],
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "palette-images" }],
   "send_email": [{ "name": "EMAIL" }],
