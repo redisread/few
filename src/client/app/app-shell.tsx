@@ -49,6 +49,7 @@ export function AppShell() {
           衣橱
         </NavLink>
         <NavLink to="/outfits">穿搭</NavLink>
+        <NavLink to="/stats">统计</NavLink>
       </nav>
       <main className="app-main">
         <Outlet />
