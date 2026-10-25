@@ -1,7 +1,6 @@
 import { createBrowserRouter, useRouteError } from "react-router";
 import { Button } from "@/components/ui/button";
 import { AuthPage } from "@/features/auth/auth-page";
-import { AppShell } from "./app-shell";
 import { appLoader } from "./loaders";
 
 async function loadItemForm() {
@@ -25,7 +24,7 @@ export const router = createBrowserRouter([
     path: "/",
     id: "app",
     loader: appLoader,
-    Component: AppShell,
+    lazy: async () => ({ Component: (await import("./app-shell")).AppShell }),
     children: [
       { path: "account", lazy: () => import("@/features/account/account-page") },
       { path: "stats", lazy: () => import("@/features/stats/stats-page") },

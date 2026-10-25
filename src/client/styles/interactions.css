@@ -225,8 +225,7 @@
     transform: translate(2px, 2px);
     box-shadow: none;
   }
-  .app-navigation a:not(.active):hover {
-    background: white;
+  .app-navigation a:not([data-selected="true"]):hover {
     border-color: var(--foreground);
   }
 }
@@ -285,6 +284,10 @@
     min-height: 52px;
     padding: 7px 4px;
     font-size: 11px;
+  }
+  .nav-label {
+    flex-direction: column;
+    gap: 4px;
   }
   .app-navigation svg {
     width: 21px;
