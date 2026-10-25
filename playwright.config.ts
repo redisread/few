@@ -17,8 +17,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "pnpm db:migrate:local && pnpm dev",
+    command:
+      "pnpm db:migrate:local && pnpm exec vite build && pnpm exec vite preview --host 127.0.0.1 --port 5173",
     url: "http://localhost:5173",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 });

@@ -160,3 +160,7 @@
 - 添加显式production配置，关闭workers.dev/预览URL，单Worker绑定专用D1/R2和域名。生成类型时发现secrets非继承，已显式补齐production声明；生产构建及dry-run通过。
 - pnpm audit发现工具传递依赖Zod/Undici高危及旧esbuild中危；按补丁版本定向覆盖，重新安装后审计零已知漏洞。pnpm check再次通过50项测试，drizzle-kit check通过。
 - 控制台确认邮件发送要求Workers Paid，当前账户需升级；结账页$5/月基础费及超额计费，已交由用户确认新订阅，未擅自付款。
+
+- 更换依赖后E2E开发服务器发生页面重载，trace记录表单503后再次连接Vite，导致账户输入断言失败（15/16）。改为构建后用vite preview运行本地环境，禁止复用开发服务器；相同16项用例全部通过（52秒），不加入重试或放宽断言。
+- production D1的0000–0006七个迁移实际应用成功；已创建palette Worker并单独生成/上传生产BETTER_AUTH_SECRET，未复用测试密钥。此时仅有Worker初始壳，尚非应用上线。
+- 私有仓库redisread/palette已创建，main保存方案基线，feat/palette-app保存实现。production Environment限制main部署；部署token仍待配置。
