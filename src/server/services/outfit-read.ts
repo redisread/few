@@ -53,7 +53,7 @@ export async function getOutfit(db: D1Database, userId: string, id: string) {
     ? assemble(row, results[1]?.results as Member[], Number(results[2]?.results[0]?.revision ?? 0))
     : null;
 }
-function statusSql() {
+export function statusSql() {
   const invalid = sql`EXISTS(SELECT 1 FROM outfit_items oi JOIN item_clearances c ON c.user_id=oi.user_id AND c.item_id=oi.item_id AND c.restored_at IS NULL WHERE oi.user_id=o.user_id AND oi.outfit_id=o.id)`;
   const complete = sql.join(
     completeGroups.map(

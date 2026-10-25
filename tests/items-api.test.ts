@@ -44,6 +44,11 @@ it("登录后初始化四个场景，衣物保存与过滤分页，其他账户�
   expect((await request("/items")).status).toBe(401);
   const bootstrap = await request("/bootstrap", "POST", {}, cookie);
   expect(bootstrap.status).toBe(200);
+  expect((await request("/stats")).status).toBe(401);
+  expect((await request("/stats", "GET", undefined, cookie)).status).toBe(200);
+  expect(
+    (await request("/stats?from=2026-10-25&to=2026-01-01", "GET", undefined, cookie)).status,
+  ).toBe(422);
   const initial = await bootstrap.json<{ revision: number; scenes: { id: string }[] }>();
   expect(initial.scenes).toHaveLength(4);
   const repeat = await (await request("/bootstrap", "POST", {}, cookie)).json<{
