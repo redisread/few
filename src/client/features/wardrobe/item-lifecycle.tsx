@@ -1,0 +1,210 @@
+import { dispositionLabels, dispositions, type ItemImpact } from "@shared/lifecycle";
+import { useState } from "react";
+import { useNavigate, useRevalidator } from "react-router";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { ApiError, api } from "@/lib/http";
+
+function today() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+export function ItemLifecycle({ id, restoreOnly = false }: { id: string; restoreOnly?: boolean }) {
+  const navigate = useNavigate();
+  const revalidator = useRevalidator();
+  const [mode, setMode] = useState<"clear" | "delete" | null>(null);
+  const [impact, setImpact] = useState<ItemImpact | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [stale, setStale] = useState(false);
+  const [date, setDate] = useState(today);
+  const [disposition, setDisposition] = useState<(typeof dispositions)[number]>("other");
+  const [reason, setReason] = useState("");
+  async function preview(next: "clear" | "delete") {
+    setMode(next);
+    setPending(true);
+    setError("");
+    setImpact(null);
+    try {
+      setImpact(await api<ItemImpact>(`/items/${id}/impact`));
+      setStale(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "无法读取影响清单");
+    } finally {
+      setPending(false);
+    }
+  }
+  async function submit(cascade = false) {
+    if (!impact || stale) return;
+    setPending(true);
+    setError("");
+    const action =
+      mode === "delete" ? "delete" : impact.clearance ? "clearance/restore" : "clearance";
+    const body =
+      mode === "delete"
+        ? { revision: impact.revision, cascade }
+        : impact.clearance
+          ? { revision: impact.revision }
+          : { revision: impact.revision, clearedOn: date, disposition, reason };
+    try {
+      await api(`/items/${id}/${action}`, { method: "POST", body: JSON.stringify(body) });
+      setMode(null);
+      if (mode === "delete") navigate("/");
+      else await revalidator.revalidate();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "操作失败，请重试");
+      if (cause instanceof ApiError && cause.status === 409) setStale(true);
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <>
+      <div className="flex flex-wrap gap-3 mt-4">
+        <Button variant="outline" onClick={() => void preview("clear")}>
+          {restoreOnly ? "恢复到衣橱" : "清理衣物"}
+        </Button>
+        {!restoreOnly && (
+          <Button variant="outline" onClick={() => void preview("delete")}>
+            移入回收站
+          </Button>
+        )}
+      </div>
+      <Dialog
+        open={mode !== null}
+        onOpenChange={(open) => {
+          if (!open && !pending) setMode(null);
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto" showCloseButton={!pending}>
+          <DialogTitle>
+            {mode === "delete" ? "移入回收站" : impact?.clearance ? "恢复这件衣物" : "清理这件衣物"}
+          </DialogTitle>
+          <DialogDescription>
+            {mode === "delete"
+              ? "删除后可从回收站恢复。其他衣物不受影响。"
+              : "清理保留历史，恢复后会重新判断相关穿搭状态。"}
+          </DialogDescription>
+          {pending && !impact && <p role="status">正在读取影响清单…</p>}
+          {impact && (
+            <>
+              <p className="font-semibold">{impact.item.name}</p>
+              <p>
+                {mode === "delete"
+                  ? `关联 ${impact.outfits.length} 套穿搭`
+                  : `${impact.outfits.length} 套关联穿搭将重新判断状态`}
+              </p>
+              {impact.outfits.length > 0 && (
+                <ul className="max-h-40 overflow-y-auto list-disc pl-5">
+                  {impact.outfits.map((outfit) => (
+                    <li key={outfit.id}>{outfit.name}</li>
+                  ))}
+                </ul>
+              )}
+              {mode === "clear" && !impact.clearance && (
+                <form
+                  id="clearance-form"
+                  className="space-y-4"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void submit();
+                  }}
+                >
+                  <p>确认后，这些关联穿搭将显示为失效。</p>
+                  <label htmlFor="clearance-date" className="block space-y-2">
+                    清理日期
+                    <Input
+                      id="clearance-date"
+                      type="date"
+                      required
+                      value={date}
+                      onChange={(event) => setDate(event.target.value)}
+                      disabled={pending}
+                    />
+                  </label>
+                  <label className="block space-y-2">
+                    去向
+                    <select
+                      className="native-select w-full"
+                      value={disposition}
+                      onChange={(event) => setDisposition(event.target.value as typeof disposition)}
+                      disabled={pending}
+                    >
+                      {dispositions.map((value) => (
+                        <option key={value} value={value}>
+                          {dispositionLabels[value]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label htmlFor="clearance-reason" className="block space-y-2">
+                    清理原因
+                    <Input
+                      id="clearance-reason"
+                      maxLength={1000}
+                      value={reason}
+                      onChange={(event) => setReason(event.target.value)}
+                      disabled={pending}
+                    />
+                  </label>
+                </form>
+              )}
+              {mode === "clear" && impact.clearance && (
+                <p>
+                  当前去向：{dispositionLabels[impact.clearance.disposition]}
+                  。恢复后衣物回到在用衣橱，此次清理记录仍保留。
+                </p>
+              )}
+            </>
+          )}
+          {error && (
+            <p role="alert" className="feedback-error">
+              {error}
+            </p>
+          )}
+          {(stale || (!impact && !pending)) && (
+            <Button variant="outline" disabled={pending} onClick={() => mode && void preview(mode)}>
+              重新读取并确认影响
+            </Button>
+          )}
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" disabled={pending} onClick={() => setMode(null)}>
+              取消
+            </Button>
+            {mode === "clear" &&
+              impact &&
+              (impact.clearance ? (
+                <Button disabled={pending || stale} onClick={() => void submit()}>
+                  恢复为在用
+                </Button>
+              ) : (
+                <Button form="clearance-form" type="submit" disabled={pending || stale}>
+                  确认清理
+                </Button>
+              ))}
+            {mode === "delete" && impact && (
+              <>
+                <Button
+                  disabled={pending || stale || impact.outfits.length > 0}
+                  onClick={() => void submit(false)}
+                >
+                  仅删除这件衣物
+                </Button>
+                {impact.outfits.length > 0 && (
+                  <Button
+                    variant="destructive"
+                    disabled={pending || stale}
+                    onClick={() => void submit(true)}
+                  >
+                    删除衣物及关联穿搭
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

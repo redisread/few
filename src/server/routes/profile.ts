@@ -1,0 +1,20 @@
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { profileSchema } from "../../shared/profile";
+import { createAuth } from "../auth";
+import { type AppEnv, readJson } from "../http";
+import { requireUser } from "../middleware/require-user";
+export const profileApi = new Hono<AppEnv>();
+profileApi.post(
+  "/update-user",
+  requireUser,
+  bodyLimit({ maxSize: 4096, onError: (c) => c.json({ message: "资料内容过大" }, 413) }),
+  async (c) => {
+    const body = await readJson(c, profileSchema);
+    return createAuth(c.env).auth.api.updateUser({
+      body,
+      headers: c.req.raw.headers,
+      asResponse: true,
+    });
+  },
+);
