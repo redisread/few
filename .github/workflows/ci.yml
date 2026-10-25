@@ -22,7 +22,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Generate isolated local test secret
-        run: node -e 'require("node:fs").writeFileSync(".dev.vars", "BETTER_AUTH_SECRET=" + require("node:crypto").randomBytes(32).toString("hex") + "\n", {mode: 0o600})'
+        run: |
+          node -e 'require("node:fs").writeFileSync(".dev.vars", "BETTER_AUTH_SECRET=" + require("node:crypto").randomBytes(32).toString("hex") + "\n", {mode: 0o600})'
       - run: pnpm check
       - run: pnpm audit --audit-level=high
       - run: pnpm exec playwright install --with-deps chromium
