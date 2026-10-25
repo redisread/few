@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../src/server";
 
 const origin = "http://localhost:5173";
@@ -27,8 +27,67 @@ function latestEmailURL(message: EmailMessageBuilder | undefined) {
 }
 
 afterEach(() => vi.restoreAllMocks());
+beforeEach(async () => {
+  await env.DB.prepare("DELETE FROM rate_limit").run();
+});
 
 describe("真实 Workers/D1 邮箱密码认证", () => {
+  it("密码重置令旧会话失效，重置 token 不可重复使用", async () => {
+    const send = vi.spyOn(env.EMAIL, "send").mockResolvedValue({ messageId: "test-message" });
+    const email = `${crypto.randomUUID()}@example.com`;
+    const password = "old-password-42";
+    await authRequest("sign-up/email", { name: "重置测试", email, password });
+    await app.request(latestEmailURL(send.mock.calls.at(-1)?.[0]), {}, env);
+    const login = await authRequest("sign-in/email", { email, password });
+    const cookie = login.headers
+      .getSetCookie()
+      .map((value) => value.split(";")[0])
+      .join("; ");
+    const request = await authRequest("request-password-reset", {
+      email,
+      redirectTo: `${origin}/reset-password`,
+    });
+    expect(request.status).toBe(200);
+    const redirect = await app.request(latestEmailURL(send.mock.calls.at(-1)?.[0]), {}, env);
+    const location = redirect.headers.get("location");
+    expect(location).toBeTruthy();
+    const token = new URL(location ?? origin).searchParams.get("token");
+    expect(token).toBeTruthy();
+    const resetBody = { token: token ?? "", newPassword: "new-password-42" };
+    expect((await authRequest("reset-password", resetBody)).status).toBe(200);
+    expect((await authRequest("reset-password", resetBody)).status).toBe(400);
+    expect((await authRequest("sign-in/email", { email, password })).status).toBe(401);
+    expect(
+      (await authRequest("sign-in/email", { email, password: resetBody.newPassword })).status,
+    ).toBe(200);
+    const session = await app.request(
+      `${origin}/api/auth/get-session`,
+      { headers: { cookie } },
+      env,
+    );
+    expect(await session.json()).toBeNull();
+  });
+
+  it("发送失败保留账户，重发成功后能验证，重复注册不创建多份账户", async () => {
+    const send = vi.spyOn(env.EMAIL, "send").mockRejectedValueOnce(new Error("mail unavailable"));
+    const email = `${crypto.randomUUID()}@example.com`;
+    const credentials = { name: "重试测试", email, password: "password-for-retry" };
+    expect((await authRequest("sign-up/email", credentials)).status).toBe(503);
+    const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM "user" WHERE email = ?')
+      .bind(email)
+      .first<{ n: number }>();
+    expect(count?.n).toBe(1);
+    send.mockResolvedValue({ messageId: "retry" });
+    expect((await authRequest("send-verification-email", { email })).status).toBe(200);
+    await app.request(latestEmailURL(send.mock.calls.at(-1)?.[0]), {}, env);
+    expect((await authRequest("sign-in/email", credentials)).status).toBe(200);
+    await authRequest("sign-up/email", credentials);
+    const afterRetry = await env.DB.prepare('SELECT COUNT(*) AS n FROM "user" WHERE email = ?')
+      .bind(email)
+      .first<{ n: number }>();
+    expect(afterRetry?.n).toBe(1);
+  });
+
   it("验证后才可登录；cookie可读取会话且退出后失效", async () => {
     const send = vi.spyOn(env.EMAIL, "send").mockResolvedValue({ messageId: "test-message" });
     const email = `${crypto.randomUUID()}@example.com`;
