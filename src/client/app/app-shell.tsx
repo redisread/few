@@ -1,4 +1,4 @@
-import { LogOut, Shirt } from "lucide-react";
+import { LogOut, Settings, Shirt } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLoaderData, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -33,9 +33,14 @@ export function AppShell() {
         </Link>
         <div className="flex items-center gap-3">
           <span className="hidden sm:block text-sm text-muted-foreground">{user.name}</span>
-          <Button variant="ghost" onClick={signOut} disabled={pending}>
+          <Button variant="ghost" size="icon" asChild>
+            <Link to="/account" aria-label="账户设置">
+              <Settings aria-hidden="true" />
+            </Link>
+          </Button>
+          <Button aria-label="退出登录" variant="ghost" onClick={signOut} disabled={pending}>
             <LogOut aria-hidden="true" />
-            退出登录
+            <span className="hidden sm:inline">退出登录</span>
           </Button>
         </div>
       </header>

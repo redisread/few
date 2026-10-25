@@ -161,3 +161,26 @@ it("清理删除恢复端点校验身份、输入和预览版本", async () => {
   ).toBe(200);
   expect((await request(impactPath, "GET", undefined, cookie)).status).toBe(200);
 });
+
+it("账户显示名称校验并持久化，不能借资料接口修改邮箱", async () => {
+  const cookie = await signIn();
+  expect((await request("/auth/update-user", "POST", { name: "新名称" })).status).toBe(401);
+  expect((await request("/auth/update-user", "POST", { name: "   " }, cookie)).status).toBe(422);
+  expect(
+    (
+      await request(
+        "/auth/update-user",
+        "POST",
+        { name: "新名称", email: "another@example.com" },
+        cookie,
+      )
+    ).status,
+  ).toBe(422);
+  expect(
+    (await request("/auth/update-user", "POST", { name: "  我的衣谱  " }, cookie)).status,
+  ).toBe(200);
+  const me = await (await request("/me", "GET", undefined, cookie)).json<{
+    user: { name: string };
+  }>();
+  expect(me.user.name).toBe("我的衣谱");
+});

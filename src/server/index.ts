@@ -5,6 +5,7 @@ import { AssetUnavailable, RevisionConflict } from "./db/commit";
 import { type AppEnv, HttpError } from "./http";
 import { assetsApi } from "./routes/assets";
 import { outfitsApi } from "./routes/outfits";
+import { profileApi } from "./routes/profile";
 import { statsApi } from "./routes/stats";
 import { trashApi } from "./routes/trash";
 import { wardrobe } from "./routes/wardrobe";
@@ -18,6 +19,7 @@ app.use("*", async (c, next) => {
   c.header("X-Request-Id", c.get("requestId"));
 });
 app.get("/api/health", (c) => c.json({ status: "ok", service: "palette" }));
+app.route("/api/auth", profileApi);
 app.all("/api/auth/*", async (c) => {
   const { auth, mailDelivery } = createAuth(c.env);
   const response = await auth.handler(c.req.raw);
