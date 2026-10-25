@@ -10,7 +10,7 @@ function today() {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
-export function ItemLifecycle({ id }: { id: string }) {
+export function ItemLifecycle({ id, restoreOnly = false }: { id: string; restoreOnly?: boolean }) {
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const [mode, setMode] = useState<"clear" | "delete" | null>(null);
@@ -63,11 +63,13 @@ export function ItemLifecycle({ id }: { id: string }) {
     <>
       <div className="flex flex-wrap gap-3 mt-4">
         <Button variant="outline" onClick={() => void preview("clear")}>
-          清理衣物
+          {restoreOnly ? "恢复到衣橱" : "清理衣物"}
         </Button>
-        <Button variant="outline" onClick={() => void preview("delete")}>
-          移入回收站
-        </Button>
+        {!restoreOnly && (
+          <Button variant="outline" onClick={() => void preview("delete")}>
+            移入回收站
+          </Button>
+        )}
       </div>
       <Dialog
         open={mode !== null}

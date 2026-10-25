@@ -51,6 +51,9 @@ export function WardrobePage() {
           </Link>
         </Button>
       </div>
+      <Link to="/clearances" className="text-link inline-block mb-5">
+        清理历史
+      </Link>
       <section className="wardrobe-toolbar" aria-label="衣物筛选">
         <Form className="wardrobe-search">
           <Search aria-hidden="true" />
