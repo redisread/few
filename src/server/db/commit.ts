@@ -3,6 +3,11 @@ import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
 
 const dialect = new SQLiteSyncDialect();
 
+export class AssetUnavailable extends Error {
+  constructor() {
+    super("图片已过期或不可用，请重新上传后保存。");
+  }
+}
 export class RevisionConflict extends Error {
   constructor() {
     super("衣橱已发生变化，请刷新后重新确认。");
@@ -40,7 +45,14 @@ export async function commitWardrobeChange(
         WHERE user_id=${userId} AND revision=${expectedRevision}`,
     ...mutations,
   ];
-  const results = await db.batch(statements.map((statement) => prepared(db, statement)));
+  let results: D1Result[];
+  try {
+    results = await db.batch(statements.map((statement) => prepared(db, statement)));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("ASSET_NOT_READY"))
+      throw new AssetUnavailable();
+    throw error;
+  }
   if (results[0]?.meta.changes !== 1) throw new RevisionConflict();
   return expectedRevision + 1;
 }

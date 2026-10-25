@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { createAuth } from "./auth";
-import { RevisionConflict } from "./db/commit";
+import { AssetUnavailable, RevisionConflict } from "./db/commit";
 import { type AppEnv, HttpError } from "./http";
+import { assetsApi } from "./routes/assets";
 import { wardrobe } from "./routes/wardrobe";
 
 const app = new Hono<AppEnv>();
@@ -33,6 +34,7 @@ app.get("/api/me", async (c) => {
   }
   return c.json({ user: session.user, requestId: c.get("requestId") });
 });
+app.route("/api/assets", assetsApi);
 app.route("/api", wardrobe);
 app.notFound((c) =>
   c.json({ error: "NOT_FOUND", message: "接口不存在", requestId: c.get("requestId") }, 404),
@@ -41,7 +43,8 @@ app.onError((error, c) => {
   const requestId = c.get("requestId");
   if (error instanceof HttpError)
     return c.json({ message: error.message, requestId }, error.status);
-  if (error instanceof RevisionConflict) return c.json({ message: error.message, requestId }, 409);
+  if (error instanceof RevisionConflict || error instanceof AssetUnavailable)
+    return c.json({ message: error.message, requestId }, 409);
   console.error(JSON.stringify({ event: "request_failed", requestId, name: error.name }));
   return c.json({ error: "INTERNAL_ERROR", message: "服务暂时不可用，请稍后重试", requestId }, 500);
 });

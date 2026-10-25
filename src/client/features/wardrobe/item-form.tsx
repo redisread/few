@@ -8,6 +8,7 @@ import { authenticated } from "@/app/loaders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ImagePicker } from "@/features/media/image-picker";
 import { ApiError, api } from "@/lib/http";
 import { ItemOptionalFields } from "./item-optional-fields";
 export async function itemFormLoader() {
@@ -18,6 +19,8 @@ export function ItemForm() {
   const [revision, setRevision] = useState(initial.revision);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageIds, setImageIds] = useState<string[]>([]);
   const [conflict, setConflict] = useState(false);
   const navigate = useNavigate();
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -31,6 +34,7 @@ export function ItemForm() {
       return;
     }
     const parsed = itemInputSchema.safeParse({
+      imageIds,
       name: value("name"),
       typeId: value("typeId"),
       brand: value("brand"),
@@ -81,6 +85,7 @@ export function ItemForm() {
       <h1 className="text-3xl font-bold">添加衣物</h1>
       <p className="mt-2 text-muted-foreground">先记录名称与类型，其他信息可以慢慢补充。</p>
       <form onSubmit={submit} className="mt-8 space-y-6">
+        <ImagePicker value={imageIds} onChange={setImageIds} onBusyChange={setImageBusy} />
         <div className="space-y-2">
           <Label htmlFor="item-name">
             衣物名称 <span aria-hidden="true">*</span>
@@ -133,11 +138,11 @@ export function ItemForm() {
         )}
         <div className="flex flex-wrap gap-3">
           {conflict ? (
-            <Button type="button" disabled={pending} onClick={refreshVersion}>
+            <Button type="button" disabled={pending || imageBusy} onClick={refreshVersion}>
               刷新版本并保留输入
             </Button>
           ) : (
-            <Button type="submit" disabled={pending} className="palette-button">
+            <Button type="submit" disabled={pending || imageBusy} className="palette-button">
               {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
               {pending ? "正在保存…" : "保存衣物"}
             </Button>

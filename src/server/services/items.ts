@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { ItemInput } from "../../shared/item-input";
 import { commitWardrobeChange, prepared } from "../db/commit";
+import { itemImages } from "../db/schema/assets";
 import { itemScenes, itemSeasons, items } from "../db/schema/items";
 import { HttpError } from "../http";
 
@@ -27,6 +28,10 @@ export async function createItem(
   const revision = await commitWardrobeChange(db, userId, expectedRevision, (guard) => [
     sql`INSERT INTO items(id,user_id,name,type_id,color_name,color_hex,brand,purchased_on,price_fen,notes,created_at,updated_at)
       SELECT ${id},${userId},${input.name},${input.typeId},${input.colorName},${input.colorHex},${input.brand},${input.purchasedOn},${input.priceFen},${input.notes},${now},${now} WHERE ${guard}`,
+    ...input.imageIds.map(
+      (assetId, position) =>
+        sql`INSERT INTO item_images(user_id,item_id,asset_id,position) SELECT ${userId},${id},${assetId},${position} WHERE ${guard}`,
+    ),
     ...input.seasons.map(
       (season) =>
         sql`INSERT INTO item_seasons(user_id,item_id,season) SELECT ${userId},${id},${season} WHERE ${guard}`,
@@ -42,7 +47,7 @@ export async function createItem(
 export async function getItem(db: D1Database, userId: string, id: string) {
   const orm = drizzle(db);
   // 单个 batch 读取同一数据库快照，避免主体与属性来自不同版本。
-  const [entities, seasons, scenes] = await orm.batch([
+  const [entities, seasons, scenes, images] = await orm.batch([
     orm
       .select()
       .from(items)
@@ -57,11 +62,17 @@ export async function getItem(db: D1Database, userId: string, id: string) {
       .from(itemScenes)
       .where(and(eq(itemScenes.userId, userId), eq(itemScenes.itemId, id)))
       .orderBy(itemScenes.sceneId),
+    orm
+      .select({ assetId: itemImages.assetId })
+      .from(itemImages)
+      .where(and(eq(itemImages.userId, userId), eq(itemImages.itemId, id)))
+      .orderBy(itemImages.position),
   ]);
   const item = entities[0];
   if (!item) return null;
   return {
     ...item,
+    imageIds: images.map((row) => row.assetId),
     seasons: seasons.map((row) => row.season),
     sceneIds: scenes.map((row) => row.sceneId),
   };

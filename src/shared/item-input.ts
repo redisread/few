@@ -16,6 +16,11 @@ const calendarDate = z.iso
 const unique = <T>(values: T[]) => [...new Set(values)];
 export const revisionSchema = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 export const itemInputSchema = z.strictObject({
+  imageIds: z
+    .array(z.uuid())
+    .max(5, "最多添加5张图片")
+    .default([])
+    .refine((ids) => new Set(ids).size === ids.length, "同一张图片不能重复添加"),
   name: z.string().trim().min(1, "请填写衣物名称").max(100),
   typeId: z.enum(garmentTypes.map((type) => type.id)),
   colorName: optionalText(40),

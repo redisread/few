@@ -43,7 +43,7 @@ export async function listItems(db: D1Database, userId: string, query: ItemQuery
   const [rows, version] = await db.batch<Record<string, unknown>>([
     prepared(
       db,
-      sql`SELECT i.id,i.name,i.type_id AS typeId,t.category,i.color_name AS colorName,i.color_hex AS colorHex,i.brand,i.price_fen AS priceFen,i.updated_at AS updatedAt
+      sql`SELECT (SELECT asset_id FROM item_images im WHERE im.user_id=i.user_id AND im.item_id=i.id AND im.position=0) AS imageId,i.id,i.name,i.type_id AS typeId,t.category,i.color_name AS colorName,i.color_hex AS colorHex,i.brand,i.price_fen AS priceFen,i.updated_at AS updatedAt
       FROM items i JOIN garment_types t ON t.id=i.type_id WHERE ${sql.join(predicates, sql` AND `)} ORDER BY i.updated_at DESC,i.id ASC LIMIT ${query.limit + 1}`,
     ),
     prepared(db, sql`SELECT revision FROM wardrobe_revisions WHERE user_id=${userId}`),

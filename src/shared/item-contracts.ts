@@ -20,6 +20,7 @@ export type ItemQuery = z.infer<typeof itemQuerySchema>;
 export type Scene = { id: string; name: string; sortOrder: number };
 export type Bootstrap = { revision: number; scenes: Scene[] };
 export type ItemSummary = {
+  imageId: string | null;
   id: string;
   name: string;
   typeId: GarmentTypeId;

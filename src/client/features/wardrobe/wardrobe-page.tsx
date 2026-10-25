@@ -18,6 +18,7 @@ import {
 import { type appLoader, authenticated } from "@/app/loaders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { assetUrl } from "@/features/media/upload-image";
 import { api } from "@/lib/http";
 import { GarmentPlaceholder } from "./garment-placeholder";
 export async function wardrobeLoader({ request }: LoaderFunctionArgs) {
@@ -143,7 +144,16 @@ export function WardrobePage() {
           {data.items.map((item) => (
             <Link className="garment-card" key={item.id} to={`/items/${item.id}`}>
               <div className="garment-art">
-                <GarmentPlaceholder category={item.category} color={item.colorHex} />
+                {item.imageId ? (
+                  <img
+                    className="garment-photo"
+                    src={assetUrl(item.imageId)}
+                    alt={item.name}
+                    loading="lazy"
+                  />
+                ) : (
+                  <GarmentPlaceholder category={item.category} color={item.colorHex} />
+                )}
                 <span className="garment-tag">{categoryLabels[item.category]}</span>
               </div>
               <div className="garment-caption">

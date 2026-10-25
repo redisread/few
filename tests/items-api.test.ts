@@ -78,3 +78,24 @@ it("登录后初始化四个场景，衣物保存与过滤分页，其他账户�
       .status,
   ).toBe(422);
 });
+
+it("图片 HTTP 端点要求会话，真实字节验证后仅本人可读取", async () => {
+  const { imageBytes } = await import("./fixtures/image");
+  const cookie = await signIn();
+  const slotResponse = await request("/assets", "POST", {}, cookie);
+  expect(slotResponse.status).toBe(201);
+  const slot = await slotResponse.json<{ id: string }>();
+  const url = `${origin}/api/assets/${slot.id}/content`;
+  expect((await app.request(url, {}, env)).status).toBe(401);
+  const uploaded = await app.request(
+    url,
+    { method: "PUT", headers: { cookie, origin, "content-type": "image/png" }, body: imageBytes() },
+    env,
+  );
+  expect(uploaded.status).toBe(200);
+  const read = await app.request(url, { headers: { cookie } }, env);
+  expect(read.headers.get("content-type")).toBe("image/png");
+  expect(read.headers.get("cache-control")).toBe("private, no-store");
+  const other = await signIn();
+  expect((await app.request(url, { headers: { cookie: other } }, env)).status).toBe(404);
+});

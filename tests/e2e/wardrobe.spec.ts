@@ -36,6 +36,15 @@ test("真实数据库：登录、添加衣物、刷新详情、搜索与窄屏�
   await page.getByRole("link", { name: "添加第一件衣物" }).click();
   await page.getByLabel("衣物名称").fill("白色亚麻衬衫 100%");
   await page.getByLabel("衣物类型").selectOption("top_shirt");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "broken.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("not-an-image"),
+  });
+  await expect(page.getByRole("alert")).toContainText("无法读取");
+  await expect(page.getByLabel("衣物名称")).toHaveValue("白色亚麻衬衫 100%");
+  await page.locator('input[type="file"]').setInputFiles("tests/fixtures/image.png");
+  await expect(page.getByRole("img", { name: "衣物图片 1" })).toBeVisible();
   await page.getByText("补充季节、场景与购入信息").click();
   await page.getByLabel("新场景名称").fill("旅行");
   await page.getByRole("button", { name: "新增场景", exact: true }).click();
@@ -47,6 +56,9 @@ test("真实数据库：登录、添加衣物、刷新详情、搜索与窄屏�
   await page.getByRole("button", { name: "保存衣物" }).click();
   await expect(page.getByRole("heading", { name: "白色亚麻衬衫 100%" })).toBeVisible();
   await page.reload();
+  const photo = page.getByRole("img", { name: "白色亚麻衬衫 100%", exact: true });
+  await expect(photo).toBeVisible();
+  expect(await photo.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(2);
   await expect(page.getByText("¥0.00", { exact: true })).toBeVisible();
   await expect(page.locator("dd").filter({ hasText: "周末" })).toContainText("旅行");
   await page.getByRole("link", { name: "返回衣橱" }).click();

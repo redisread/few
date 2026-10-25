@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createItemSchema, itemQuerySchema, sceneInputSchema } from "../../shared/item-contracts";
-import { createAuth } from "../auth";
 import { type AppEnv, HttpError, readJson } from "../http";
+import { requireUser } from "../middleware/require-user";
 import { bootstrap, readWardrobe } from "../services/bootstrap";
 import { listItems } from "../services/item-list";
 import { createItem, getItem } from "../services/items";
@@ -17,19 +17,7 @@ for (const path of ["/bootstrap", "/items", "/items/*", "/scenes"]) {
       onError: (c) => c.json({ message: "请求内容过大", requestId: c.get("requestId") }, 413),
     }),
   );
-  wardrobe.use(path, async (c, next) => {
-    const session = await createAuth(c.env).auth.api.getSession({ headers: c.req.raw.headers });
-    if (!session) return c.json({ message: "请先登录", requestId: c.get("requestId") }, 401);
-    if (!session.user.emailVerified)
-      return c.json({ message: "请先验证邮箱", requestId: c.get("requestId") }, 403);
-    if (
-      !["GET", "HEAD"].includes(c.req.method) &&
-      c.req.header("origin") !== new URL(c.env.APP_URL).origin
-    )
-      throw new HttpError(403, "请求来源不受信任");
-    c.set("userId", session.user.id);
-    await next();
-  });
+  wardrobe.use(path, requireUser);
 }
 wardrobe.post("/bootstrap", async (c) =>
   c.json({ ...(await bootstrap(c.env.DB, c.get("userId"))), requestId: c.get("requestId") }),
