@@ -12,3 +12,11 @@
 本次独立执行：`pnpm audit --audit-level=high`，零已知漏洞；`pnpm exec drizzle-kit check`，通过。已阅读已有 50 项测试、构建和 dry-run 证据，未自行重跑全套测试，也未调用部署命令。
 
 待上线验收：Workers Paid 开通、生产 secret／Environment 配置、真实 Actions 成功、D1 迁移与发布结果、邮件投递、私有 R2 及定时回收。这些是尚未取得证据的上线任务，不计作代码缺陷。
+
+## 浏览器测试启动方式复核
+
+受审提交 `efaea9c`：未发现新的阻塞问题。Playwright 改为本地迁移、直接 `vite build`、`vite preview`，并禁止复用既有服务器；没有更改测试断言、增加重试或绕过账户保存请求。账户用例仍验证 503 后输入保留、再次保存成功与刷新持久化。
+
+核对当前生成产物的 APP_URL 为 localhost；D1/R2 未开启 remote，迁移与邮箱夹具仍显式使用 `--local`。检查已安装 Cloudflare 插件实现，preview 通过 Miniflare 执行编译后的 Worker，并使用本地持久化目录，因此不是只有静态页面的替代测试。移除开发服务器依赖预构建／HMR 引起的页面刷新，符合本次回归的验证目的。
+
+E2E 会覆盖本地 dist 为测试环境产物；现有部署 job 使用独立 checkout 并重新执行 `pnpm build` 选择 production，不复用 quality 的 E2E 产物，因此没有测试产物误发布路径。已阅读 evidence 中 16/16 通过记录，本次仅做配置与代码复核，未独立重跑；真实 CI 仍待取得证据。
