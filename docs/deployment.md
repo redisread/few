@@ -48,3 +48,15 @@ Cloudflare 构建独立于 GitHub Actions，不会等待 main 的 Actions 结果
 回滚前记录 `wrangler deployments list` 的版本。使用 `wrangler rollback <version-id> --env production` 回退 Worker；D1/R2 数据不会随之回滚。迁移采用先扩展后收缩；数据修复另行评估，不自动删除生产数据。
 
 参考：[Vite 环境](https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/)、[Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)、[Resend 域名验证](https://resend.com/docs/dashboard/domains/introduction)。
+
+## D1 恢复操作
+
+D1 Time Travel自动保留历史，无需额外启用；Free/付费计划的历史窗口分别为7/30天。生产数据库已通过以下只读命令取得恢复书签：
+
+```sh
+pnpm exec wrangler d1 time-travel info DB --config wrangler.jsonc --env production --json
+```
+
+迁移前保存当前书签。需要恢复时先停止业务写入并确认目标时间、影响范围和当前书签，再执行 `pnpm exec wrangler d1 time-travel restore DB --config wrangler.jsonc --env production --bookmark=<已确认的书签>`。该操作会覆盖D1当前数据，应另行确认，不能将Worker代码回滚当作数据恢复。R2文件不会随D1回滚；回滚后应核对图片引用与文件是否仍存在。本次未执行生产恢复。
+
+参考：[D1 Time Travel与备份](https://developers.cloudflare.com/d1/reference/time-travel/)。
