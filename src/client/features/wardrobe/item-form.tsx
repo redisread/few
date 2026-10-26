@@ -2,7 +2,8 @@ import { categories, categoryLabels, garmentTypes } from "@shared/garment-types"
 import type { Bootstrap, ItemDetail } from "@shared/item-contracts";
 import { LoaderCircle, Save } from "lucide-react";
 import { useState } from "react";
-import { type LoaderFunctionArgs, useLoaderData } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
+import { useDialogData } from "@/app/async-dialog";
 import { authenticated } from "@/app/loaders";
 import { RouteDialog } from "@/app/route-dialog";
 import { Button } from "@/components/ui/button";
@@ -13,15 +14,23 @@ import { api } from "@/lib/http";
 import { ItemOptionalFields } from "./item-optional-fields";
 import { TypeChangeDialog } from "./type-change-dialog";
 import { type ItemFormData, useItemForm } from "./use-item-form";
-export async function itemFormLoader({ params }: LoaderFunctionArgs): Promise<ItemFormData> {
+export async function itemFormLoader({
+  params,
+  request,
+}: LoaderFunctionArgs): Promise<ItemFormData> {
   return authenticated(async () => {
-    const bootstrap = await api<Bootstrap>("/bootstrap", { method: "POST", body: "{}" });
-    const item = params.id ? (await api<{ item: ItemDetail }>(`/items/${params.id}`)).item : null;
+    const [bootstrap, result] = await Promise.all([
+      api<Bootstrap>("/scenes", { signal: request.signal }),
+      params.id
+        ? api<{ item: ItemDetail }>(`/items/${params.id}`, { signal: request.signal })
+        : Promise.resolve(null),
+    ]);
+    const item = result?.item ?? null;
     return { ...bootstrap, item };
   });
 }
 export function ItemForm() {
-  const initial = useLoaderData<typeof itemFormLoader>();
+  const initial = useDialogData<typeof itemFormLoader>();
   return <ItemFormFields key={initial.item?.id ?? "new"} initial={initial} />;
 }
 function ItemFormFields({ initial }: { initial: ItemFormData }) {

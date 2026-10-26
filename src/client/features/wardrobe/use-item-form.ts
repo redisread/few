@@ -80,7 +80,7 @@ export function useItemForm(initial: ItemFormData) {
   async function refreshVersion() {
     setPending(true);
     try {
-      const latest = await api<Bootstrap>("/bootstrap", { method: "POST", body: "{}" });
+      const latest = await api<Bootstrap>("/scenes", { cache: "no-store" });
       setRevision(latest.revision);
       setConflict(false);
       setError("衣橱版本已刷新，输入已保留。请再次保存。");

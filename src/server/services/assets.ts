@@ -69,19 +69,44 @@ export async function uploadAsset(
   }
 }
 
-export async function readAsset(env: Pick<Env, "DB" | "BUCKET">, userId: string, id: string) {
+export async function readAsset(
+  env: Pick<Env, "DB" | "BUCKET">,
+  userId: string,
+  id: string,
+  ifNoneMatch?: string,
+) {
   const asset = await prepared(
     env.DB,
     sql`SELECT object_key,mime_type FROM assets WHERE user_id=${userId} AND id=${id} AND status='ready'`,
   ).first<{ object_key: string; mime_type: string }>();
   if (!asset) throw new HttpError(404, "图片不存在");
+  // 私有条件请求仍验证 owner、ready 状态以及对象是否存在。
+  const metadata = ifNoneMatch ? await env.BUCKET.head(asset.object_key) : null;
+  if (ifNoneMatch && !metadata) throw new HttpError(404, "图片暂时无法读取");
+  const cacheHeaders = {
+    "Cache-Control": "private, no-cache",
+    Vary: "Cookie",
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (
+    metadata &&
+    ifNoneMatch
+      ?.split(",")
+      .some((tag) => tag.trim().replace(/^W\//, "") === metadata.httpEtag || tag.trim() === "*")
+  ) {
+    return new Response(null, {
+      status: 304,
+      headers: { ...cacheHeaders, ETag: metadata.httpEtag },
+    });
+  }
   const object = await env.BUCKET.get(asset.object_key);
   if (!object) throw new HttpError(404, "图片暂时无法读取");
   return new Response(object.body, {
     headers: {
       "Content-Type": asset.mime_type,
       "Content-Length": String(object.size),
-      "Cache-Control": "private, no-store",
+      ...cacheHeaders,
+      ETag: object.httpEtag,
       "X-Content-Type-Options": "nosniff",
     },
   });

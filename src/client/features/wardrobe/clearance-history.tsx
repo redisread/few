@@ -9,6 +9,7 @@ import {
 } from "react-router";
 import { useCollectionHref } from "@/app/collection-navigation";
 import { authenticated } from "@/app/loaders";
+import { CollectionRefreshNotice, useCollectionData } from "@/app/use-collection-data";
 import { Button } from "@/components/ui/button";
 import { assetUrl } from "@/features/media/upload-image";
 import { api } from "@/lib/http";
@@ -23,14 +24,19 @@ export const loader = ({ request }: LoaderFunctionArgs) =>
           params.delete("created");
           return params.size ? `?${params}` : "";
         })()}`,
+        { signal: request.signal },
       ),
-      api<WardrobeStats>("/stats"),
+      api<WardrobeStats>("/stats", { signal: request.signal }),
     ]);
     return { ...history, stats };
   });
 export function Component() {
   const href = useCollectionHref();
-  const data = useLoaderData<typeof loader>();
+  const {
+    data,
+    error: refreshError,
+    refresh,
+  } = useCollectionData(useLoaderData<typeof loader>(), loader);
   const [params, setParams] = useSearchParams();
   const all = params.get("scope") === "all";
   function scope(value: string) {
@@ -41,6 +47,7 @@ export function Component() {
   }
   return (
     <>
+      <CollectionRefreshNotice error={refreshError} refresh={refresh} />
       <Link className="text-link" to="/">
         返回衣橱
       </Link>

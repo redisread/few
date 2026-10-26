@@ -13,6 +13,7 @@ import {
 } from "react-router";
 import { collectionSearch, useCollectionHref } from "@/app/collection-navigation";
 import { type appLoader, authenticated } from "@/app/loaders";
+import { CollectionRefreshNotice, useCollectionData } from "@/app/use-collection-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { assetUrl } from "@/features/media/upload-image";
@@ -21,12 +22,18 @@ import { GarmentPlaceholder } from "./garment-placeholder";
 import { WardrobeFilters } from "./wardrobe-filters";
 export async function wardrobeLoader({ request }: LoaderFunctionArgs) {
   return authenticated(() =>
-    api<ItemList>(`/items${collectionSearch(new URL(request.url).search, false)}`),
+    api<ItemList>(`/items${collectionSearch(new URL(request.url).search, false)}`, {
+      signal: request.signal,
+    }),
   );
 }
 export function WardrobePage() {
   const href = useCollectionHref();
-  const data = useLoaderData<typeof wardrobeLoader>();
+  const {
+    data,
+    error: refreshError,
+    refresh,
+  } = useCollectionData(useLoaderData<typeof wardrobeLoader>(), wardrobeLoader);
   const context = useRouteLoaderData<typeof appLoader>("app");
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("q") ?? "");
@@ -60,6 +67,7 @@ export function WardrobePage() {
   const filtered = ["q", "category", "season", "scene", "type"].some((key) => params.has(key));
   return (
     <>
+      <CollectionRefreshNotice error={refreshError} refresh={refresh} />
       <div className="page-heading">
         <div>
           <p className="eyebrow">LESS, BUT BETTER</p>
