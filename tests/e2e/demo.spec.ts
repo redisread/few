@@ -15,8 +15,24 @@ test("公开演示无需密码、展示原稿数据和重置提示、账号锁�
   await expect(page.getByRole("dialog", { name: "衣物详情" })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.goto("/account");
-  await expect(page.getByRole("button", { name: "保存资料" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "保存名称" })).toBeDisabled();
   await expect(page.getByLabel("显示名称")).toBeDisabled();
+  const overview = page.getByRole("region", { name: "数据一览" });
+  await expect(overview.locator("dd")).toHaveText(["22件", "6套", "2件", "0项"]);
+  await page.route("**/api/stats", (route) =>
+    route.fulfill({ status: 500, json: { message: "统计暂时不可用" } }),
+  );
+  await page.reload();
+  await expect(overview.getByRole("alert")).toContainText("统计暂时无法加载");
+  await expect(page.getByRole("button", { name: "退出登录", exact: true })).toBeEnabled();
+  await page.unroute("**/api/stats");
+  await page.getByRole("button", { name: "重试统计" }).click();
+  await expect(overview.locator("dd")).toHaveText(["22件", "6套", "2件", "0项"]);
+  await page.route("**/api/stats", (route) =>
+    route.fulfill({ status: 500, json: { message: "统计暂时不可用" } }),
+  );
+  await page.reload();
+  await expect(overview.getByRole("alert")).toBeVisible();
   await page.getByRole("button", { name: "退出登录", exact: true }).first().click();
   await expect(page.getByRole("button", { name: "进入演示", exact: true })).toBeVisible();
   await expect.poll(async () => (await page.request.get("/api/me")).status()).toBe(401);

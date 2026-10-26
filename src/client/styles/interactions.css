@@ -758,28 +758,169 @@
   margin: 18px 0;
   accent-color: var(--primary);
 }
-.profile-form {
-  display: flex;
-  align-items: end;
-  gap: 12px;
+/* 账户入口与账户页沿用原稿的胶囊、硬阴影和紧凑面板。 */
+.account-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 12px 4px 4px;
+  min-width: 0;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: white;
+  box-shadow: 2px 2px 0 var(--foreground);
+  transition:
+    transform var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease);
 }
-.profile-form label {
-  flex: 1;
-  max-width: 420px;
+.account-entry:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 4px;
 }
-.danger-panel {
-  border: 2px solid #b4402f;
-  background: #fff5f1;
-  border-radius: 18px;
-  padding: 24px;
+.account-entry:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
 }
-.danger-panel h2 {
-  font-size: 20px;
+.account-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: #e4effa;
+  font-size: 13px;
   font-weight: 800;
 }
-.danger-panel p {
-  margin: 12px 0;
+.account-entry-name {
+  max-width: 10rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 13px;
+  font-weight: 700;
+}
+.account-page h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.account-page .account-back {
+  width: 40px;
+  height: 40px;
+  box-shadow: none;
+}
+.account-subtitle {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+}
+.account-panel {
+  padding: 18px 20px 20px;
+  margin-bottom: 18px;
+  border: 2px solid var(--foreground);
+  border-radius: 22px;
+  background: white;
+  box-shadow: 3px 3px 0 var(--foreground);
+}
+.account-panel-heading {
+  margin-bottom: 6px;
+}
+.account-panel-heading h2 {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+.account-panel-heading p {
+  font-size: 12.5px;
+  color: #687179;
+  margin-top: 3px;
+  line-height: 1.55;
+}
+.profile-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.profile-form input {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  padding: 9px 13px;
+  font-size: 14px;
+}
+.profile-form button {
+  min-height: 34px;
+  padding-inline: 14px;
+  font-size: 13px;
+}
+.account-email {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #687179;
+  overflow-wrap: anywhere;
+}
+.account-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+  gap: 14px;
+}
+.account-stat {
+  animation: account-stat-in var(--motion-enter) var(--ease) both;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 13px;
+  border: 2px solid var(--foreground);
+  border-radius: 16px;
+  box-shadow: 2px 2px 0 var(--foreground);
+}
+.account-stat dt {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-weight: 700;
+  margin-top: 3px;
+}
+.account-stat dd {
+  order: -1;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.account-stat-unit {
+  margin-left: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #687179;
+}
+.account-page .account-trash {
+  margin-top: 14px;
+  background: white;
+}
+.account-page .account-danger {
+  border-color: #b4402f;
+}
+.account-danger h2 {
+  color: #b4402f;
+}
+.account-danger button {
+  background: #c8493d;
+}
+@media (hover: hover) {
+  .account-entry:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--foreground);
+  }
+  .account-danger button:hover {
+    background: #b4402f;
+  }
+}
+@media (max-width: 767px) {
+  .account-entry-name {
+    display: none;
+  }
 }
 @media (max-width: 767px) {
   .metric-grid {
@@ -787,9 +928,6 @@
   }
   .metric-card {
     padding: 14px;
-  }
-  .profile-form {
-    flex-wrap: wrap;
   }
 }
 .history-panel {
@@ -937,4 +1075,15 @@
   color: #282923;
   font-size: 14px;
   line-height: 1.6;
+}
+
+@keyframes account-stat-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
