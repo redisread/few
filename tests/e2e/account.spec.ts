@@ -34,7 +34,16 @@ test("账户资料保存与回收站入口", async ({ page, request }) => {
   await expect(page.getByRole("link", { name: "账户设置", exact: true })).toBeVisible({
     timeout: 1000,
   });
-  await page.getByRole("link", { name: "账户设置", exact: true }).click();
+  const accountEntry = page.getByRole("link", { name: "账户设置", exact: true });
+  await expect(accountEntry).toContainText("穿搭测试");
+  await accountEntry.click();
+  await expect(page.getByText("基本资料与数据管理", { exact: true })).toBeVisible();
+  for (const label of ["在用衣物", "穿搭", "已清理（可恢复）", "回收站"]) {
+    await expect(
+      page.getByRole("region", { name: "数据一览" }).getByText(label, { exact: true }),
+    ).toBeVisible();
+  }
+  await expect(page.getByRole("button", { name: "恢复示例数据" })).toHaveCount(0);
   await page.getByLabel("显示名称").fill("我的胶囊衣橱");
   await page.route(
     "**/api/auth/update-user",
@@ -46,17 +55,24 @@ test("账户资料保存与回收站入口", async ({ page, request }) => {
       }),
     { times: 1 },
   );
-  await page.getByRole("button", { name: "保存资料", exact: true }).click();
+  await page.getByRole("button", { name: "保存名称", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("暂时无法保存");
   await expect(page.getByLabel("显示名称")).toHaveValue("我的胶囊衣橱");
-  await page.getByRole("button", { name: "保存资料", exact: true }).click();
+  await page.getByRole("button", { name: "保存名称", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("资料已保存");
+  await expect(accountEntry).toContainText("我的胶囊衣橱");
   await page.reload();
   await expect(page.getByLabel("显示名称")).toHaveValue("我的胶囊衣橱");
   await page.screenshot({
     path: `test-results/account-${test.info().project.name}.png`,
     fullPage: true,
+    animations: "disabled",
   });
+  await page.setViewportSize({ width: 320, height: 812 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("link", { name: "返回衣橱", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "我的衣橱" })).toBeVisible();
+  await accountEntry.click();
   await page.getByRole("link", { name: "打开回收站", exact: true }).click();
   await expect(page.getByRole("heading", { name: "回收站", exact: true })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 812 });

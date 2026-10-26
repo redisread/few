@@ -1,17 +1,22 @@
 import { profileSchema } from "@shared/profile";
 import type { WardrobeStats } from "@shared/stats";
+import { ArrowLeft, Inbox, LogOut } from "lucide-react";
 import { useState } from "react";
 import { Link, useLoaderData, useNavigate, useRevalidator } from "react-router";
 import { authenticated } from "@/app/loaders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
-import { api } from "@/lib/http";
+import { ApiError, api } from "@/lib/http";
 export const loader = () =>
   authenticated(async () => {
     const [profile, stats] = await Promise.all([
       api<{ user: { name: string; email: string }; isDemo: boolean }>("/me"),
-      api<WardrobeStats>("/stats"),
+      api<WardrobeStats>("/stats").catch((cause: unknown) => {
+        if (cause instanceof ApiError && (cause.status === 401 || cause.status === 403))
+          throw cause;
+        return null;
+      }),
     ]);
     return { ...profile, stats };
   });
@@ -22,36 +27,45 @@ export function Component() {
   const [name, setName] = useState(user.name);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [logoutError, setLogoutError] = useState("");
   const [message, setMessage] = useState("");
   async function logout() {
     setPending(true);
-    setError("");
+    setLogoutError("");
     try {
       const result = await authClient.signOut();
       if (result.error) throw new Error("退出失败，请稍后重试");
       navigate("/login", { replace: true });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "退出失败");
+      setLogoutError(cause instanceof Error ? cause.message : "退出失败");
     } finally {
       setPending(false);
     }
   }
   return (
-    <div>
-      <Link className="text-link" to="/">
-        返回衣橱
-      </Link>
+    <div className="account-page">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">YOUR OWN SPACE</p>
-          <h1>账户设置</h1>
-          <p className="mt-2 text-muted-foreground">
-            {isDemo ? "公开演示账号，资料已锁定；业务数据由所有访客共享。" : "你的衣橱仅自己可见。"}
-          </p>
+          <h1>
+            <Button variant="outline" size="icon" className="account-back" asChild>
+              <Link to="/" aria-label="返回衣橱">
+                <ArrowLeft aria-hidden="true" />
+              </Link>
+            </Button>
+            账户设置
+          </h1>
+          <p className="account-subtitle">基本资料与数据管理</p>
         </div>
       </div>
-      <section className="rounded-2xl border bg-card p-6 space-y-5" aria-label="基本资料">
-        <h2 className="text-xl font-semibold">基本资料</h2>
+      <section className="account-panel" aria-labelledby="profile-heading">
+        <div className="account-panel-heading">
+          <h2 id="profile-heading">基本资料</h2>
+          <p>
+            {isDemo
+              ? "公开演示账号，资料已锁定；业务数据由所有访客共享。"
+              : "名称会显示在顶栏与欢迎语中"}
+          </p>
+        </div>
         <form
           className="profile-form"
           onSubmit={async (event) => {
@@ -76,25 +90,23 @@ export function Component() {
             }
           }}
         >
-          <label htmlFor="profile-name" className="block space-y-2">
+          <label htmlFor="profile-name" className="sr-only">
             显示名称
-            <Input
-              id="profile-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={100}
-              required
-              disabled={pending || isDemo}
-            />
           </label>
-          <Button disabled={pending || isDemo} type="submit">
-            保存资料
+          <Input
+            id="profile-name"
+            placeholder="你的名称"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={100}
+            required
+            disabled={pending || isDemo}
+          />
+          <Button size="sm" disabled={pending || isDemo} type="submit">
+            {pending ? "处理中…" : "保存名称"}
           </Button>
         </form>
-        <div>
-          <p className="text-sm text-muted-foreground">邮箱地址 · 已验证</p>
-          <p className="break-all mt-1">{user.email}</p>
-        </div>
+        <p className="account-email">登录邮箱：{user.email}</p>
 
         {message && <p role="status">{message}</p>}
         {error && (
@@ -103,32 +115,63 @@ export function Component() {
           </p>
         )}
       </section>
-      <section className="rounded-2xl border bg-card p-6 my-6 space-y-4">
-        <h2 className="text-xl font-semibold">数据一览</h2>
-        <div className="metric-grid">
-          {[
-            ["当前衣物", stats.current.count],
-            ["穿搭", stats.outfits.total],
-            ["已清理", stats.totalClearances],
-            ["回收站", stats.trash.items + stats.trash.outfits],
-          ].map(([label, count]) => (
-            <div className="metric-card" key={label}>
-              <h3>{label}</h3>
-              <p>{count}</p>
-            </div>
-          ))}
+      <section className="account-panel" aria-labelledby="account-stats-heading">
+        <div className="account-panel-heading">
+          <h2 id="account-stats-heading">数据一览</h2>
+          <p>回收站内容不计入在用衣物、穿搭和已清理统计</p>
         </div>
-        <p className="text-muted-foreground">查看和恢复已删除的衣物与穿搭，内容不会自动清除。</p>
-        <Button variant="outline" asChild>
-          <Link to="/trash">打开回收站</Link>
+        {stats ? (
+          <dl className="account-stats">
+            {[
+              { label: "在用衣物", count: stats.current.count, unit: "件" },
+              { label: "穿搭", count: stats.outfits.total, unit: "套" },
+              { label: "已清理（可恢复）", count: stats.totalClearances, unit: "件" },
+              { label: "回收站", count: stats.trash.items + stats.trash.outfits, unit: "项" },
+            ].map(({ label, count, unit }) => (
+              <div className="account-stat" key={label}>
+                <dt>{label}</dt>
+                <dd>
+                  {count}
+                  <span className="account-stat-unit">{unit}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <div>
+            <p role="alert" className="feedback-error">
+              统计暂时无法加载，账户操作仍可使用。
+            </p>
+            <Button
+              variant="outline"
+              disabled={revalidator.state !== "idle"}
+              onClick={() => void revalidator.revalidate()}
+            >
+              重试统计
+            </Button>
+          </div>
+        )}
+        <Button className="account-trash" variant="outline" asChild>
+          <Link to="/trash">
+            <Inbox aria-hidden="true" />
+            打开回收站
+          </Link>
         </Button>
       </section>
-      <section className="danger-panel">
-        <h2>退出登录</h2>
-        <p>退出当前账户，衣橱数据会安全保存在云端。</p>
+      <section className="account-panel account-danger" aria-labelledby="logout-heading">
+        <div className="account-panel-heading">
+          <h2 id="logout-heading">退出登录</h2>
+          <p>退出当前账户，衣橱数据会安全保存在云端。</p>
+        </div>
         <Button variant="destructive" disabled={pending} onClick={() => void logout()}>
-          退出当前账户
+          <LogOut aria-hidden="true" />
+          退出登录
         </Button>
+        {logoutError && (
+          <p role="alert" className="feedback-error">
+            {logoutError}
+          </p>
+        )}
       </section>
     </div>
   );
