@@ -262,3 +262,9 @@
 - 可恢复变异将缓存完成后的过期时间改为过去，重复读取测试从1次变2次而失败；finally恢复，最终check通过。`pnpm audit --audit-level=high` 无已知漏洞。
 - 独立 Standards / Spec 复审无剩余阻塞；`git diff --check` 通过。目视桌面/手机加载中弹窗和手机编辑页，关闭按钮、固定底栏及输入保持可用。
 - 已核对生产账户与配置绑定，改造前线上版本806d396e；采用现有Workers Builds部署，无新密钥、数据库迁移或图片尺寸改变。
+
+- [PR #9](https://github.com/redisread/palette/pull/9) 当前提交0351952的quality成功后合并为443c1bf；沿用Workers Builds，2026-10-27 00:51（北京时间）发布版本1b002ca6-3603-47cc-9836-629d8da8d24f。
+- 线上入口 `/assets/index-fYw_46IL.js` 与本地构建一致。使用已有演示会话进行只读操作，23件衣物保持不变，没有新增、编辑或删除业务数据。
+- 单次浏览器采样（含自动化开销）：详情外壳81ms出现、主体1295ms就绪，进入编辑可输入825ms，关闭编辑回详情518ms，关闭详情357ms。关闭详情采样窗口没有新的列表请求；详情→编辑复用了详情/场景读取。此数据不代表长期平均或INP指标。
+- 衣橱→穿搭→衣橱只新增穿搭列表请求，图片复用且三张均加载成功。刷新页面后，通过Network.responseReceivedExtraInfo确认三张图片均304，Cache-Control为private,no-cache；浏览器合并缓存后responseReceived显示200，不能混淆二者。ETag存在，无缩略图、无原图尺寸变更。
+- 线上控制台未观察到新的warn/error。历史CPU超限不在本次只读验证中推断为已解决；首次原图传输仍取决于大小和网络。
