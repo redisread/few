@@ -278,3 +278,7 @@
 - 可恢复变异临时移除演示账号保存按钮禁用条件，demo E2E准确失败；finally恢复，完整回归通过。检查过桌面与手机截图，另补禁用动画的静态截图避免截到入场中间态。
 - Standards与Spec独立审查并复审均无剩余阻塞。仅前端与验收变化，无数据库迁移、认证规则修改或生产数据写入。
 - 生产绑定核对：账户e3afbb613458022947cd9dc9f5bd6334、Worker palette、D1 palette、R2 palette-images。发布前版本a55d7dee-46ea-44c6-bf45-4a40938eb65c；沿用main原生Workers Builds。发布验收待PR合并后执行。
+
+- [PR #11](https://github.com/redisread/palette/pull/11) 提交591cfcb的CI quality成功后合并为2de3b8b。Workers Builds da384375 于北京时间2026-10-27 02:08发布生产版本c5f8213c-98b8-4f73-814d-702e632dd524（100%流量）。
+- 线上入口资源 `/assets/index-CjaTX40W.js` 与本地最终构建一致；截图及DOM确认头像名称入口、资料/统计/退出面板、统计单位与account-stat-in动画。沿现有演示会话只读验证账户→回收站→账户→衣橱，仍23件在用、6套穿搭、2件已清理、0项回收站，资料输入/保存按钮禁用。没有生产数据写入；线上没有实际退出或保存，写入及故障路径由本地和CI E2E验证。
+- 线上控制台未见warn/error。静态截图补验2/2通过。个人中心改造与发布验收已完成。
