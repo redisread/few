@@ -109,7 +109,7 @@ it("图片 HTTP 端点要求会话，真实字节验证后仅本人可读取", a
   expect(uploaded.status).toBe(200);
   const read = await app.request(url, { headers: { cookie } }, env);
   expect(read.headers.get("content-type")).toBe("image/png");
-  expect(read.headers.get("cache-control")).toBe("private, no-store");
+  expect(read.headers.get("cache-control")).toBe("private, no-cache");
   const other = await signIn();
   expect((await app.request(url, { headers: { cookie: other } }, env)).status).toBe(404);
 });

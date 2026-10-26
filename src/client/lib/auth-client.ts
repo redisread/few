@@ -1,6 +1,17 @@
 import { createAuthClient } from "better-auth/react";
-
-export const authClient = createAuthClient();
+import { clearApiCache } from "./http";
+import { announceSessionChange } from "./session-cache";
+export const authClient = createAuthClient({
+  fetchOptions: {
+    onRequest: () => {
+      clearApiCache();
+    },
+    onSuccess: ({ request }) => {
+      if (/\/(sign-in|sign-out|sign-up|delete-user)(\/|$)/.test(String(request.url)))
+        announceSessionChange();
+    },
+  },
+});
 const messages: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "邮箱或密码不正确，请重新输入。",
   EMAIL_NOT_VERIFIED: "请先打开验证邮件中的链接，再回来登录。",

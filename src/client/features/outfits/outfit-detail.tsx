@@ -6,12 +6,12 @@ import { useState } from "react";
 import {
   Link,
   type LoaderFunctionArgs,
-  useLoaderData,
   useLocation,
   useNavigate,
   useParams,
   useRevalidator,
 } from "react-router";
+import { useDialogData } from "@/app/async-dialog";
 import { useCollectionHref } from "@/app/collection-navigation";
 import { authenticated } from "@/app/loaders";
 import { RouteDialog } from "@/app/route-dialog";
@@ -21,12 +21,14 @@ import { GarmentPlaceholder } from "@/features/wardrobe/garment-placeholder";
 import { api } from "@/lib/http";
 import { DeleteOutfit } from "./delete-outfit";
 import { OutfitPreview } from "./outfit-preview";
-export const loader = ({ params }: LoaderFunctionArgs) =>
-  authenticated(() => api<{ outfit: OutfitDetail }>(`/outfits/${params.id}`));
+export const loader = ({ params, request }: LoaderFunctionArgs) =>
+  authenticated(() =>
+    api<{ outfit: OutfitDetail }>(`/outfits/${params.id}`, { signal: request.signal }),
+  );
 export function Component() {
   const { itemId } = useParams();
   const location = useLocation();
-  const { outfit } = useLoaderData<typeof loader>();
+  const { outfit } = useDialogData<typeof loader>();
   const href = useCollectionHref();
   const navigate = useNavigate();
   const revalidator = useRevalidator();

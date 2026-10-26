@@ -7,6 +7,11 @@ import { wardrobeRevisions } from "../db/schema/revision";
 import { HttpError } from "../http";
 
 export async function bootstrap(db: D1Database, userId: string) {
+  const existing = await db
+    .prepare("SELECT user_id FROM wardrobe_revisions WHERE user_id=?")
+    .bind(userId)
+    .first();
+  if (existing) return readWardrobe(db, userId);
   const now = Date.now();
   const presets = ["上班", "周末", "运动", "居家"];
   // 只有初次初始化会创建预设。唯一约束令网络重试和并发初始化幂等。

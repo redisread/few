@@ -19,4 +19,6 @@ assetsApi.put("/:id/content", async (c) =>
     requestId: c.get("requestId"),
   }),
 );
-assetsApi.get("/:id/content", (c) => readAsset(c.env, c.get("userId"), c.req.param("id")));
+assetsApi.get("/:id/content", (c) =>
+  readAsset(c.env, c.get("userId"), c.req.param("id"), c.req.header("If-None-Match")),
+);

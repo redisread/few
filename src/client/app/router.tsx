@@ -1,12 +1,31 @@
 import { createBrowserRouter, useRouteError } from "react-router";
 import { Button } from "@/components/ui/button";
 import { AuthPage } from "@/features/auth/auth-page";
+import { asyncDialog } from "./async-dialog";
+import { collectionLoader } from "./collection-loader";
 import { appLoader } from "./loaders";
 
-async function loadItemForm() {
+const itemForm = asyncDialog("编辑衣物", async () => {
   const page = await import("@/features/wardrobe/item-form");
   return { Component: page.ItemForm, loader: page.itemFormLoader };
-}
+});
+const itemDetail = asyncDialog("衣物详情", async () => {
+  const page = await import("@/features/wardrobe/item-detail");
+  return { Component: page.ItemDetailPage, loader: page.itemDetailLoader };
+});
+const outfitDetail = asyncDialog("穿搭详情", () => import("@/features/outfits/outfit-detail"));
+const outfitEditor = asyncDialog("编辑穿搭", () => import("@/features/outfits/outfit-editor"));
+const appCollection = collectionLoader(() => appLoader(), true);
+const wardrobeCollection = collectionLoader(async (args) =>
+  (await import("@/features/wardrobe/wardrobe-page")).wardrobeLoader(args),
+);
+const outfitCollection = collectionLoader(async (args) =>
+  (await import("@/features/outfits/outfit-list")).loader(args),
+);
+const historyCollection = collectionLoader(async (args) =>
+  (await import("@/features/wardrobe/clearance-history")).loader(args),
+);
+
 function RouteError() {
   const error = useRouteError();
   return (
@@ -23,7 +42,7 @@ export const router = createBrowserRouter([
   {
     path: "/",
     id: "app",
-    loader: appLoader,
+    ...appCollection,
     lazy: async () => ({ Component: (await import("./app-shell")).AppShell }),
     children: [
       { path: "account", lazy: () => import("@/features/account/account-page") },
@@ -31,85 +50,80 @@ export const router = createBrowserRouter([
       { path: "trash", lazy: () => import("@/features/trash/trash-page") },
       {
         path: "clearances",
-        shouldRevalidate: () => true,
+        ...historyCollection,
         lazy: async () => {
           const page = await import("@/features/wardrobe/clearance-history");
-          return { loader: page.loader, Component: page.HistoryCollection };
+          return { Component: page.HistoryCollection };
         },
         children: [
           { index: true, element: null },
-          { path: "items/:id/edit", lazy: loadItemForm },
+          { path: "items/:id/edit", ...itemForm },
           {
             path: "items/:itemId/outfits/:id",
-            lazy: () => import("@/features/outfits/outfit-detail"),
+            ...outfitDetail,
           },
           {
             path: "items/:itemId/outfits/:id/edit",
-            lazy: () => import("@/features/outfits/outfit-editor"),
+            ...outfitEditor,
           },
           {
             path: "items/:id",
-            lazy: async () => {
-              const page = await import("@/features/wardrobe/item-detail");
-              return { Component: page.ItemDetailPage, loader: page.itemDetailLoader };
-            },
+            ...itemDetail,
           },
         ],
       },
       {
         path: "outfits",
         id: "outfits",
-        shouldRevalidate: () => true,
+        ...outfitCollection,
         lazy: async () => {
           const page = await import("@/features/outfits/outfit-list");
           return {
-            loader: page.loader,
             Component: page.OutfitCollection,
           };
         },
         children: [
           { index: true, element: null },
-          { path: "new", lazy: () => import("@/features/outfits/outfit-editor") },
-          { path: ":outfitId/items/:id/edit", lazy: loadItemForm },
+          { path: "new", ...outfitEditor },
+          { path: ":outfitId/items/:id/edit", ...itemForm },
           {
             path: ":outfitId/items/:id",
-            lazy: async () => {
-              const page = await import("@/features/wardrobe/item-detail");
-              return { Component: page.ItemDetailPage, loader: page.itemDetailLoader };
-            },
+            ...itemDetail,
           },
-          { path: ":id/edit", lazy: () => import("@/features/outfits/outfit-editor") },
-          { path: ":id", lazy: () => import("@/features/outfits/outfit-detail") },
+          { path: ":id/edit", ...outfitEditor },
+          { path: ":id", ...outfitDetail },
         ],
       },
       {
         id: "wardrobe",
-        shouldRevalidate: () => true,
+        ...wardrobeCollection,
         lazy: async () => {
           const page = await import("@/features/wardrobe/wardrobe-page");
           return {
-            loader: page.wardrobeLoader,
             Component: page.WardrobeCollection,
           };
         },
         children: [
           { index: true, element: null },
-          { path: "items/new", lazy: loadItemForm },
-          { path: "items/:id/edit", lazy: loadItemForm },
+          {
+            path: "items/new",
+            ...asyncDialog("添加衣物", async () => {
+              const page = await import("@/features/wardrobe/item-form");
+              return { Component: page.ItemForm, loader: page.itemFormLoader };
+            }),
+          },
+          { path: "items/:id/edit", ...itemForm },
           {
             path: "items/:itemId/outfits/:id",
-            lazy: () => import("@/features/outfits/outfit-detail"),
+            ...outfitDetail,
           },
           {
             path: "items/:itemId/outfits/:id/edit",
-            lazy: () => import("@/features/outfits/outfit-editor"),
+            ...outfitEditor,
           },
           {
             path: "items/:id",
-            lazy: async () => {
-              const page = await import("@/features/wardrobe/item-detail");
-              return { Component: page.ItemDetailPage, loader: page.itemDetailLoader };
-            },
+            ...itemDetail,
           },
         ],
       },

@@ -9,7 +9,8 @@ import {
 } from "@shared/outfit-rules";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
-import { type LoaderFunctionArgs, useLoaderData, useNavigate } from "react-router";
+import { type LoaderFunctionArgs, useNavigate } from "react-router";
+import { useDialogData } from "@/app/async-dialog";
 import { useCollectionHref } from "@/app/collection-navigation";
 import { authenticated } from "@/app/loaders";
 import { RouteDialog } from "@/app/route-dialog";
@@ -21,17 +22,20 @@ import { ApiError, api } from "@/lib/http";
 import { InlineItemRail } from "./inline-item-rail";
 import { ItemSelector } from "./item-selector";
 import { OutfitPreview } from "./outfit-preview";
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ params, request }: LoaderFunctionArgs) {
   return authenticated(async () => {
-    const bootstrap = await api<Bootstrap>("/bootstrap", { method: "POST", body: "{}" });
-    const outfit = params.id
-      ? (await api<{ outfit: OutfitDetail }>(`/outfits/${params.id}`)).outfit
-      : null;
+    const [bootstrap, result] = await Promise.all([
+      api<Bootstrap>("/scenes", { signal: request.signal }),
+      params.id
+        ? api<{ outfit: OutfitDetail }>(`/outfits/${params.id}`, { signal: request.signal })
+        : Promise.resolve(null),
+    ]);
+    const outfit = result?.outfit ?? null;
     return { ...bootstrap, outfit };
   });
 }
 export function Component() {
-  const data = useLoaderData<typeof loader>();
+  const data = useDialogData<typeof loader>();
   return <Editor key={data.outfit?.id ?? "new"} data={data} />;
 }
 function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
@@ -100,7 +104,7 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
   async function refresh() {
     setBusy(true);
     try {
-      const current = await api<Bootstrap>("/scenes");
+      const current = await api<Bootstrap>("/scenes", { cache: "no-store" });
       setRevision(current.revision);
       setConflict(false);
       setError("版本已刷新，已保留选择，请确认后再次保存。");

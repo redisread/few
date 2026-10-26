@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient, authError } from "@/lib/auth-client";
 import { api } from "@/lib/http";
+import { announceSessionChange } from "@/lib/session-cache";
 import { copy, type Mode } from "./auth-copy";
 import { AuthLayout } from "./auth-layout";
 
@@ -179,6 +180,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               setError("");
               try {
                 await api("/auth/sign-in/demo", { method: "POST", body: "{}" });
+                announceSessionChange();
                 navigate("/", { replace: true });
               } catch (cause) {
                 setError(cause instanceof Error ? cause.message : "演示暂时不可用，请重试");

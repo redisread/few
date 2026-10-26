@@ -2,33 +2,40 @@ import { garmentTypes, seasonLabels } from "@shared/garment-types";
 import type { Bootstrap, ItemDetail as Item } from "@shared/item-contracts";
 import type { ItemImpact } from "@shared/lifecycle";
 import { outfitStatusLabels } from "@shared/outfit-rules";
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
+  Await,
   Link,
   type LoaderFunctionArgs,
-  useLoaderData,
   useLocation,
   useParams,
   useSearchParams,
 } from "react-router";
+import { useDialogData } from "@/app/async-dialog";
 import { authenticated } from "@/app/loaders";
 import { RouteDialog } from "@/app/route-dialog";
 import { assetUrl } from "@/features/media/upload-image";
 import { api } from "@/lib/http";
 import { GarmentPlaceholder } from "./garment-placeholder";
 import { ItemActions } from "./item-actions";
-export async function itemDetailLoader({ params }: LoaderFunctionArgs) {
+export async function itemDetailLoader({ params, request }: LoaderFunctionArgs) {
   return authenticated(async () => {
-    const [{ item }, bootstrap, impact] = await Promise.all([
-      api<{ item: Item }>(`/items/${params.id}`),
-      api<Bootstrap>("/scenes"),
-      api<ItemImpact>(`/items/${params.id}/impact`),
+    const related = api<ItemImpact>(`/items/${params.id}/impact`, { signal: request.signal }).then(
+      (value) => value.outfits,
+    );
+    void related.catch(() => {});
+    const [{ item }, bootstrap] = await Promise.all([
+      api<{ item: Item }>(`/items/${params.id}`, { signal: request.signal }),
+      api<Bootstrap>("/scenes", { signal: request.signal }),
     ]);
-    return { item, scenes: bootstrap.scenes, related: impact.outfits };
+    return { item, scenes: bootstrap.scenes, related };
   });
 }
 export function ItemDetailPage() {
-  const { item, scenes, related } = useLoaderData<typeof itemDetailLoader>();
+  const { item, scenes, related } = useDialogData<typeof itemDetailLoader>();
+  useEffect(() => {
+    void import("./item-form").catch(() => {});
+  }, []);
   const [params] = useSearchParams();
   const { outfitId } = useParams();
   const location = useLocation();
@@ -126,34 +133,43 @@ export function ItemDetailPage() {
           )}
         </div>
       </article>
-      <section className="related-outfits">
-        <h3>
-          关联穿搭 <span>({related.length})</span>
-        </h3>
-        {related.length ? (
-          related.map((outfit) => (
-            <Link
-              key={outfit.id}
-              to={
-                outfitId
-                  ? `/outfits/${outfit.id}${location.search}`
-                  : `${location.pathname.replace(/\/$/, "")}/outfits/${outfit.id}${location.search}`
-              }
-              className="outfit-member"
-            >
-              <span>
-                {outfit.name}
-                <small className="block text-muted-foreground">{outfit.summary}</small>
-              </span>
-              <span className={`outfit-status status-${outfit.status}`}>
-                {outfitStatusLabels[outfit.status]}
-              </span>
-            </Link>
-          ))
-        ) : (
-          <p className="text-muted-foreground text-sm mt-2">还没有穿搭使用这件衣物。</p>
-        )}
-      </section>
+      <Suspense fallback={<p role="status">正在加载关联穿搭…</p>}>
+        <Await
+          resolve={related}
+          errorElement={<p role="alert">关联穿搭暂时无法读取，请重新打开详情重试。</p>}
+        >
+          {(related) => (
+            <section className="related-outfits">
+              <h3>
+                关联穿搭 <span>({related.length})</span>
+              </h3>
+              {related.length ? (
+                related.map((outfit) => (
+                  <Link
+                    key={outfit.id}
+                    to={
+                      outfitId
+                        ? `/outfits/${outfit.id}${location.search}`
+                        : `${location.pathname.replace(/\/$/, "")}/outfits/${outfit.id}${location.search}`
+                    }
+                    className="outfit-member"
+                  >
+                    <span>
+                      {outfit.name}
+                      <small className="block text-muted-foreground">{outfit.summary}</small>
+                    </span>
+                    <span className={`outfit-status status-${outfit.status}`}>
+                      {outfitStatusLabels[outfit.status]}
+                    </span>
+                  </Link>
+                ))
+              ) : (
+                <p className="text-muted-foreground text-sm mt-2">还没有穿搭使用这件衣物。</p>
+              )}
+            </section>
+          )}
+        </Await>
+      </Suspense>
       <Link className="text-link text-sm" to={`/clearances?scope=all&itemId=${item.id}`}>
         查看这件衣物的清理记录
       </Link>

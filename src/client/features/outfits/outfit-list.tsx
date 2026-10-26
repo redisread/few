@@ -10,20 +10,28 @@ import {
 } from "react-router";
 import { collectionSearch, useCollectionHref } from "@/app/collection-navigation";
 import { authenticated } from "@/app/loaders";
+import { CollectionRefreshNotice, useCollectionData } from "@/app/use-collection-data";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/http";
 import { OutfitCardActions } from "./outfit-card-actions";
 import { OutfitPreview } from "./outfit-preview";
 export const loader = ({ request }: LoaderFunctionArgs) =>
   authenticated(() =>
-    api<OutfitList>(`/outfits${collectionSearch(new URL(request.url).search, true)}`),
+    api<OutfitList>(`/outfits${collectionSearch(new URL(request.url).search, true)}`, {
+      signal: request.signal,
+    }),
   );
 export function Component() {
   const href = useCollectionHref();
-  const data = useLoaderData<typeof loader>();
+  const {
+    data,
+    error: refreshError,
+    refresh,
+  } = useCollectionData(useLoaderData<typeof loader>(), loader);
   const [params, setParams] = useSearchParams();
   return (
     <>
+      <CollectionRefreshNotice error={refreshError} refresh={refresh} />
       <div className="page-heading">
         <div>
           <p className="eyebrow">MAKE IT YOURS</p>

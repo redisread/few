@@ -20,7 +20,7 @@ it("并行上传只认领一次，私有读取，ready 文件不能覆盖", asyn
   ]);
   expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
   const response = await readAsset(env, userId, slot.id);
-  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(response.headers.get("cache-control")).toBe("private, no-cache");
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(imageBytes());
   await expect(readAsset(env, await owner(), slot.id)).rejects.toThrow("图片不存在");
   await expect(uploadAsset(env, userId, slot.id, async () => imageBytes())).rejects.toThrow("槽位");
@@ -87,4 +87,24 @@ it("未就绪图片触发整个保存回滚；同一图片可供副本共享", a
       imageIds: Array.from({ length: 6 }, () => crypto.randomUUID()),
     }).success,
   ).toBe(false);
+});
+
+it("条件读取仍校验 owner 与 R2 对象，匹配 ETag 返回无正文 304", async () => {
+  const userId = await owner();
+  const slot = await allocateAsset(env.DB, userId);
+  await uploadAsset(env, userId, slot.id, async () => imageBytes());
+  const first = await readAsset(env, userId, slot.id);
+  const tag = first.headers.get("etag") ?? "";
+  expect(tag).toBeTruthy();
+  await first.arrayBuffer();
+  const cached = await readAsset(env, userId, slot.id, tag);
+  expect(cached.status).toBe(304);
+  expect(await cached.text()).toBe("");
+  await expect(readAsset(env, await owner(), slot.id, tag)).rejects.toThrow("图片不存在");
+  const asset = await env.DB.prepare("SELECT object_key FROM assets WHERE id=?")
+    .bind(slot.id)
+    .first<{ object_key: string }>();
+  if (!asset) throw new Error("missing fixture");
+  await env.BUCKET.delete(asset.object_key);
+  await expect(readAsset(env, userId, slot.id, tag)).rejects.toThrow("图片暂时无法读取");
 });

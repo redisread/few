@@ -31,3 +31,10 @@ outfit_images 已随穿搭基础表建立，插入/更新同样要求 ready。GC
 同一 Worker 每五分钟执行一次 scheduled handler。每轮最多认领10个过期 pending/uploading、24小时未关联的 ready 或待重试 deleting；R2 删除成功后记为 deleted。另检查最旧的10个墓碑，删除可能迟到的对象，并推进 updated_at 作为轮巡位置。即使单个删除失败也推进墓碑位置，避免阻塞其他 key；墓碑不会物理删除。
 
 集成测试验证两类关联保护、GC 先完成时迟到 PUT 不能发布 ready、R2 删除失败重试、墓碑超过单批上限后的轮巡，以及 Worker scheduled 入口实际执行任务。
+
+
+## 2026-10-27 私有条件缓存调整
+
+用户要求保留原图尺寸、不生成缩略图。读取策略从 private/no-store 改为 private/no-cache、Vary: Cookie 和 R2 httpEtag。每次复用仍需会话、owner、ready 校验；收到 If-None-Match 时先 HEAD 确认 R2 对象存在，再决定是否返回无正文 304。未匹配时流式返回原图，不进入跨用户公共缓存。此调整减少重复传输，不承诺首次大图下载时间。
+
+依据：[R2 Workers API 的 head 与 httpEtag](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)。

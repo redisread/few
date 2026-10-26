@@ -2,6 +2,7 @@ import { type ReactNode, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useCollectionHref } from "./collection-navigation";
+import { useDialogNavigation } from "./dialog-navigation";
 
 export function RouteDialog({
   title,
@@ -21,19 +22,23 @@ export function RouteDialog({
   const trigger = useRef(
     document.activeElement instanceof HTMLElement ? document.activeElement : null,
   );
+  const lifecycle = useDialogNavigation();
   const navigate = useNavigate();
   const location = useLocation();
   const href = useCollectionHref();
   return (
     <Dialog
-      open
+      open={lifecycle?.open ?? true}
       onOpenChange={(open) => {
-        if (!open && !busy)
-          navigate(href(closeTo), {
+        if (!open && !busy) {
+          const options = {
             replace: true,
             preventScrollReset: true,
             state: location.pathname.endsWith("/edit") ? location.state : undefined,
-          });
+          };
+          if (lifecycle) lifecycle.close(href(closeTo), options);
+          else navigate(href(closeTo), options);
+        }
       }}
     >
       <DialogContent
