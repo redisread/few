@@ -292,3 +292,7 @@
 - `pnpm check`通过：61项单元/Worker测试、类型、格式、生产构建。完整`pnpm test:e2e`42/42通过；开发StrictMode定向7/7通过。目视桌面、手机截图，标题/关闭/底栏保持可用。
 - 可恢复变异移除详情固定高度后，位置稳定断言失败；finally恢复后StrictMode定向通过。`pnpm audit --audit-level=high`无已知漏洞，`git diff --check`通过。
 - 取舍：短详情会有留白，以换取加载前后外框稳定；首次原图下载速度未改变。生产发布与只读验收待PR合并后记录。
+
+- [PR #13](https://github.com/redisread/palette/pull/13) 提交d8cfd8a的CI成功后合并为9108296。2026-10-27 22:02（北京时间）原生构建发布版本16bef368-4a5c-4f4b-ae7f-46d344cbc9be，CLI确认100%流量。
+- 线上资源 `/assets/index-CdIZfoV-.js` 与本地最终构建一致。用现有演示会话只读打开白色纯棉T恤，捕获pending=true时620×680px；就绪pending=false仍620×680px，CDP确认同一个dialog节点。实际查看截图、进入编辑，再关闭回详情和衣橱，控制台无warn/error，22件在用保持不变。未保存、上传、复制或清理生产数据。
+- 本轮弹窗稳定性改造与线上验收全部完成。
