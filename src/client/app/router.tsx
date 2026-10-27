@@ -5,16 +5,28 @@ import { asyncDialog } from "./async-dialog";
 import { collectionLoader } from "./collection-loader";
 import { appLoader } from "./loaders";
 
-const itemForm = asyncDialog("编辑衣物", async () => {
-  const page = await import("@/features/wardrobe/item-form");
-  return { Component: page.ItemForm, loader: page.itemFormLoader };
-});
+const itemForm = asyncDialog(
+  "编辑衣物",
+  async () => {
+    const page = await import("@/features/wardrobe/item-form");
+    return { Component: page.ItemForm, loader: page.itemFormLoader };
+  },
+  "editor",
+);
 const itemDetail = asyncDialog("衣物详情", async () => {
   const page = await import("@/features/wardrobe/item-detail");
   return { Component: page.ItemDetailPage, loader: page.itemDetailLoader };
 });
-const outfitDetail = asyncDialog("穿搭详情", () => import("@/features/outfits/outfit-detail"));
-const outfitEditor = asyncDialog("编辑穿搭", () => import("@/features/outfits/outfit-editor"));
+const outfitDetail = asyncDialog(
+  "穿搭详情",
+  () => import("@/features/outfits/outfit-detail"),
+  "outfit-detail",
+);
+const outfitEditor = asyncDialog(
+  "编辑穿搭",
+  () => import("@/features/outfits/outfit-editor"),
+  "wide-editor",
+);
 const appCollection = collectionLoader(() => appLoader(), true);
 const wardrobeCollection = collectionLoader(async (args) =>
   (await import("@/features/wardrobe/wardrobe-page")).wardrobeLoader(args),
@@ -107,10 +119,14 @@ export const router = createBrowserRouter([
           { index: true, element: null },
           {
             path: "items/new",
-            ...asyncDialog("添加衣物", async () => {
-              const page = await import("@/features/wardrobe/item-form");
-              return { Component: page.ItemForm, loader: page.itemFormLoader };
-            }),
+            ...asyncDialog(
+              "添加衣物",
+              async () => {
+                const page = await import("@/features/wardrobe/item-form");
+                return { Component: page.ItemForm, loader: page.itemFormLoader };
+              },
+              "editor",
+            ),
           },
           { path: "items/:id/edit", ...itemForm },
           {

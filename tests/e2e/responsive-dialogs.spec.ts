@@ -141,9 +141,11 @@ test("直接详情失败局部重试，列表后台刷新失败保留内容", as
   await page.clock.install();
   await page.goto("/items/direct");
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText("暂时无法读取");
+  await page.getByRole("dialog").evaluate((el) => el.setAttribute("data-retry-shell", "original"));
   detailFails = false;
   await page.getByRole("button", { name: "重试", exact: true }).click();
   await expect(page.getByRole("link", { name: "编辑衣物", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveAttribute("data-retry-shell", "original");
   await page.getByRole("button", { name: "关闭", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   listFails = true;
