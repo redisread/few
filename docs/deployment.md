@@ -21,8 +21,8 @@
 ```sh
 pnpm db:migrate:remote
 pnpm build
-pnpm exec wrangler deploy --dry-run
-pnpm exec wrangler deploy
+pnpm check:deploy
+pnpm deploy:artifact
 ```
 
 本机若继承了权限不足的 `CLOUDFLARE_API_TOKEN`，可在明确使用已登录 OAuth 的单次命令前加 `env -u CLOUDFLARE_API_TOKEN`。不要输出任一凭据。
@@ -36,7 +36,7 @@ Cloudflare Workers Builds 负责 main 自动部署，配置如下：
 - 根目录：`/`；生产分支：`main`；预览构建：关闭。
 - 构建变量：`SKIP_DEPENDENCY_INSTALL=1`；Node 读取 `.node-version`，pnpm 读取 `package.json#packageManager`，不要在控制台重复覆盖版本。
 - 构建命令：`pnpm install --frozen-lockfile && pnpm check && pnpm audit --audit-level=high`。
-- 部署命令：`pnpm db:migrate:remote && pnpm exec wrangler deploy`。
+- 部署命令：`pnpm db:migrate:remote && pnpm exec wrangler deploy --config dist/palette/wrangler.json`（等价于迁移后执行 `pnpm deploy:artifact`）。
 - Resend 与认证密钥保存在 Worker 运行时 Secrets，不复制到构建环境。
 
 Cloudflare 构建独立于 GitHub Actions，不会等待 main 的 Actions 结果。因此合并前必须核对当前 PR 提交的 `quality` 成功及独立审查通过，生产构建再执行自己的检查后迁移与部署。当前 GitHub 套餐对私有仓库拒绝分支保护（403，要求 Pro 或公开仓库）；保持私有并由代理执行合并门禁，平台尚不能强制阻断直接推送。首次连接先禁用构建，待应用代码合并再启用；验收以真实构建日志与线上健康/业务流程为准。
@@ -66,3 +66,5 @@ pnpm exec wrangler d1 time-travel info DB --config wrangler.jsonc --env producti
 仍从仓库根执行 pnpm 命令。Wrangler/Vite 配置根入口保持，Worker 源码为 apps/web/src/server/index.ts；服务端路由位于 apps/web/app/api。迁移历史为 apps/web/drizzle，生产 D1/R2 绑定标识不变。
 
 安装使用 pnpm install --frozen-lockfile，包含 apps/* 与 packages/*。默认环境 EMAIL_TRANSPORT=local；production 明确为 resend，仍须 RESEND_API_KEY。生产发布前检查构建产物的环境和 vars，生产邮件不得回退到本地。开发与测试持久化统一指向根 .wrangler/state。
+
+部署必须显式读取 `dist/palette/wrangler.json`（`pnpm deploy:artifact`）。Vite 根目录为 `apps/web`，插件的自动重定向文件也在该目录下，仓库根不能依赖它；本机旧的 `.wrangler/deploy/config.json` 可能掩盖此问题。`pnpm check` 在生产构建后执行无上传的 deploy dry-run，验证实际 Worker 与静态资源装配。不要给已扁平化的产物配置追加 `--env`。

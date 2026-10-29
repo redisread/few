@@ -15,13 +15,15 @@
     "test:e2e": "playwright test",
     "lint": "biome check apps packages scripts tests *.ts",
     "format": "biome format --write apps packages scripts tests *.ts",
-    "check": "pnpm check:architecture && pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "check": "pnpm check:architecture && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm check:deploy",
     "cf-typegen": "wrangler types",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --config wrangler.jsonc --env production --remote",
-    "deploy": "pnpm build && wrangler deploy",
-    "check:architecture": "node scripts/check-architecture.mjs"
+    "deploy": "pnpm build && pnpm deploy:artifact",
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "deploy:artifact": "wrangler deploy --config dist/palette/wrangler.json",
+    "check:deploy": "pnpm deploy:artifact --dry-run"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.12",

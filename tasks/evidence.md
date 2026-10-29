@@ -330,3 +330,16 @@
 - 日志：/tmp/palette-candidate-check.log、/tmp/palette-complete-e2e.log、/tmp/palette-complete-audit.log。git diff --cached --check 通过。创建单个 PR 后保留人工合并审阅；未部署生产。
 
 - 已创建 [PR #15](https://github.com/redisread/palette/pull/15)，主实现提交 b9a617d。保留人工审阅，未合并或部署。
+
+## 合并后发布核验（2026-10-30）
+
+- PR #15 已于北京时间 01:27 合并为 0b7edc91b0debbd48f56024774cbb8325e20d4f1，合并前 quality CI 成功。本地 main 已快进同步，保留未跟踪的 docs/research。
+- 合并提交的 Workers Builds ca1164b3-659c-4172-ac3f-8012ae8b7f8f 返回 failure；检查摘要不含日志。Wrangler 查询 deployments 返回 No access to the specified resource，控制台处于登录页，尚未定位构建失败原因。
+- 线上刷新后仍加载旧资源 index-CdIZfoV-.js，演示衣橱可读、22 件在用；候选构建资源为 index-D0mFeYrU.js。未宣称新架构已上线，未写生产业务数据。需恢复 Cloudflare 控制台访问后读取构建日志。
+
+## 多包部署入口修复
+
+- Chrome 现有登录会话读取失败日志：构建/测试/审计完成，远程 D1 无待执行迁移；部署命令未找到 apps/web 下的重定向，读取根源码配置并因 assets.directory 缺失失败。本地旧根重定向掩盖故障，临时移除后 dry-run 同样失败（/tmp/palette-deploy-red.log）。
+- 显式部署 dist/palette/wrangler.json；pnpm check 在生产构建后加 dry-run。完整检查通过（70 项测试、类型、格式、构建和部署打包），移除旧重定向后新命令仍成功（/tmp/palette-deploy-green.log）。
+- 独立代理 Standards/Spec 审查无阻塞，并独立执行 dry-run 成功。控制台命令同步为迁移后显式读取同一产物配置。保留原 D1、R2、域名及 Secrets；不新增迁移。
+- 原合并提交 GitHub main quality 已成功。修复发布待后续验收。

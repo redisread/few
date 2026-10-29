@@ -50,3 +50,9 @@
 - [x] pnpm check、完整 E2E、依赖审计和变异通过。
 - [x] Standards/Spec 独立审查，所有阻塞修复并复审。
 - [x] 提交完整变更并创建单个 PR，附测试与未启用范围：[PR #15](https://github.com/redisread/palette/pull/15)。
+
+## 修复多包部署入口
+归属根部署工具与 docs/deployment，消费者 Workers Builds 和本地发布；无应用行为/数据变化。
+- [ ] 干净重定向环境复现默认 deploy dry-run 失败。
+- [ ] 显式产物配置部署，pnpm check 增加 dry-run；更新控制台命令。
+- [ ] 验证、独立审查、修复 PR/CI、发布与线上只读验收。
