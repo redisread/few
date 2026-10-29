@@ -35,8 +35,8 @@ Cloudflare Workers Builds 负责 main 自动部署，配置如下：
 
 - 根目录：`/`；生产分支：`main`；预览构建：关闭。
 - 构建变量：`SKIP_DEPENDENCY_INSTALL=1`；Node 读取 `.node-version`，corepack pnpm 读取 `package.json#packageManager`，不要在控制台重复覆盖版本。
-- 构建命令：`node scripts/check-toolchain.mjs && corepack pnpm install --frozen-lockfile && corepack pnpm check && corepack pnpm audit --audit-level=high`。
-- 部署命令：`corepack pnpm db:migrate:remote && corepack pnpm exec wrangler deploy --config dist/palette/wrangler.json`（等价于迁移后执行 `corepack pnpm deploy:artifact`）。
+- 构建命令：`npm exec --yes --package="corepack@$(cat .corepack-version)" -- sh -c 'node scripts/check-toolchain.mjs && corepack pnpm install --frozen-lockfile && corepack pnpm check && corepack pnpm audit --audit-level=high'`。
+- 部署命令：`npm exec --yes --package="corepack@$(cat .corepack-version)" -- sh -c 'node scripts/check-toolchain.mjs && corepack pnpm db:migrate:remote && corepack pnpm deploy:artifact'`。
 - Resend 与认证密钥保存在 Worker 运行时 Secrets，不复制到构建环境。
 
 Cloudflare 构建独立于 GitHub Actions，不会等待 main 的 Actions 结果。因此合并前必须核对当前 PR 提交的 `quality` 成功及独立审查通过，生产构建再执行自己的检查后迁移与部署。当前 GitHub 套餐对私有仓库拒绝分支保护（403，要求 Pro 或公开仓库）；保持私有并由代理执行合并门禁，平台尚不能强制阻断直接推送。首次连接先禁用构建，待应用代码合并再启用；验收以真实构建日志与线上健康/业务流程为准。
@@ -76,3 +76,5 @@ Corepack 版本以 `.corepack-version` 为准；Node 以 `.node-version` 为准�
 GitHub Actions 先 setup-node，再运行安装前校验；移除 pnpm/action-setup 及其依赖全局 pnpm 的 setup-node 缓存。Cloudflare 保持 SKIP_DEPENDENCY_INSTALL=1，构建命令先校验工具链再冻结锁文件安装。Corepack 负责选择包管理器，不负责管理 Node 版本，也不替代依赖锁文件。
 
 完整性哈希由 Corepack 0.35.0 在临时空项目对 pnpm@12.15.0 解析生成；版本未升级。参考 [Corepack 官方配置](https://github.com/nodejs/corepack#when-authoring-packages)。
+
+Cloudflare 构建镜像实测覆盖了 Node 自带 Corepack，提供 0.36.0。仅该环境使用 npm exec 将 .corepack-version 指定的版本放入临时命令 PATH，构建与部署各自独立包装；npm 只引导 Corepack，项目依赖仍由 Corepack 选择的 pnpm 安装。不会写全局 shim，也不把 Corepack 加入业务依赖。GitHub 与本机已提供正确版本，继续直接调用。

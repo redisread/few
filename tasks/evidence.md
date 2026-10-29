@@ -354,3 +354,5 @@
 - packageManager 哈希由 Corepack 临时空项目解析生成；全新缓存中的错误哈希被拒绝。版本测试先失败再通过，独立变异删除比较后测试失败。
 - 冻结安装、完整 check（4 项工具链 + 70 项 Worker 测试、类型、lint、构建、部署 dry-run）、E2E 42/42 通过。lockfile 零变化，全局 pnpm 仍为原独立安装。审计保留既有低危开发依赖，无高危。
 - Standards/Spec 独立审查无阻塞。日志 /tmp/palette-corepack-check.log、/tmp/palette-corepack-e2e.log、/tmp/palette-corepack-hash-rejection.log。Cloudflare 命令随合并切换。
+
+- PR #17 CI 全通过后合并 1d8ccf1。Cloudflare 构建 e64c6577 显示其 Corepack 实际为 0.36.0，被预检拒绝。改用 npm exec --package 指定 .corepack-version 的临时命令环境，不修改全局安装；构建/部署均独立包装。
