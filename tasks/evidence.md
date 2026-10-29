@@ -328,3 +328,5 @@
 - 可恢复变异：浏览器通过包名导入 db、通过相对路径导入 email/resend 均被架构检查拒绝，恢复后检查通过。全部迁移 SQL 与元数据逐字保留；无 schema、资源 ID、API URL 或生产数据修改。
 - Standards 与 Spec 独立审查完成，修复相对路径绕过依赖检查后 Standards 复审确认无阻塞。pnpm audit --audit-level=high 退出 0，无高危/严重项；存在 1 项低危 deepmerge 原型污染公告 GHSA-gcqx-w48m-w2h4，来自 shadcn 开发工具依赖，本轮未做无关升级。
 - 日志：/tmp/palette-candidate-check.log、/tmp/palette-complete-e2e.log、/tmp/palette-complete-audit.log。git diff --cached --check 通过。创建单个 PR 后保留人工合并审阅；未部署生产。
+
+- 已创建 [PR #15](https://github.com/redisread/palette/pull/15)，主实现提交 b9a617d。保留人工审阅，未合并或部署。

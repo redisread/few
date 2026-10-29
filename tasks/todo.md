@@ -49,4 +49,4 @@
 ## 最终检查点
 - [x] pnpm check、完整 E2E、依赖审计和变异通过。
 - [x] Standards/Spec 独立审查，所有阻塞修复并复审。
-- [ ] 提交完整变更并创建单个 PR，附测试与未启用范围。
+- [x] 提交完整变更并创建单个 PR，附测试与未启用范围：[PR #15](https://github.com/redisread/palette/pull/15)。
