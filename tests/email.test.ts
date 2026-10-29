@@ -1,5 +1,5 @@
+import { sendResendEmail as sendEmail } from "@palette/email/resend";
 import { afterEach, expect, it, vi } from "vitest";
-import { sendEmail } from "../src/server/services/email";
 
 afterEach(() => vi.restoreAllMocks());
 const config = { RESEND_API_KEY: "test-key" };

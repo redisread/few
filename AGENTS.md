@@ -4,6 +4,8 @@
 
 先查看 tasks/todo.md 与 tasks/evidence.md，继续未完成任务并记录新增验证证据。业务含义查 GLOSSARY.md；改变业务行为时读取 产品决策.md 和相关需求章节；数据库、并发或部署改动时读取 技术方案.md 对应章节及 docs/adr/。
 
+动手改代码前，先在任务计划中确定归属的应用或包、消费者及验证入口。归属判断、目录迁移、共享包或提供商接入，必须先读 [架构规则](docs/architecture.md)，按改动类型定位表、包职责和本地验证要求完成设计。
+
 ## 实现约束
 
 - 使用 pnpm；命令与依赖版本以 package.json 和 pnpm-lock.yaml 为准。

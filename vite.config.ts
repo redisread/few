@@ -5,11 +5,20 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), cloudflare()],
+  root: "apps/web",
+  build: { outDir: "../../dist", emptyOutDir: true },
+  plugins: [
+    react(),
+    tailwindcss(),
+    cloudflare({
+      configPath: "../../wrangler.jsonc",
+      persistState: { path: "../../.wrangler/state" },
+    }),
+  ],
   resolve: {
     alias: {
-      "@": fileURLToPath(new URL("./src/client", import.meta.url)),
-      "@shared": fileURLToPath(new URL("./src/shared", import.meta.url)),
+      "@": fileURLToPath(new URL("./apps/web/src", import.meta.url)),
+      "@shared": fileURLToPath(new URL("./apps/web/src/domain", import.meta.url)),
     },
   },
   server: { port: 5173, strictPort: true },

@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
+import { itemInputSchema } from "@palette/api/item-input";
 import { expect, it } from "vitest";
-import { initializeRevision } from "../src/server/db/commit";
-import { createItem, getItem } from "../src/server/services/items";
-import { itemInputSchema } from "../src/shared/item-input";
+import { initializeRevision } from "../apps/web/src/server/db/commit";
+import { createItem, getItem } from "../apps/web/src/server/services/items";
 
 async function owner() {
   const id = crypto.randomUUID();

@@ -1,12 +1,12 @@
 import { env } from "cloudflare:workers";
+import { itemInputSchema } from "@palette/api/item-input";
 import { expect, it } from "vitest";
-import { initializeRevision, RevisionConflict } from "../src/server/db/commit";
-import { DEMO_USER_ID } from "../src/server/demo/identity";
-import { demoResetBoundary, resetDemoIfDue } from "../src/server/demo/reset";
-import { collectAssets } from "../src/server/services/asset-gc";
-import { createItem } from "../src/server/services/items";
-import { readStats } from "../src/server/services/stats";
-import { itemInputSchema } from "../src/shared/item-input";
+import { initializeRevision, RevisionConflict } from "../apps/web/src/server/db/commit";
+import { DEMO_USER_ID } from "../apps/web/src/server/demo/identity";
+import { demoResetBoundary, resetDemoIfDue } from "../apps/web/src/server/demo/reset";
+import { collectAssets } from "../apps/web/src/server/services/asset-gc";
+import { createItem } from "../apps/web/src/server/services/items";
+import { readStats } from "../apps/web/src/server/services/stats";
 
 it("凌晨4点边界正确；原稿重建幂等、并发仅一次、隔离其他用户且保留会话", async () => {
   const now = Date.parse("2026-10-26T19:59:59Z");

@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "palette",
-  "main": "src/server/index.ts",
+  "main": "apps/web/src/server/index.ts",
   "compatibility_date": "2026-10-25",
   "compatibility_flags": [
     "nodejs_compat"
@@ -34,7 +34,7 @@
       "binding": "DB",
       "database_name": "palette",
       "database_id": "f49b1de6-dd2f-49be-a31f-5bf05e37f59a",
-      "migrations_dir": "drizzle"
+      "migrations_dir": "apps/web/drizzle"
     }
   ],
   "r2_buckets": [
@@ -50,6 +50,7 @@
   },
   "vars": {
     "APP_URL": "http://localhost:5173",
+    "EMAIL_TRANSPORT": "local",
     "EMAIL_FROM": "Palette <noreply@example.com>"
   },
   "account_id": "e3afbb613458022947cd9dc9f5bd6334",
@@ -66,6 +67,7 @@
       ],
       "vars": {
         "APP_URL": "https://palette.jiahongw.com",
+        "EMAIL_TRANSPORT": "resend",
         "EMAIL_FROM": "Palette 衣谱 <noreply@palette.jiahongw.com>"
       },
       "d1_databases": [
@@ -73,7 +75,7 @@
           "binding": "DB",
           "database_name": "palette",
           "database_id": "f49b1de6-dd2f-49be-a31f-5bf05e37f59a",
-          "migrations_dir": "drizzle"
+          "migrations_dir": "apps/web/drizzle"
         }
       ],
       "r2_buckets": [

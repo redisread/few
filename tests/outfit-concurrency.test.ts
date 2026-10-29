@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
+import { itemInputSchema } from "@palette/api/item-input";
 import { expect, it, vi } from "vitest";
-import * as commit from "../src/server/db/commit";
-import { clearItem } from "../src/server/services/clearances";
-import { createItem } from "../src/server/services/items";
-import { saveOutfit } from "../src/server/services/outfits";
-import { itemInputSchema } from "../src/shared/item-input";
+import * as commit from "../apps/web/src/server/db/commit";
+import { clearItem } from "../apps/web/src/server/services/clearances";
+import { createItem } from "../apps/web/src/server/services/items";
+import { saveOutfit } from "../apps/web/src/server/services/outfits";
 
 it("未来revision不能借并发清理通过先前的成员校验", async () => {
   const userId = crypto.randomUUID();

@@ -26,14 +26,22 @@ pnpm audit --audit-level=high
 
 ## 目录
 
-- `src/client/app/`：路由、应用布局与会话入口。
-- `src/client/features/`：按认证、衣橱、穿搭、图片、清理、回收站、统计、账户组织界面与交互。
-- `src/client/components/`：跨功能组件和 shadcn/ui 基础组件。
-- `src/shared/`：Zod 输入契约、分类字典和纯业务规则。
-- `src/server/routes/`：HTTP 校验、会话与服务调用。
-- `src/server/services/`：业务操作、快照读取、图片上传与回收。
-- `src/server/db/`：Drizzle 表定义、版本守卫提交器。
-- `drizzle/`：有序迁移；`tests/`：Worker 集成测试与 Playwright 用例。
+- `apps/web/app/`：路由、应用布局与会话入口。
+- `apps/web/src/features/`：按认证、衣橱、穿搭、图片、清理、回收站、统计、账户组织界面与交互。
+- `apps/web/src/components/`：跨功能组件和 shadcn/ui 基础组件。
+- `packages/api/`：Zod 输入/响应契约与分类字典；纯业务判定位于 Web domain。
+- `apps/web/app/api/`：HTTP 校验、会话与服务调用。
+- `apps/web/src/server/services/`：业务操作、快照读取、图片上传与回收。
+- `packages/db/`：Drizzle 表定义、连接与 SQL 编译；版本守卫留在 Web 产品代码。
+- `apps/web/drizzle/`：有序迁移；`tests/`：Worker 集成测试与 Playwright 用例。
+
+## 共享能力与运行环境
+
+已实施 auth、db、api、email、storage、jobs、observability、config 八个工作区包。billing、ai、i18n 保留未启用说明，移动/桌面保留未来应用说明。包清单和归属见 [架构规则](docs/architecture.md)。
+
+默认开发与测试均使用本地 D1/R2、真实本地认证及内存邮件收件箱，无需 Resend 密钥。收件箱仅进程内可供调试读取，不向浏览器开放或持久化；本地完整认证验证由集成测试覆盖。测试默认阻断 fetch 外网，生产 adapter 用拦截响应验证。生产环境显式 EMAIL_TRANSPORT=resend，缺配置失败。
+
+根 Vite/Wrangler/测试配置与命令入口保留，便于继续使用现有 CI 和 Workers Builds；运行时代码与 SQL 历史归应用。pnpm check 包含静态依赖检查、独立契约/Worker 包类型检查及原有质量检查。
 
 ## 文档与发布
 

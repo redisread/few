@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { validateImage } from "../src/server/services/image-validation";
+import { validateImage } from "../apps/web/src/server/services/image-validation";
 
 it("真实解码 PNG，并拒绝 SVG、截断图与超限尺寸", () => {
   const png = Uint8Array.from(

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { api, clearApiCache } from "../src/client/lib/http";
+import { api, clearApiCache } from "../apps/web/src/lib/http";
 
 afterEach(() => {
   clearApiCache();

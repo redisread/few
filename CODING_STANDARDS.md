@@ -2,7 +2,7 @@
 
 ## 边界
 
-前端按功能组织，通用 UI 不访问业务 API；client 只能依赖 client/shared。server 的 routes 处理 HTTP，services 执行业务用例，db 管理数据访问。共享规则保持纯函数，服务端再次校验。
+归属、目录与共享包依赖遵循 [架构规则](docs/architecture.md)。前端按功能组织，通用 UI 不访问业务 API；浏览器与原生端只导入兼容其运行环境的代码。服务端处理 HTTP、执行产品用例并组合数据访问能力。共享规则保持纯函数，服务端再次校验。
 
 TypeScript 使用 strict；以 Zod 验证外部输入；用明确类型表达成功、失败、依赖阻塞和版本冲突。不用 any 或双重类型断言掩盖绑定契约问题。Env 通过 Wrangler 生成。
 
