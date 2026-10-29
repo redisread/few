@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { app } from "../src/server";
-import * as mailService from "../src/server/services/email";
+import { app } from "../apps/web/src/server/index";
+import * as mailService from "../apps/web/src/server/services/email";
 
 const origin = "http://localhost:5173";
 function authRequest(path: string, body: Record<string, string>, cookie?: string) {

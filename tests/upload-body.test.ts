@@ -1,6 +1,6 @@
+import { MAX_IMAGE_BYTES } from "@palette/api/media";
 import { expect, it, vi } from "vitest";
-import { readUploadBody } from "../src/server/services/upload-body";
-import { MAX_IMAGE_BYTES } from "../src/shared/media";
+import { readUploadBody } from "../apps/web/src/server/services/upload-body";
 
 it("没有 Content-Length 的超限流也会取消读取", async () => {
   const cancel = vi.fn();

@@ -1,0 +1,74 @@
+import { scheduleJobs } from "@palette/jobs/server";
+import { logger } from "@palette/observability/server";
+import { Hono } from "hono";
+import { secureHeaders } from "hono/secure-headers";
+import { assetsApi } from "../../app/api/assets";
+import { outfitsApi } from "../../app/api/outfits";
+import { profileApi } from "../../app/api/profile";
+import { statsApi } from "../../app/api/stats";
+import { trashApi } from "../../app/api/trash";
+import { wardrobe } from "../../app/api/wardrobe";
+import { createAuth } from "./auth";
+import { AssetUnavailable, RevisionConflict } from "./db/commit";
+import { isDemoUser } from "./demo/identity";
+import { resetDemoIfDue } from "./demo/reset";
+import { type AppEnv, HttpError } from "./http";
+import { collectAssets } from "./services/asset-gc";
+
+export const app = new Hono<AppEnv>();
+app.use("*", secureHeaders());
+app.use("*", async (c, next) => {
+  c.set("requestId", crypto.randomUUID());
+  await next();
+  c.header("X-Request-Id", c.get("requestId"));
+});
+app.get("/api/health", (c) => c.json({ status: "ok", service: "palette" }));
+app.route("/api/auth", profileApi);
+app.all("/api/auth/*", async (c) => {
+  const { auth, mailDelivery } = createAuth(c.env);
+  const response = await auth.handler(c.req.raw);
+  // 找回密码始终保持同一公开结果，避免通过邮件故障探测账户是否存在。
+  if (mailDelivery.failed && !c.req.path.endsWith("/request-password-reset")) {
+    return c.json(
+      { code: "MAIL_DELIVERY_FAILED", message: "邮件暂时未能发送，请稍后重新发送验证邮件" },
+      503,
+    );
+  }
+  return response;
+});
+app.get("/api/me", async (c) => {
+  const session = await createAuth(c.env).auth.api.getSession({ headers: c.req.raw.headers });
+  if (!session) return c.json({ error: "UNAUTHORIZED", message: "请先登录" }, 401);
+  if (!session.user.emailVerified) {
+    return c.json({ error: "EMAIL_UNVERIFIED", message: "请先验证邮箱" }, 403);
+  }
+  return c.json({
+    user: session.user,
+    isDemo: isDemoUser(session.user.id),
+    requestId: c.get("requestId"),
+  });
+});
+app.route("/api/stats", statsApi);
+app.route("/api/trash", trashApi);
+app.route("/api/assets", assetsApi);
+app.route("/api/outfits", outfitsApi);
+app.route("/api", wardrobe);
+app.notFound((c) =>
+  c.json({ error: "NOT_FOUND", message: "接口不存在", requestId: c.get("requestId") }, 404),
+);
+app.onError((error, c) => {
+  const requestId = c.get("requestId");
+  if (error instanceof HttpError)
+    return c.json({ message: error.message, requestId }, error.status);
+  if (error instanceof RevisionConflict || error instanceof AssetUnavailable)
+    return c.json({ message: error.message, requestId }, 409);
+  logger.error("request_failed", { requestId, name: error.name });
+  return c.json({ error: "INTERNAL_ERROR", message: "服务暂时不可用，请稍后重试", requestId }, 500);
+});
+
+export default {
+  fetch: app.fetch,
+  scheduled(_controller: ScheduledController, env: Env, context: ExecutionContext) {
+    scheduleJobs(context, [() => resetDemoIfDue(env.DB), () => collectAssets(env)]);
+  },
+} satisfies ExportedHandler<Env>;

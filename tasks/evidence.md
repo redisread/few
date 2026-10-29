@@ -296,3 +296,37 @@
 - [PR #13](https://github.com/redisread/palette/pull/13) 提交d8cfd8a的CI成功后合并为9108296。2026-10-27 22:02（北京时间）原生构建发布版本16bef368-4a5c-4f4b-ae7f-46d344cbc9be，CLI确认100%流量。
 - 线上资源 `/assets/index-CdIZfoV-.js` 与本地最终构建一致。用现有演示会话只读打开白色纯棉T恤，捕获pending=true时620×680px；就绪pending=false仍620×680px，CDP确认同一个dialog节点。实际查看截图、进入编辑，再关闭回详情和衣橱，控制台无warn/error，22件在用保持不变。未保存、上传、复制或清理生产数据。
 - 本轮弹窗稳定性改造与线上验收全部完成。
+
+## 架构归属与横切套件规则（2026-10-30）
+
+- 按用户确认更新规则：11 个横切包以小契约由应用组合，产品逻辑留在套件之外；提供商包内包含生产与 fake/本地适配器，默认开发、测试和 CI 不调用付费服务；完整仓库和独立移动/桌面检出分别定义。
+- 使用 writing-for-agents：AGENTS.md 仅增加改前归属步骤和条件指针，docs/architecture.md 保存完整权威规则；CODING_STANDARDS.md 改为引用，移除只适用于旧目录的依赖描述。
+- 原临时 HTML 报告原地更新，替换共享 wardrobe 包及延后本地适配器的旧建议，区分已确认目标和未实施迁移。当前 email 实现直接调用 Resend，因此明确记录默认零付费循环尚待代码实现和验证。
+- Python 校验本地 Markdown 指针、11 个包的规则与报告目录、3 张候选卡及 HTML 结构通过；git diff --check 通过。仅修改规则、任务记录和临时报告，未运行业务测试，未安装依赖、迁移源码、调用付费服务或部署。先前未跟踪的 TanStack 调研文件保持不变。
+
+### 参考图补充（2026-10-30）
+
+### 架构实施第一批（2026-10-30，未完成全部迁移）
+
+- 分支 refactor/platform-workspace。Web 源码、页面路由与 app/api 已迁移；api 契约、db schema、email 已成为实际 pnpm workspace 包。产品搭配判定留在 Web domain；其他包及移动/桌面仅有未实施说明。
+- 迁移前 61 项测试通过；目录/包迁移后原有 61 项测试通过。默认本地邮件测试在旧实现先失败，接入 local/Resend 后通过；随后加入生产缺配置拒绝与确定性 local 失败，定向 3/3 通过。
+- pnpm check 通过（架构依赖检查、类型、lint、Worker 测试、生产构建）；新增 local 失败用例在完整检查之后单独通过。架构检查的可恢复变异：临时从浏览器入口导入 db schema 能被拦截，随后恢复。浏览器包禁止解析 db/email 的 browser exports。
+- E2E 首轮因 Vite root 改变而读取另一份本地 D1 失败，已显式统一 persistState 到根 .wrangler/state，重新运行。详细结果在 /tmp/palette-architecture-e2e.log。
+- 重跑完整桌面/手机 E2E 最终 42/42 通过；完整检查日志显示 27 个测试文件、64 项测试通过。邮件与架构检查后续变更仍需在最终候选提交统一验收。
+- Standards/Spec 初审确认已有 auth/storage 等仍未抽取、全套验收未完，不能合并。已修复生产邮件静默本地降级、迁移历史路径、测试默认网络阻断、local 失败模拟、README 旧路径及浏览器依赖检查；这些修复尚需最终复审。
+- 尚未创建 PR、合并或部署。下一步继续实际已有横切能力抽取、独立类型环境、适配器契约验证，更新完整文档与计划后最终双审查。没有生产数据改动。
+
+- 按用户参考图加入六类改动定位：公开页、登录后页面、服务器 API 路由、跨应用共享改动、手机界面及桌面行为。确认 apps/web/app/api 为 Hono 路由源码位置，Worker 显式挂载，浏览器入口不导入服务器路由；保持现有 URL 与技术栈。
+- 修正此前过宽的产品数据排除：共享表定义归 db 的服务端入口，共享请求/响应契约归 api；产品业务判定、流程和 revision 守卫仍在套件之外，客户端通过 Web API 使用数据。桌面方向更新为 Tauri 外壳复用 Web UI，具体加载、权限、签名与独立检出制品方式后续确定。
+- 权威规则与原 HTML 报告已同步。Python 检查六类映射、关键目录/术语一致、旧归属表述移除、本地链接和 HTML 结构通过；git diff --check 通过。仅文档修改，无运行时测试、源码迁移或部署。
+
+## 架构完整实施与最终验收（2026-10-30）
+
+- 完成 Web 路由、UI、服务器组合与 pnpm workspace 迁移；api、db、auth、email、storage、config、jobs、observability 共 8 个包接入实际运行。产品规则、revision 守卫、图片认领/GC、演示账号策略仍归 Web。billing、ai、i18n 无现有功能，明确保留未启用说明；Expo/Tauri 仅预留目录，未声称已实现客户端。
+- 默认邮件为本地有界邮箱，非本地环境必须显式选择 Resend；测试默认阻断外部 fetch。认证/数据库使用隔离 workerd D1，存储提供 R2 与可失败内存适配，任务提供本地执行，日志提供内存记录。没有认证绕过。
+- 测试先行：本地邮件用例在旧远程实现失败，适配器用例在包未实现时失败。最终 pnpm check 通过：28 个测试文件、70 项测试、独立契约/服务器类型检查、lint、73 个浏览器模块依赖检查与生产构建；pnpm test:e2e 桌面/手机 42/42 通过（2.7 分钟）。最终仅排除迁移历史格式化后再次 pnpm lint 通过。
+- 可恢复变异：浏览器通过包名导入 db、通过相对路径导入 email/resend 均被架构检查拒绝，恢复后检查通过。全部迁移 SQL 与元数据逐字保留；无 schema、资源 ID、API URL 或生产数据修改。
+- Standards 与 Spec 独立审查完成，修复相对路径绕过依赖检查后 Standards 复审确认无阻塞。pnpm audit --audit-level=high 退出 0，无高危/严重项；存在 1 项低危 deepmerge 原型污染公告 GHSA-gcqx-w48m-w2h4，来自 shadcn 开发工具依赖，本轮未做无关升级。
+- 日志：/tmp/palette-candidate-check.log、/tmp/palette-complete-e2e.log、/tmp/palette-complete-audit.log。git diff --cached --check 通过。创建单个 PR 后保留人工合并审阅；未部署生产。
+
+- 已创建 [PR #15](https://github.com/redisread/palette/pull/15)，主实现提交 b9a617d。保留人工审阅，未合并或部署。

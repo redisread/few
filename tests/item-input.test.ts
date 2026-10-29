@@ -1,5 +1,5 @@
+import { itemInputSchema } from "@palette/api/item-input";
 import { describe, expect, it } from "vitest";
-import { itemInputSchema } from "../src/shared/item-input";
 
 describe("衣物录入边界", () => {
   const valid = { name: "白色衬衫", typeId: "top_shirt", seasons: [], sceneIds: [] };

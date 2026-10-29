@@ -8,9 +8,10 @@ export default defineConfig(async () => ({
       remoteBindings: false,
       miniflare: {
         bindings: {
+          EMAIL_TRANSPORT: "local",
           BETTER_AUTH_SECRET: "test-only-secret-for-isolated-workers-never-production",
           RESEND_API_KEY: "test-only-not-a-real-api-key",
-          TEST_MIGRATIONS: await readD1Migrations("./drizzle"),
+          TEST_MIGRATIONS: await readD1Migrations("./apps/web/drizzle"),
         },
       },
     }),

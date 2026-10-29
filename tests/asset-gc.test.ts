@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
+import { itemInputSchema } from "@palette/api/item-input";
 import { afterEach, expect, it, vi } from "vitest";
-import { initializeRevision } from "../src/server/db/commit";
-import { collectAssets } from "../src/server/services/asset-gc";
-import { allocateAsset, uploadAsset } from "../src/server/services/assets";
-import { createItem } from "../src/server/services/items";
-import { itemInputSchema } from "../src/shared/item-input";
+import { initializeRevision } from "../apps/web/src/server/db/commit";
+import { collectAssets } from "../apps/web/src/server/services/asset-gc";
+import { allocateAsset, uploadAsset } from "../apps/web/src/server/services/assets";
+import { createItem } from "../apps/web/src/server/services/items";
 import { imageBytes } from "./fixtures/image";
 
 afterEach(() => vi.restoreAllMocks());
@@ -140,7 +140,7 @@ it("墓碑数量超过单批上限时，后续轮次仍能检查到剩余 key", 
 it("Worker scheduled 入口实际执行补偿任务", async () => {
   const { createExecutionContext, createScheduledController, waitOnExecutionContext } =
     await import("cloudflare:test");
-  const { default: worker } = await import("../src/server");
+  const { default: worker } = await import("../apps/web/src/server/index");
   const userId = await owner();
   const slot = await allocateAsset(env.DB, userId);
   await env.DB.prepare("UPDATE assets SET upload_expires_at=0 WHERE id=?").bind(slot.id).run();

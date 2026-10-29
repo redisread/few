@@ -1,12 +1,12 @@
 import { env } from "cloudflare:workers";
+import { itemInputSchema } from "@palette/api/item-input";
 import { expect, it } from "vitest";
-import { bootstrap } from "../src/server/services/bootstrap";
-import { clearItem } from "../src/server/services/clearances";
-import { deleteItem } from "../src/server/services/deletions";
-import { createItem } from "../src/server/services/items";
-import { saveOutfit, setOutfitFavorite } from "../src/server/services/outfits";
-import { readStats } from "../src/server/services/stats";
-import { itemInputSchema } from "../src/shared/item-input";
+import { bootstrap } from "../apps/web/src/server/services/bootstrap";
+import { clearItem } from "../apps/web/src/server/services/clearances";
+import { deleteItem } from "../apps/web/src/server/services/deletions";
+import { createItem } from "../apps/web/src/server/services/items";
+import { saveOutfit, setOutfitFavorite } from "../apps/web/src/server/services/outfits";
+import { readStats } from "../apps/web/src/server/services/stats";
 
 it("金额不被多选放大，空衣橱仍保留清理与穿搭统计，已删除排除", async () => {
   const userId = crypto.randomUUID();

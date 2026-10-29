@@ -10,17 +10,18 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "CLOUDFLARE_ENV=production vite build",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p packages/api/tsconfig.json && tsc -p tsconfig.packages.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "lint": "biome check src tests *.ts",
-    "format": "biome format --write src tests *.ts",
-    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "lint": "biome check apps packages scripts tests *.ts",
+    "format": "biome format --write apps packages scripts tests *.ts",
+    "check": "pnpm check:architecture && pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "cf-typegen": "wrangler types",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --config wrangler.jsonc --env production --remote",
-    "deploy": "pnpm build && wrangler deploy"
+    "deploy": "pnpm build && wrangler deploy",
+    "check:architecture": "node scripts/check-architecture.mjs"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.12",
@@ -58,6 +59,14 @@
     "typescript": "7.0.2",
     "vite": "8.3.5",
     "vitest": "5.0.5",
-    "wrangler": "4.152.0"
+    "wrangler": "4.152.0",
+    "@palette/api": "workspace:*",
+    "@palette/db": "workspace:*",
+    "@palette/email": "workspace:*",
+    "@palette/auth": "workspace:*",
+    "@palette/storage": "workspace:*",
+    "@palette/jobs": "workspace:*",
+    "@palette/observability": "workspace:*",
+    "@palette/config": "workspace:*"
   }
 }

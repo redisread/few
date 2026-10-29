@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
-import { app } from "../src/server";
+import { app } from "../apps/web/src/server/index";
 
 beforeEach(async () => {
   await env.DB.prepare("DELETE FROM rate_limit").run();

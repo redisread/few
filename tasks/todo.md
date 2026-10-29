@@ -1,22 +1,52 @@
-# 稳定弹窗任务
+# 架构迁移任务
 
-## 1 稳定性行为测试（小，1–2文件，无依赖）
-- [x] 慢详情在请求中即可关闭；请求完成后保留同一个dialog与遮罩，尺寸不跳变。
-- [x] 衣物/穿搭编辑宽高从加载开始一致，焦点留在弹窗内。
-验证：Playwright定向，旧实现先失败。文件：responsive-dialogs / 新稳定性测试。
+## 1 数据库连接（中）
+归属 packages/db；消费者 Web 产品提交和认证。抽取 SQL 编译/连接，产品 schema 以已迁移包为准，revision 守卫留应用。
+- [x] SQL 绑定行为与真实 D1 batch 测试通过。
+验证：pnpm exec vitest run tests/revision.test.ts tests/items.test.ts；依赖已迁移 schema。文件 db/connection、server/db/commit、包配置。
 
-## 2 持久容器与占位（中，按容器和加载器两批）
-- [x] Suspense外持久Dialog；页面继续声明标题、底栏、关闭及busy。
-- [x] 固定响应式尺寸、结构占位、仅内容淡入，减少动态效果可用。
-验证：定向测试、类型检查及截图。依赖1。文件：route-dialog、async-dialog、router、interactions.css。
+## 2 认证装配（中）
+归属 packages/auth；产品邮箱模板、demo 插件和密码策略由 Web 注入。
+- [x] 真实登录/验证/找回/权限行为保持，本地使用隔离 D1。
+验证：auth/demo 测试；依赖1。文件 auth 包、Web auth、包配置。
 
-## 检查点
-- [x] 异常重试、来源返回、关闭取消及保存流程不回归。
-- [x] pnpm check、完整E2E、StrictMode定向、可恢复变异通过。
+## 检查点 A
+- [x] 类型、数据库与认证测试通过。
 
-## 3 审查与交付
-- [x] Standards/Spec独立审查，修复阻塞。
-- [x] PR及CI、合并、原生部署和线上只读验收。
-验证：审查报告、CI和资源版本。依赖2。文件：证据及必要修复。
+## 3 存储适配（中）
+归属 packages/storage；产品上传认领与 GC 留 Web。
+- [x] R2 与本地 adapter 同契约，原图/ETag/删除失败语义保持。
+验证：assets/asset-gc 测试；依赖无。文件 storage 包、assets、asset-gc、包配置。
 
-完成：PR #13 CI成功并合并9108296，生产版本16bef368已只读验收。
+## 4 配置与邮件（中）
+归属 packages/config、email；Web 选择生产/本地，默认无远程调用。
+- [x] 模式校验、生产缺配置失败、本地确定性成功/失败通过。
+验证：local-email/email 测试；依赖无。文件 config、email、Web email。
+
+## 检查点 B
+- [x] 相关集成测试及生产构建通过。
+
+## 5 任务执行（中）
+归属 packages/jobs；产品重置/GC 留 Web。
+- [x] 调度与本地执行共享契约，失败仍执行后续补偿。
+验证：jobs/demo-reset/asset-gc；文件 jobs、Worker index。
+
+## 6 日志出口（中）
+归属 packages/observability；事件含义留应用。
+- [x] 结构化出口与本地记录适配，不输出秘密或原始用户内容。
+验证：observability 测试及现有 Worker 测试；文件包与当前日志调用点。
+
+## 7 类型与依赖约束（中）
+归属根检查工具、各共享包。
+- [x] 包不反向依赖应用，浏览器不可达服务端，纯契约独立类型检查；违例变异可捕获。
+验证：pnpm check:architecture / typecheck；依赖1–6。文件 scripts、tsconfig、package.json。
+
+## 8 文档与未启用能力（中）
+归属 docs、README、各目录 README。
+- [x] 明确11包实际状态、Expo/Tauri未启动、默认本地循环和部署命令；旧路径更新。
+验证：文档链接与路径检查；依赖1–7。
+
+## 最终检查点
+- [x] pnpm check、完整 E2E、依赖审计和变异通过。
+- [x] Standards/Spec 独立审查，所有阻塞修复并复审。
+- [x] 提交完整变更并创建单个 PR，附测试与未启用范围：[PR #15](https://github.com/redisread/palette/pull/15)。

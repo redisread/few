@@ -1,0 +1,20 @@
+{
+  "name": "@palette/db",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./schema/*": {
+      "browser": null,
+      "default": "./src/schema/*.ts"
+    },
+    "./connection": {
+      "browser": null,
+      "default": "./src/connection.ts"
+    }
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "@palette/api": "workspace:*"
+  }
+}

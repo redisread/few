@@ -60,3 +60,9 @@ pnpm exec wrangler d1 time-travel info DB --config wrangler.jsonc --env producti
 迁移前保存当前书签。需要恢复时先停止业务写入并确认目标时间、影响范围和当前书签，再执行 `pnpm exec wrangler d1 time-travel restore DB --config wrangler.jsonc --env production --bookmark=<已确认的书签>`。该操作会覆盖D1当前数据，应另行确认，不能将Worker代码回滚当作数据恢复。R2文件不会随D1回滚；回滚后应核对图片引用与文件是否仍存在。本次未执行生产恢复。
 
 参考：[D1 Time Travel与备份](https://developers.cloudflare.com/d1/reference/time-travel/)。
+
+## 多包工作区构建
+
+仍从仓库根执行 pnpm 命令。Wrangler/Vite 配置根入口保持，Worker 源码为 apps/web/src/server/index.ts；服务端路由位于 apps/web/app/api。迁移历史为 apps/web/drizzle，生产 D1/R2 绑定标识不变。
+
+安装使用 pnpm install --frozen-lockfile，包含 apps/* 与 packages/*。默认环境 EMAIL_TRANSPORT=local；production 明确为 resend，仍须 RESEND_API_KEY。生产发布前检查构建产物的环境和 vars，生产邮件不得回退到本地。开发与测试持久化统一指向根 .wrangler/state。

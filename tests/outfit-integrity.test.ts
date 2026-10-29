@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
+import { itemInputSchema } from "@palette/api/item-input";
 import { expect, it, vi } from "vitest";
-import { initializeRevision } from "../src/server/db/commit";
-import { createItem } from "../src/server/services/items";
-import { getOutfit, listOutfits } from "../src/server/services/outfit-read";
-import { saveOutfit } from "../src/server/services/outfits";
-import { readStats } from "../src/server/services/stats";
-import { itemInputSchema } from "../src/shared/item-input";
+import { initializeRevision } from "../apps/web/src/server/db/commit";
+import { createItem } from "../apps/web/src/server/services/items";
+import { getOutfit, listOutfits } from "../apps/web/src/server/services/outfit-read";
+import { saveOutfit } from "../apps/web/src/server/services/outfits";
+import { readStats } from "../apps/web/src/server/services/stats";
 
 it("损坏依赖不能在详情、筛选列表或统计中被当成正常穿搭", async () => {
   const userId = crypto.randomUUID();

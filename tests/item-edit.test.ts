@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
+import { itemInputSchema } from "@palette/api/item-input";
 import { expect, it } from "vitest";
-import { initializeRevision } from "../src/server/db/commit";
-import { allocateAsset, uploadAsset } from "../src/server/services/assets";
-import { copyItem, updateItem } from "../src/server/services/item-edit";
-import { createItem, getItem } from "../src/server/services/items";
-import { itemInputSchema } from "../src/shared/item-input";
+import { initializeRevision } from "../apps/web/src/server/db/commit";
+import { allocateAsset, uploadAsset } from "../apps/web/src/server/services/assets";
+import { copyItem, updateItem } from "../apps/web/src/server/services/item-edit";
+import { createItem, getItem } from "../apps/web/src/server/services/items";
 import { imageBytes } from "./fixtures/image";
 
 it("复制包含属性和图片，副本换图不改原件，旧版本编辑不覆盖", async () => {
