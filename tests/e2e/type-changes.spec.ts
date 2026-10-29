@@ -13,8 +13,9 @@ test("类型变更统一处理在用与回收站穿搭", async ({ page, request 
   });
   expect([200, 503]).toContain(signup.status());
   execFileSync(
-    "pnpm",
+    "corepack",
     [
+      "pnpm",
       "exec",
       "wrangler",
       "d1",

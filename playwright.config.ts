@@ -19,8 +19,8 @@ export default defineConfig({
   webServer: {
     command:
       process.env.PALETTE_E2E_DEV === "1"
-        ? "pnpm db:migrate:local && pnpm dev --port 5173"
-        : "pnpm db:migrate:local && pnpm exec vite build && pnpm exec vite preview --host 127.0.0.1 --port 5173",
+        ? "corepack pnpm db:migrate:local && corepack pnpm dev --port 5173"
+        : "corepack pnpm db:migrate:local && corepack pnpm exec vite build && corepack pnpm exec vite preview --host 127.0.0.1 --port 5173",
     url: "http://localhost:5173",
     reuseExistingServer: false,
   },

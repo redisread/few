@@ -15,8 +15,9 @@ test("真实数据库：登录、添加衣物、刷新详情、搜索与窄屏�
   });
   expect([200, 503]).toContain(signup.status());
   execFileSync(
-    "pnpm",
+    "corepack",
     [
+      "pnpm",
       "exec",
       "wrangler",
       "d1",

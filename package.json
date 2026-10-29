@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.15.0",
+  "packageManager": "pnpm@12.15.0+sha512.b3951d6d6ff4a9f13dc7cf56cd28d2b8eb37dbcc9c68e52e1e1191873ea9f82a017287ab50baadc5ccc494f036c67c0e47eb13608c2fa36f47711b61ea128e61",
   "engines": {
     "node": ">=24.19.0 <25"
   },
@@ -15,15 +15,16 @@
     "test:e2e": "playwright test",
     "lint": "biome check apps packages scripts tests *.ts",
     "format": "biome format --write apps packages scripts tests *.ts",
-    "check": "pnpm check:architecture && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm check:deploy",
+    "check": "corepack pnpm check:toolchain && corepack pnpm check:architecture && corepack pnpm typecheck && corepack pnpm lint && corepack pnpm test && corepack pnpm build && corepack pnpm check:deploy",
     "cf-typegen": "wrangler types",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --config wrangler.jsonc --env production --remote",
-    "deploy": "pnpm build && pnpm deploy:artifact",
+    "deploy": "corepack pnpm build && corepack pnpm deploy:artifact",
     "check:architecture": "node scripts/check-architecture.mjs",
     "deploy:artifact": "wrangler deploy --config dist/palette/wrangler.json",
-    "check:deploy": "pnpm deploy:artifact --dry-run"
+    "check:deploy": "corepack pnpm deploy:artifact --dry-run",
+    "check:toolchain": "node --test scripts/toolchain.test.mjs && node scripts/check-toolchain.mjs"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.12",

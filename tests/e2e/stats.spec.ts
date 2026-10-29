@@ -13,8 +13,9 @@ test("统计口径与空衣橱回顾", async ({ page, request }) => {
   });
   expect([200, 503]).toContain(signup.status());
   execFileSync(
-    "pnpm",
+    "corepack",
     [
+      "pnpm",
       "exec",
       "wrangler",
       "d1",

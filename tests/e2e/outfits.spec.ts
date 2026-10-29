@@ -13,8 +13,9 @@ test("穿搭草稿、选衣成套、收藏与复制走真实 API", async ({ page
   });
   expect([200, 503]).toContain(signup.status());
   execFileSync(
-    "pnpm",
+    "corepack",
     [
+      "pnpm",
       "exec",
       "wrangler",
       "d1",

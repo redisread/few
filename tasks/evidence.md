@@ -343,3 +343,7 @@
 - 显式部署 dist/palette/wrangler.json；pnpm check 在生产构建后加 dry-run。完整检查通过（70 项测试、类型、格式、构建和部署打包），移除旧重定向后新命令仍成功（/tmp/palette-deploy-green.log）。
 - 独立代理 Standards/Spec 审查无阻塞，并独立执行 dry-run 成功。控制台命令同步为迁移后显式读取同一产物配置。保留原 D1、R2、域名及 Secrets；不新增迁移。
 - 原合并提交 GitHub main quality 已成功。修复发布待后续验收。
+
+- 重试构建 cca4459e-8723-45b6-94fd-3bd7e0ce0820 使用新命令成功发布原合并提交 0b7edc9；北京时间 01:38 版本 b2b7d632-c3fd-473a-a021-461c52eba191，CLI 确认 100% 流量。D1 无待执行迁移，生产 EMAIL_TRANSPORT=resend。
+- Chrome 现有账号只读验收：线上入口 index-D0mFeYrU.js 与构建一致，82 件衣物、详情与图片读取成功，浏览器 warn/error 为空，未保存/新增/删除业务数据。截图 /tmp/palette-deploy-success.png。
+- 修复 PR #16 的 quality CI 成功（4m55s），独立审查及真实部署验证通过后合并为 5db3fbacdcf72ac9bd1bd300865b60ef02364afe。本地 main 已同步；该提交只补充部署脚本/检查及文档，运行时代码与已验收版本相同。其合并触发的后续构建不作为本次已完成部署的证据。
