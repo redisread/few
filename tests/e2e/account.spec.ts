@@ -13,8 +13,9 @@ test("账户资料保存与回收站入口", async ({ page, request }) => {
   });
   expect([200, 503]).toContain(signup.status());
   execFileSync(
-    "pnpm",
+    "corepack",
     [
+      "pnpm",
       "exec",
       "wrangler",
       "d1",

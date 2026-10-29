@@ -53,6 +53,12 @@
 
 ## 修复多包部署入口
 归属根部署工具与 docs/deployment，消费者 Workers Builds 和本地发布；无应用行为/数据变化。
-- [ ] 干净重定向环境复现默认 deploy dry-run 失败。
-- [ ] 显式产物配置部署，pnpm check 增加 dry-run；更新控制台命令。
-- [ ] 验证、独立审查、修复 PR/CI、发布与线上只读验收。
+- [x] 干净重定向环境复现默认 deploy dry-run 失败。
+- [x] 显式产物配置部署，pnpm check 增加 dry-run；更新控制台命令。
+- [x] 验证、独立审查、修复 PR/CI、发布与线上只读验收。
+
+## Corepack 统一工具链
+归属根工具链与 CI/部署配置；消费者本地开发、GitHub Actions、Workers Builds；不改应用或依赖版本，不覆盖本机全局 pnpm。
+- [ ] 固定 Corepack 0.35.0，保留 Node/pnpm 版本，添加 pnpm 官方完整性哈希及版本校验。
+- [ ] 本地脚本、E2E 子进程、CI 和 Cloudflare 命令统一经 Corepack。
+- [ ] 校验失败测试、完整 check/E2E、独立审查和 PR；核验远程 CI/发布状态。
