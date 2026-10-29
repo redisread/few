@@ -347,3 +347,10 @@
 - 重试构建 cca4459e-8723-45b6-94fd-3bd7e0ce0820 使用新命令成功发布原合并提交 0b7edc9；北京时间 01:38 版本 b2b7d632-c3fd-473a-a021-461c52eba191，CLI 确认 100% 流量。D1 无待执行迁移，生产 EMAIL_TRANSPORT=resend。
 - Chrome 现有账号只读验收：线上入口 index-D0mFeYrU.js 与构建一致，82 件衣物、详情与图片读取成功，浏览器 warn/error 为空，未保存/新增/删除业务数据。截图 /tmp/palette-deploy-success.png。
 - 修复 PR #16 的 quality CI 成功（4m55s），独立审查及真实部署验证通过后合并为 5db3fbacdcf72ac9bd1bd300865b60ef02364afe。本地 main 已同步；该提交只补充部署脚本/检查及文档，运行时代码与已验收版本相同。其合并触发的后续构建不作为本次已完成部署的证据。
+
+## Corepack 接入（2026-10-30）
+
+- 用户确认本地/CI/Workers Builds 全覆盖，固定 Corepack 0.35.0，Node 24.19.0 / pnpm 12.15.0 与业务依赖不变，不覆盖全局 pnpm。显式 corepack pnpm；CI 先 setup-node 再安装前校验。
+- packageManager 哈希由 Corepack 临时空项目解析生成；全新缓存中的错误哈希被拒绝。版本测试先失败再通过，独立变异删除比较后测试失败。
+- 冻结安装、完整 check（4 项工具链 + 70 项 Worker 测试、类型、lint、构建、部署 dry-run）、E2E 42/42 通过。lockfile 零变化，全局 pnpm 仍为原独立安装。审计保留既有低危开发依赖，无高危。
+- Standards/Spec 独立审查无阻塞。日志 /tmp/palette-corepack-check.log、/tmp/palette-corepack-e2e.log、/tmp/palette-corepack-hash-rejection.log。Cloudflare 命令随合并切换。
