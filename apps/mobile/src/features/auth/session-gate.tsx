@@ -32,6 +32,28 @@ export function SessionGate({ children }: { children: ReactNode }) {
     const timer = setTimeout(() => setResendSeconds((value) => Math.max(0, value - 1)), 1000);
     return () => clearTimeout(timer);
   }, [resendSeconds]);
+  async function enterDemo() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await authClient.$fetch("/sign-in/demo", {
+        method: "POST",
+        body: {},
+        headers: { Origin: new URL(authConfig.baseURL).origin },
+      });
+      if (result.error) setError(result.error.message || "演示账号暂时不可用");
+      else {
+        setPassword("");
+        await session.refetch();
+      }
+    } catch {
+      setError("连接失败，请重试。");
+    } finally {
+      setBusy(false);
+    }
+  }
   function switchMode(next: AuthMode) {
     setMode(next);
     setError("");
@@ -176,6 +198,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
               />
               {mode === "login" ? (
                 <>
+                  <Button label="进入演示" disabled={busy} onPress={() => void enterDemo()} />
+                  <Text style={styles.body}>演示数据公开共享，每天北京时间04:00恢复。</Text>
                   <Button label="注册账号" disabled={busy} onPress={() => switchMode("signup")} />
                   <Button label="忘记密码" disabled={busy} onPress={() => switchMode("forgot")} />
                 </>

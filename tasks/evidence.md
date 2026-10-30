@@ -418,3 +418,17 @@
 - pnpm check通过：74项Worker测试、架构/类型/lint、Web构建和生产deploy dry-run；check:mobile通过原生类型、10项新增流程/读取测试与原有检查、iOS/Android Hermes导出。日志 /tmp/palette-mobile-final-check.log、palette-mobile-final-export.log。临时移除旧请求ID保护后迟到响应测试失败，finally恢复；/tmp/palette-mobile-mutation.log。
 - iPhone18Pro/iOS27模拟器实测：应用内注册→验证页、重发倒计时、未验证拒绝、找回邮件通用反馈；仅本地夹具标记已验证后登录。空衣橱→本地API准备32件衣物→下拉刷新、两页、搜索、详情字段及私有图成功；退出切到第二空账号无旧数据。截图 /tmp/palette-mobile-real-detail.png。未发送真实邮件或写入生产。
 - 未增加原生依赖，复用第二步原生开发版；本次Android仅bundle验证，真机与Android原生未验收。已恢复被忽略的生产API地址，重启Metro并停在空白登录页，供用户自己体验。
+- Web E2E 42/42通过（2.8m），high审计仅既有1项low，peers通过。PR #22创建后固定f466ad0...db40522，两个新上下文Standards/Spec均0有效问题。CI41094530932对最终HEAD db40522全部成功（8m33s）；用expected_head_sha守卫自动合并为d28a4d4036c2da131074dbe6b3a21ec063ad0bb9。本地main快进；生产目标账户/Worker/D1/R2核对一致，等待Cloudflare自动发布与线上只读验收。
+- Cloudflare自动构建0c7acad1-4d65-4393-ae6c-afdcc372c23a成功（约5m14s），日志确认d28a4d4，静态资源无更新。Wrangler确认f47f80b9-93f2-44b6-84ba-3fabe3147630承接100%流量。线上刷新衣橱82件、30张图片已加载、应用warn/error为空；无生产业务写入。证据 /tmp/palette-pr22-cloudflare-build.txt、palette-pr22-deploy-after.log、palette-pr22-production-web.png；PR正文同步最终验收。模拟器连接生产并保留空登录表单，/tmp/palette-mobile-registration-production.png。
+
+## 完整移动端 · 2026-10-31 进行中
+
+- 基线 d28a4d4，分支 codex/mobile-complete。所有产品写入复用现有 Web API，没有扩大服务端来源白名单或绕过邮箱验证。
+- 本地 `pnpm check`：30 文件75测试通过，架构、类型、lint、Web构建和Worker dry-run通过。`pnpm check:mobile`：原生单测、TS与iOS/Android导出通过（后续导航/演示增量需最终复跑）。
+- `tests/mobile-workflow.test.ts` 验证真实本地D1/R2上传、创建编辑、类型冲突、收藏、清理/恢复、级联删除/批次恢复、统计、资料及错误Origin拒绝；筛选集成再次通过。`mobile-media.test.mjs` 验证尺寸/金额与上传部分失败保留资产ID。
+- iOS含新媒体模块原生构建进行中。Mac未安装Android SDK/JDK；增加预装SDK的CI原生构建及内部APK产物，结果尚未确认。未声明真机相机或商店上架验收完成。
+
+- iOS模拟器新增验收：真实图片裁剪/旋转/JPEG上传与私有回读，19.99元保存无丢分；编辑后字段立即更新；返回草稿保护；穿搭夏季+上班筛选、跨部位选择3件、保存有效及收藏；清理影响清单、级联删除、穿搭分类回收站、单独恢复依赖阻塞、整批恢复后回到在用；统计23件/7套/3收藏与服务一致。
+- 本地撤销演示会话后，编辑保存触发401并回到登录页；SQL确认“失效会话不得保存”记录数为0。重新进入演示正常。所有数据操作仅本地。
+- PR后Spec发现草稿缺项提示不足：测试先失败，再由Web现有inspectOutfit返回missingGroups，移动端格式化；4种组合测试通过。最终本地check为30文件76测试通过，mobile19测试与双平台导出通过；audit仅1 low，Expo依赖兼容检查通过。
+- 原生相机点击暴露旧生成工程缺少NSCameraUsageDescription导致退出；已调整两平台启动入口先prebuild，再run。重新生成后的Info.plist含中文相机/照片说明，无麦克风说明，原生重编译与权限路径正在复验，不能用此前构建代替此项通过。

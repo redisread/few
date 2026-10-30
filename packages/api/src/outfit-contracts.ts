@@ -1,3 +1,4 @@
+import type { Category } from "@palette/api/garment-types";
 import type { ItemSummary } from "@palette/api/item-contracts";
 import { revisionSchema } from "@palette/api/item-input";
 import { z } from "zod";
@@ -34,6 +35,7 @@ export type OutfitDetail = {
   imageId: string | null;
   items: OutfitItem[];
   status: OutfitStatus;
+  missingGroups?: Category[][];
   revision: number;
   createdAt: number;
   updatedAt: number;

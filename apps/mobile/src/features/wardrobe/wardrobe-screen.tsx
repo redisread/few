@@ -1,4 +1,11 @@
-import { garmentTypes, seasonLabels } from "@palette/api/garment-types";
+import {
+  categories,
+  categoryLabels,
+  garmentTypes,
+  seasonLabels,
+  seasons,
+} from "@palette/api/garment-types";
+import { bootstrapSchema } from "@palette/api/item-contracts";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -12,6 +19,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../components/ui/button";
+import { Card, Choice, ui } from "../../components/ui/layout";
+import { useResource } from "../../data/use-resource";
 import { colors, outline } from "../../theme/tokens";
 import { SignOutButton } from "../auth/session-gate";
 import { PrivateImage } from "./private-image";
@@ -20,10 +29,23 @@ import { useItemList } from "./use-item-list";
 export default function WardrobeScreen() {
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
-  const list = useItemList(query);
+  const [showFilters, setShowFilters] = useState(false);
+  const [category, setCategory] = useState("");
+  const [typeId, setTypeId] = useState("");
+  const [season, setSeason] = useState("");
+  const [sceneId, setSceneId] = useState("");
+  const scenes = useResource("/api/scenes", bootstrapSchema);
+  const filters = new URLSearchParams({
+    category,
+    type: typeId,
+    season,
+    scene: sceneId,
+  }).toString();
+  const filtered = !!(query || category || typeId || season || sceneId);
+  const list = useItemList(query, filters);
   const submit = () => setQuery(draft.trim());
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={["left", "right"]}>
       <FlatList
         data={list.data?.items ?? []}
         keyExtractor={(item) => item.id}
@@ -39,6 +61,10 @@ export default function WardrobeScreen() {
             </Text>
             <Text style={styles.title}>我的衣橱</Text>
             <Text style={styles.description}>看清已有的衣物，发现更多搭配可能。</Text>
+            <View style={styles.row}>
+              <Button label="添加衣物" onPress={() => router.push("/items/new")} />
+              <Button label="清理历史" onPress={() => router.push("/clearances")} />
+            </View>
             <View style={styles.search}>
               <TextInput
                 style={styles.input}
@@ -52,6 +78,76 @@ export default function WardrobeScreen() {
               />
               <Button label="搜索" onPress={submit} />
             </View>
+            <Button
+              label={showFilters ? "收起筛选" : "筛选衣物"}
+              onPress={() => setShowFilters((v) => !v)}
+            />
+            {showFilters && (
+              <Card>
+                <Text style={ui.text}>部位与类型</Text>
+                <View style={ui.row}>
+                  {categories.map((c) => (
+                    <Choice
+                      key={c}
+                      label={categoryLabels[c]}
+                      selected={category === c}
+                      onPress={() => {
+                        setCategory(category === c ? "" : c);
+                        setTypeId("");
+                      }}
+                    />
+                  ))}
+                </View>
+                {category && (
+                  <View style={ui.row}>
+                    {garmentTypes
+                      .filter((t) => t.category === category)
+                      .map((t) => (
+                        <Choice
+                          key={t.id}
+                          label={t.name}
+                          selected={typeId === t.id}
+                          onPress={() => setTypeId(typeId === t.id ? "" : t.id)}
+                        />
+                      ))}
+                  </View>
+                )}
+                <Text style={ui.text}>季节</Text>
+                <View style={ui.row}>
+                  {seasons.map((v) => (
+                    <Choice
+                      key={v}
+                      label={seasonLabels[v]}
+                      selected={season === v}
+                      onPress={() => setSeason(season === v ? "" : v)}
+                    />
+                  ))}
+                </View>
+                <Text style={ui.text}>场景</Text>
+                <View style={ui.row}>
+                  {scenes.data?.scenes.map((v) => (
+                    <Choice
+                      key={v.id}
+                      label={v.name}
+                      selected={sceneId === v.id}
+                      onPress={() => setSceneId(sceneId === v.id ? "" : v.id)}
+                    />
+                  ))}
+                </View>
+                {scenes.error && <Button label="重新加载场景" onPress={scenes.reload} />}
+                <Button
+                  label="清空筛选与搜索"
+                  onPress={() => {
+                    setCategory("");
+                    setTypeId("");
+                    setSeason("");
+                    setSceneId("");
+                    setDraft("");
+                    setQuery("");
+                  }}
+                />
+              </Card>
+            )}
             {list.data && (
               <Text style={styles.description}>
                 {list.data.totalCount} 件衣物 · 衣橱共 {list.data.currentCount} 件
@@ -73,12 +169,12 @@ export default function WardrobeScreen() {
           ) : !list.error ? (
             <View style={styles.notice}>
               <Text style={styles.itemName}>
-                {query ? "没有找到符合条件的衣物" : "衣橱还是空的"}
+                {filtered ? "没有找到符合条件的衣物" : "衣橱还是空的"}
               </Text>
               <Text style={styles.description}>
-                {query
+                {filtered
                   ? "试试其他名称、品牌或颜色。"
-                  : "可以先在网页版添加衣物，移动端添加功能将在下一步接入。"}
+                  : "点击添加衣物，拍照或从相册选择第一件单品。"}
               </Text>
             </View>
           ) : undefined

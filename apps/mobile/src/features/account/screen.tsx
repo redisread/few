@@ -1,0 +1,73 @@
+import { profileSchema } from "@palette/api/profile";
+import { profileReplySchema } from "@palette/api/responses";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { Alert, Text } from "react-native";
+import { Button } from "../../components/ui/button";
+import { Card, Field, Page, ui } from "../../components/ui/layout";
+import { useOperation } from "../../data/use-operation";
+import { authClient } from "../auth/client";
+import { SignOutButton } from "../auth/session-gate";
+import { useWardrobeAccess } from "../wardrobe/access";
+export default function Account() {
+  const session = authClient.useSession();
+  const { api } = useWardrobeAccess();
+  const op = useOperation();
+  const [name, setName] = useState(session.data?.user.name ?? "");
+  useEffect(() => setName(session.data?.user.name ?? ""), [session.data?.user.name]);
+  const demo = session.data?.user.email === "palette-test@palette.jiahongw.com";
+  return (
+    <Page title="个人中心">
+      <Card>
+        <Text style={ui.text}>{session.data?.user.email}</Text>
+        <Text style={ui.muted}>邮箱已验证 · 与网页版共用账号与数据</Text>
+        {demo ? (
+          <Text style={ui.muted}>
+            公开演示账号：访客共用数据，每天北京时间04:00重置。账号资料不可修改。
+          </Text>
+        ) : (
+          <>
+            <Field
+              label="显示名称"
+              value={name}
+              onChangeText={setName}
+              maxLength={100}
+              editable={!op.busy}
+            />
+            <Button
+              label={op.busy ? "保存中…" : "保存资料"}
+              disabled={op.busy}
+              onPress={() => {
+                const parsed = profileSchema.safeParse({ name });
+                if (!parsed.success) {
+                  Alert.alert("检查名称", parsed.error.issues[0]?.message);
+                  return;
+                }
+                void op.run(async (signal) => {
+                  await api.request("/api/auth/update-user", profileReplySchema, {
+                    method: "POST",
+                    body: parsed.data,
+                    signal,
+                  });
+                  await session.refetch();
+                  Alert.alert("已保存", "显示名称已更新。");
+                });
+              }}
+            />
+          </>
+        )}
+      </Card>
+      <Button label="回收站" onPress={() => router.push("/trash")} />
+      <Button label="清理历史" onPress={() => router.push("/clearances")} />
+      <Card>
+        <Text style={ui.text}>关于衣谱</Text>
+        <Text style={ui.muted}>
+          留下喜欢，穿得自在。衣物与穿搭默认私密；移动端需要联网，保存后与Web同步。
+        </Text>
+        <Text style={ui.muted}>忘记密码可退出后在登录页申请重置邮件。</Text>
+      </Card>
+      {!!op.error && <Text style={ui.error}>{op.error}</Text>}
+      <SignOutButton />
+    </Page>
+  );
+}
