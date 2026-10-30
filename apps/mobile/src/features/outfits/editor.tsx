@@ -119,7 +119,11 @@ export default function OutfitEditor() {
         body: { revision, outfit: { ...parsed.data, imageId: ids[0] ?? null } },
         signal,
       });
-      finish(() => router.replace({ pathname: "/outfits/[id]", params: { id: result.id } }));
+      finish(() => {
+        const target = { pathname: "/outfits/[id]" as const, params: { id: result.id } };
+        if (id) router.dismissTo(target);
+        else router.replace(target);
+      });
     });
   }
   return (

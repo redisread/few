@@ -167,7 +167,7 @@ export default function ItemEditor() {
           body,
           signal: controller.current.signal,
         });
-        finish(() => router.replace({ pathname: "/items/[id]", params: { id } }));
+        finish(() => router.dismissTo({ pathname: "/items/[id]", params: { id } }));
       } else {
         const result = await api.request("/api/items", createdSchema, {
           method: "POST",
@@ -394,16 +394,7 @@ export default function ItemEditor() {
             onPress={save}
             disabled={busy || mediaBusy}
           />
-          <Button
-            label="取消"
-            disabled={busy}
-            onPress={() =>
-              Alert.alert("放弃修改？", "未保存的内容将丢失。", [
-                { text: "继续编辑", style: "cancel" },
-                { text: "放弃", onPress: () => router.back() },
-              ])
-            }
-          />
+          <Button label="取消" disabled={busy || mediaBusy} onPress={() => router.back()} />
         </>
       )}
     </Page>

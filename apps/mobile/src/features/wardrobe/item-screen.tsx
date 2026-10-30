@@ -34,7 +34,7 @@ export default function ItemScreen() {
       return () => controller.abort();
     }, [id, reader, refreshAuth, attempt]),
   );
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const back = () => router.dismissTo("/");
   const item = data?.item.id === id ? data.item : null;
   return (
     <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
