@@ -5,7 +5,7 @@ const root = process.cwd();
 function files(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = path.join(dir, e.name);
-    return e.isDirectory() && e.name !== "node_modules"
+    return e.isDirectory() && !["node_modules", ".expo", "ios", "android", "dist"].includes(e.name)
       ? files(p)
       : e.isFile() && /\.tsx?$/.test(p)
         ? [p]
@@ -40,12 +40,12 @@ function visit(file) {
     file.startsWith(path.join(root, "packages") + path.sep) &&
     !file.startsWith(path.join(root, "packages/api") + path.sep)
   )
-    throw new Error(`Server package reachable from browser: ${file}`);
+    throw new Error(`Server package reachable from client: ${file}`);
   if (file.includes("/src/server/") || file.includes("/app/api/"))
-    throw new Error(`Server code reachable from browser: ${file}`);
+    throw new Error(`Server code reachable from client: ${file}`);
   for (const spec of imports(file)) {
     if (spec.startsWith("@palette/") && !spec.startsWith("@palette/api/"))
-      throw new Error(`Server package reachable from browser: ${file} -> ${spec}`);
+      throw new Error(`Server package reachable from client: ${file} -> ${spec}`);
     let base;
     if (spec.startsWith(".")) base = path.resolve(path.dirname(file), spec);
     else if (spec.startsWith("@palette/api/"))
@@ -60,9 +60,9 @@ function visit(file) {
     if (target && /\.tsx?$/.test(target)) visit(target);
   }
 }
-for (const file of files("apps/web")) {
+for (const file of [...files("apps/web"), ...files("apps/mobile")]) {
   if (!file.includes("/src/server/") && !file.includes("/app/api/")) visit(file);
 }
 console.log(
-  `Architecture checked: ${seen.size} browser modules; packages do not import applications.`,
+  `Architecture checked: ${seen.size} client modules; packages do not import applications.`,
 );

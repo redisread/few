@@ -10,3 +10,8 @@ test-results/
 playwright-report/
 .secrets/
 *.log
+# Expo CNG generates native projects locally; app.json is the source of truth.
+apps/mobile/.expo/
+apps/mobile/ios/
+apps/mobile/android/
+apps/mobile/expo-env.d.ts

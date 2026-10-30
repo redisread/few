@@ -375,3 +375,17 @@
 
 - 用户撤销本次保留人工合并的要求：PR 创建后自动调用 code-review 技能，Standards/Spec 独立并行审查，修复复审直到无有效问题；最终 HEAD 的 CI 通过且风险可接受时直接合并。规则集中写入 AGENTS.md。
 - PR #19 审查基线固定为 c35654155d74757d866d858364129ed241d7b8cd；原提交 20b681a 的 CI 已通过，本轮规则提交推送后重新核验最终 HEAD。
+
+- code-review 双轴审查固定 c356541...72ff58e；两个 fresh-context 子代理独立完成 Standards/Spec，均 0 有效问题。Standards 在临时副本删除精确 Node 比较，两项 CLI 测试失败；正常 11/11 通过。
+- 最终提交 72ff58e 的 CI 41057939892 成功，无冲突；校验预期 HEAD 自动合并 PR #19 为 2d3b79c。本地 main 已快进；合并后的 main CI 41058687829 也成功。
+- Cloudflare 保存 build/deploy 短命令。旧命令自动构建 20a642df 已取消；用新命令重跑同一提交，构建 6a43c9be-4a75-4101-af46-be0751edb973 成功。实际工具链为 Node 24.19.0 / Corepack 0.36.0 / pnpm 12.15.0。截图 /tmp/palette-pr19-production-success.png；入口日志摘录 /tmp/palette-pr19-production-build.log。
+- Wrangler deployments 确认 c4d16ef3-eddd-403a-a41d-b46ceced6c57 承接100%流量。浏览器刷新线上衣橱82件、详情读取成功，无应用自身warn/error；存在Chrome扩展 context invalidated 日志，已区分来源。未保存/新增/删除业务数据。生产记录 /tmp/palette-pr19-deployments-after.log，PR正文同步验收结果。
+
+## Expo 第一步（2026-10-30）
+
+- 用户确认先完成本地原生骨架，iPhone 优先、同时支持 Android；后续逐步接入邮箱登录、衣橱读取、拍照/相册添加。此次仅本地示例，不读取/写入线上账号。
+- apps/mobile 使用 Expo SDK 58、Router、React Native、StyleSheet、Lucide；独立类型环境，pnpm 工作区统一锁文件；保留 Web React 版本。原生工程由 Expo prebuild 生成并忽略，不复制服务器。react-dom 与原生 React 同版本仅满足 Router 同级依赖，不增加 Web 平台。
+- 移动端禁止引用服务端的 3 个检查先红后绿；临时副本移除 mobile 扫描使三项测试失败，原源码未改。日志 /tmp/palette-mobile-mutation.log。
+- check:mobile 原生类型与 iOS/Android Hermes bundle 导出成功；Expo install --check 和 pnpm peers check 通过。根 pnpm check（含 70 项 Worker 测试、类型、lint、Web 构建及 deploy dry-run）通过。日志 /tmp/palette-mobile-check.log、/tmp/palette-mobile-web-check.log。
+- Expo CLI 间接依赖 Zod 3 命中 GHSA-mrhx-c7xc-m3w5；仅覆盖 @expo/cli>zod 为 4.6.7，实际 devtools schema 的成功/拒绝行为 smoke 通过，两平台重新导出成功。high 审计通过，保留既有 1 项 low 开发依赖公告。
+- 已生成 iOS 原生工程；本机安装 CocoaPods 1.17.0。Xcode 27.2 的首次组件初始化尚未完成，尚未完成原生编译/模拟器验收；用户已收到打开 Xcode 完成系统提示的请求。Android SDK/模拟器尚未安装；bundle 导出不等于 Android 原生运行。

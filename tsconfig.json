@@ -33,7 +33,7 @@
     }
   },
   "include": [
-    "apps",
+    "apps/web",
     "tests",
     "*.ts",
     "worker-configuration.d.ts",

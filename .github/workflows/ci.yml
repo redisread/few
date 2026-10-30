@@ -25,6 +25,7 @@ jobs:
         run: |
           node -e 'require("node:fs").writeFileSync(".dev.vars", "BETTER_AUTH_SECRET=" + require("node:crypto").randomBytes(32).toString("hex") + "\n", {mode: 0o600})'
       - run: node scripts/run-toolchain.mjs pnpm check
+      - run: node scripts/run-toolchain.mjs pnpm check:mobile
       - run: node scripts/run-toolchain.mjs pnpm audit --audit-level=high
       - run: node scripts/run-toolchain.mjs pnpm exec playwright install --with-deps chromium
       - run: node scripts/run-toolchain.mjs pnpm test:e2e
