@@ -389,3 +389,5 @@
 - check:mobile 原生类型与 iOS/Android Hermes bundle 导出成功；Expo install --check 和 pnpm peers check 通过。根 pnpm check（含 70 项 Worker 测试、类型、lint、Web 构建及 deploy dry-run）通过。日志 /tmp/palette-mobile-check.log、/tmp/palette-mobile-web-check.log。
 - Expo CLI 间接依赖 Zod 3 命中 GHSA-mrhx-c7xc-m3w5；仅覆盖 @expo/cli>zod 为 4.6.7，实际 devtools schema 的成功/拒绝行为 smoke 通过，两平台重新导出成功。high 审计通过，保留既有 1 项 low 开发依赖公告。
 - 已生成 iOS 原生工程；本机安装 CocoaPods 1.17.0。Xcode 27.2 的首次组件初始化尚未完成，尚未完成原生编译/模拟器验收；用户已收到打开 Xcode 完成系统提示的请求。Android SDK/模拟器尚未安装；bundle 导出不等于 Android 原生运行。
+- Xcode 首次初始化随后成功（CoreSimulator 升至1174.21）；iPhone 18 Pro/iOS27.0 已启动，Device Hub 可操作。CocoaPods 首次下载停滞后重试成功，116 个 pods 安装完成；正在进行真实原生编译。
+- Web E2E 42/42 通过；PR #20 已创建，固定 2d3b79c...2fc0249 的 PR 后独立 Standards/Spec 均 0 有效问题，CI 41065390632 成功。Expo 启动自动移除旧 expo-env.d.ts include，保留 SDK58 生成的有效原生类型配置；指南补充 Xcode27 Device Hub 名称。

@@ -19,7 +19,7 @@ node scripts/run-toolchain.mjs pnpm mobile:ios
 node scripts/run-toolchain.mjs pnpm mobile:start
 ```
 
-在终端按 `i` 打开 iOS 模拟器。关闭服务器用 Ctrl+C。加入新的原生依赖或修改原生配置后，再运行 `mobile:ios` 重新编译。
+在终端按 `i` 打开 iOS 模拟器。Xcode 27 的模拟器窗口名称是 Device Hub，可从 Xcode → Open Developer Tool → Device Hub 打开。关闭服务器用 Ctrl+C。加入新的原生依赖或修改原生配置后，再运行 `mobile:ios` 重新编译。
 
 Android 需要 Android Studio、Android SDK、JDK 及模拟器，再运行 `node scripts/run-toolchain.mjs pnpm mobile:android`。
 
