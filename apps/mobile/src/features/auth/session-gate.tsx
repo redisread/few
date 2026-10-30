@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../components/ui/button";
 import { colors, outline } from "../../theme/tokens";
 import { authClient, authConfig } from "./client";
+import { endSession } from "./end-session";
 
 export function SessionGate({ children }: { children: ReactNode }) {
   const session = authClient.useSession();
@@ -173,16 +174,19 @@ export function SignOutButton() {
         if (busy) return;
         setBusy(true);
         // The official plugin removes local credentials before sending the revocation request.
-        void authClient
-          .signOut()
+        void endSession(authClient)
           .then((result) => {
-            if (result.error)
+            if (result === "local-only")
               Alert.alert(
                 "本机已退出",
                 "服务器会话撤销未确认。可在网页版重置密码，使旧会话全部失效。",
               );
+            if (result === "unknown")
+              Alert.alert(
+                "未能确认退出结果",
+                "无法确认本机凭据是否已清除，请重试退出。必要时可在网页版重置密码，使旧会话全部失效。",
+              );
           })
-          .catch(() => Alert.alert("退出未完成", "请检查网络后重试。"))
           .finally(() => setBusy(false));
       }}
     />

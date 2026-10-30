@@ -22,3 +22,27 @@ test("发布版不默默连接本地、不明文传凭据，拒绝非 origin 地
     assert.throws(() => authConfiguration(url, false));
   }
 });
+
+test("断网退出区分已清本机与未能清理，不能给出虚假撤销成功", async () => {
+  const { endSession } = await import("../apps/mobile/src/features/auth/end-session.ts");
+  assert.equal(
+    await endSession({ signOut: async () => ({ error: null }), getCookie: async () => "" }),
+    "revoked",
+  );
+  const rejected = async () => {
+    throw new Error("offline");
+  };
+  assert.equal(await endSession({ signOut: rejected, getCookie: async () => "" }), "local-only");
+  assert.equal(
+    await endSession({ signOut: rejected, getCookie: async () => "still-present" }),
+    "unknown",
+  );
+  assert.equal(await endSession({ signOut: rejected, getCookie: rejected }), "unknown");
+  assert.equal(
+    await endSession({
+      signOut: async () => ({ error: { status: 503 } }),
+      getCookie: async () => "",
+    }),
+    "local-only",
+  );
+});
