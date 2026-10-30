@@ -1,9 +1,8 @@
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,6 +15,7 @@ import { Button } from "../../components/ui/button";
 import { colors, outline } from "../../theme/tokens";
 import { authClient, authConfig } from "./client";
 import { endSession } from "./end-session";
+import { type AuthMode, submitAuthentication } from "./flow";
 
 export function SessionGate({ children }: { children: ReactNode }) {
   const session = authClient.useSession();
@@ -24,47 +24,61 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function login() {
-    if (busy) return;
-    if (!email.trim() || !password) {
-      setError("请填写邮箱和密码");
-      return;
-    }
+  const [mode, setMode] = useState<AuthMode>("login");
+  const [message, setMessage] = useState("");
+  const [resendSeconds, setResendSeconds] = useState(0);
+  useEffect(() => {
+    if (!resendSeconds) return;
+    const timer = setTimeout(() => setResendSeconds((value) => Math.max(0, value - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [resendSeconds]);
+  function switchMode(next: AuthMode) {
+    setMode(next);
+    setError("");
+    setMessage("");
+    setPassword("");
+  }
+  async function submit() {
+    if (busy || (mode === "verify" && resendSeconds > 0)) return;
     setBusy(true);
     setError("");
+    setMessage("");
     try {
-      const result = await authClient.signIn.email({ email: email.trim(), password });
-      if (result.error) {
-        setError(
-          result.error.code === "INVALID_EMAIL"
-            ? "邮箱格式不正确，请检查后重试"
-            : result.error.code === "EMAIL_NOT_VERIFIED"
-              ? "请先在邮箱中完成验证，再登录。验证邮件已尝试重新发送。"
-              : result.error.status === 401
-                ? "邮箱或密码不正确"
-                : result.error.status === 429
-                  ? "尝试次数太多，请稍后再试"
-                  : "暂时无法登录，请检查网络后重试",
-        );
-      } else {
+      const result = await submitAuthentication(
+        mode,
+        { email, password },
+        authClient,
+        authConfig.baseURL,
+      );
+      setMode(result.mode);
+      setError(result.error);
+      setMessage(result.message);
+      if (result.mode === "verify") {
+        setPassword("");
+        if (!result.error) setResendSeconds(60);
+      }
+      if (result.authenticated) {
         setPassword("");
         await session.refetch();
       }
-    } catch {
-      setError("无法连接服务，请检查网络后重试");
     } finally {
       setBusy(false);
     }
   }
-  async function openWeb(path: string) {
-    try {
-      await Linking.openURL(`${authConfig.baseURL}${path}`);
-    } catch {
-      setError("无法打开浏览器，请稍后重试");
-    }
-  }
-
-  if (session.data?.user.emailVerified && !session.error) return children;
+  if (session.data?.user.emailVerified && !session.error)
+    return <Fragment key={session.data.user.id}>{children}</Fragment>;
+  const title = {
+    login: "登录你的衣橱",
+    signup: "创建衣谱账号",
+    verify: "请验证邮箱",
+    forgot: "找回密码",
+  }[mode];
+  const action = {
+    login: "登录",
+    signup: "注册",
+    verify: resendSeconds ? `${resendSeconds} 秒后可重发` : "重新发送验证邮件",
+    forgot: "发送重置邮件",
+  }[mode];
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView
@@ -97,66 +111,84 @@ export function SessionGate({ children }: { children: ReactNode }) {
             </View>
           ) : (
             <View style={styles.card}>
-              <Text style={styles.heading}>登录你的衣橱</Text>
+              <Text style={styles.heading}>{title}</Text>
               <Text style={styles.body}>
-                与网页版共用账号。还没有账号？先在网页注册并验证邮箱。
+                {mode === "verify"
+                  ? `验证邮箱：${email.trim()}。请在邮件中完成验证，再回到应用。`
+                  : "与网页版共用账号和衣橱，注册后需要验证邮箱。"}
               </Text>
-              <Text style={styles.label}>邮箱</Text>
-              <TextInput
-                accessibilityLabel="邮箱"
-                style={styles.input}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                textContentType="username"
-                editable={!busy}
-              />
-              <Text style={styles.label}>密码</Text>
-              <TextInput
-                accessibilityLabel="密码"
-                style={styles.input}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="current-password"
-                textContentType="password"
-                editable={!busy}
-                returnKeyType="go"
-                onSubmitEditing={() => {
-                  void login();
-                }}
-              />
+              {mode !== "verify" && (
+                <>
+                  <Text style={styles.label}>邮箱</Text>
+                  <TextInput
+                    accessibilityLabel="邮箱"
+                    style={styles.input}
+                    value={email}
+                    onChangeText={setEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="email"
+                    textContentType="username"
+                    editable={!busy}
+                  />
+                </>
+              )}
+              {(mode === "login" || mode === "signup") && (
+                <>
+                  <Text style={styles.label}>
+                    {mode === "signup" ? "密码（10–128 个字符）" : "密码"}
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="密码"
+                    style={styles.input}
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    textContentType={mode === "signup" ? "newPassword" : "password"}
+                    editable={!busy}
+                    returnKeyType="go"
+                    onSubmitEditing={() => {
+                      void submit();
+                    }}
+                  />
+                </>
+              )}
               {error ? (
                 <Text accessibilityRole="alert" style={styles.error}>
                   {error}
                 </Text>
               ) : null}
+              {message ? (
+                <Text accessibilityLiveRegion="polite" style={styles.body}>
+                  {message}
+                </Text>
+              ) : null}
               <Button
-                label={busy ? "正在登录…" : "登录"}
-                disabled={busy}
+                label={busy ? "请稍候…" : action}
+                disabled={busy || (mode === "verify" && resendSeconds > 0)}
                 onPress={() => {
-                  void login();
+                  void submit();
                 }}
               />
-              <Button
-                label="在网页注册"
-                onPress={() => {
-                  void openWeb("/signup");
-                }}
-                disabled={busy}
-              />
-              <Button
-                label="忘记密码"
-                onPress={() => {
-                  void openWeb("/forgot-password");
-                }}
-                disabled={busy}
-              />
+              {mode === "login" ? (
+                <>
+                  <Button label="注册账号" disabled={busy} onPress={() => switchMode("signup")} />
+                  <Button label="忘记密码" disabled={busy} onPress={() => switchMode("forgot")} />
+                </>
+              ) : (
+                <Button
+                  label={mode === "verify" ? "我已验证，去登录" : "返回登录"}
+                  disabled={busy}
+                  onPress={() => switchMode("login")}
+                />
+              )}
+              {mode === "verify" && (
+                <Button label="修改邮箱" disabled={busy} onPress={() => switchMode("signup")} />
+              )}
             </View>
           )}
           <Text style={styles.body}>当前连接：{new URL(authConfig.baseURL).host}</Text>
