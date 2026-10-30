@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "CLOUDFLARE_ENV=production vite build",
-    "typecheck": "tsc --noEmit && tsc -p packages/api/tsconfig.json && tsc -p tsconfig.packages.json",
+    "typecheck": "tsc --noEmit && tsc -p packages/api/tsconfig.json && tsc -p tsconfig.packages.json && corepack pnpm --filter @palette/mobile typecheck",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "biome check apps packages scripts tests *.ts",
@@ -21,10 +21,14 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --config wrangler.jsonc --env production --remote",
     "deploy": "corepack pnpm build && corepack pnpm deploy:artifact",
-    "check:architecture": "node scripts/check-architecture.mjs",
+    "check:architecture": "node --test scripts/mobile-boundary.test.mjs && node scripts/check-architecture.mjs",
     "deploy:artifact": "wrangler deploy --config dist/palette/wrangler.json",
     "check:deploy": "corepack pnpm deploy:artifact --dry-run",
-    "check:toolchain": "node --test scripts/toolchain.test.mjs && node scripts/check-toolchain.mjs"
+    "check:toolchain": "node --test scripts/toolchain.test.mjs && node scripts/check-toolchain.mjs",
+    "mobile:start": "corepack pnpm --filter @palette/mobile start",
+    "mobile:ios": "corepack pnpm --filter @palette/mobile ios",
+    "mobile:android": "corepack pnpm --filter @palette/mobile android",
+    "check:mobile": "node --test scripts/expo-compat.test.mjs && corepack pnpm --filter @palette/mobile typecheck && corepack pnpm --filter @palette/mobile export"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.12",
