@@ -1,12 +1,26 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 import { colors, outline } from "../../theme/tokens";
 
-export function Button({ label, onPress }: { label: string; onPress: () => void }) {
+export function Button({
+  label,
+  onPress,
+  disabled = false,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        styles.button,
+        disabled && { opacity: 0.5 },
+        pressed && styles.pressed,
+      ]}
     >
       <Text style={styles.label}>{label}</Text>
     </Pressable>

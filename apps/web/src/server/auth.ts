@@ -1,4 +1,4 @@
-import { createAuthentication } from "@palette/auth/server";
+import { createAuthentication, expoAuthentication } from "@palette/auth/server";
 import { logger } from "@palette/observability/server";
 import { authOptions } from "./auth-options";
 import { demoAuthPlugin } from "./demo/auth-plugin";
@@ -25,10 +25,10 @@ export function createAuth(env: Env) {
   };
   const auth = createAuthentication(env.DB, {
     ...authOptions,
-    plugins: [demoAuthPlugin(env)],
+    plugins: [expoAuthentication(), demoAuthPlugin(env)],
     baseURL: env.APP_URL,
     secret: env.BETTER_AUTH_SECRET,
-    trustedOrigins: [new URL(env.APP_URL).origin],
+    trustedOrigins: [new URL(env.APP_URL).origin, "palette://"],
     emailAndPassword: {
       ...authOptions.emailAndPassword,
       sendResetPassword: ({ user, url }) => sendLink(user.email, url, "重置密码"),

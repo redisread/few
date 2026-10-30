@@ -169,3 +169,69 @@ describe("真实 Workers/D1 邮箱密码认证", () => {
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+describe("原生邮箱会话边界", () => {
+  const nativeRequest = (
+    path: string,
+    body: Record<string, string>,
+    headers: Record<string, string> = {},
+  ) =>
+    app.request(
+      `${origin}/api/auth/${path}`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", "expo-origin": "palette://", ...headers },
+        body: JSON.stringify(body),
+      },
+      env,
+    );
+
+  it("原生仍须验证邮箱，安全 cookie 可恢复且退出后服务端失效", async () => {
+    const send = vi.spyOn(mailService, "sendEmail").mockResolvedValue({ id: "native-test" });
+    const credentials = {
+      email: `${crypto.randomUUID()}@example.com`,
+      password: "native-test-password-42",
+    };
+    await authRequest("sign-up/email", { ...credentials, name: "原生测试" });
+    expect((await nativeRequest("sign-in/email", credentials)).status).toBe(403);
+    await app.request(latestEmailURL(send.mock.calls.at(-1)?.[1]), {}, env);
+    const login = await nativeRequest("sign-in/email", credentials);
+    expect(login.status).toBe(200);
+    const cookie = login.headers
+      .getSetCookie()
+      .map((value) => value.split(";")[0])
+      .join("; ");
+    expect(cookie).toContain("session_token");
+    const session = await app.request(
+      `${origin}/api/auth/get-session`,
+      { headers: { cookie } },
+      env,
+    );
+    expect(await session.json()).toMatchObject({
+      user: { email: credentials.email, emailVerified: true },
+    });
+    expect((await nativeRequest("sign-out", {}, { cookie })).status).toBe(200);
+    const revoked = await app.request(
+      `${origin}/api/auth/get-session`,
+      { headers: { cookie } },
+      env,
+    );
+    expect(await revoked.json()).toBeNull();
+  });
+
+  it("拒绝未知 scheme，expo-origin 不能覆盖恶意浏览器 Origin", async () => {
+    const send = vi.spyOn(mailService, "sendEmail").mockResolvedValue({ id: "must-not-send" });
+    const body = {
+      name: "拒绝",
+      email: `${crypto.randomUUID()}@example.com`,
+      password: "native-test-password-42",
+    };
+    expect(
+      (await nativeRequest("sign-up/email", body, { "expo-origin": "attacker://" })).status,
+    ).toBe(403);
+    expect(
+      (await nativeRequest("sign-up/email", body, { origin: "https://attacker.example" })).status,
+    ).toBe(403);
+    expect(send).not.toHaveBeenCalled();
+  });
+});

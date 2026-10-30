@@ -81,5 +81,12 @@
 归属 apps/mobile；消费者 iOS/Android，根工具仅增加移动端验证入口。此次无认证/API/生产数据写入，不新增共享包。原生路由、StyleSheet 主题与本地示例页面；后续依次接入认证、衣物读取、拍照添加。
 - [x] 创建最小 Expo Router 应用与衣谱风格首页、示例详情，明确本地示例状态。
 - [x] 独立原生类型环境、工作区依赖、架构检查及运行指南。
-- [ ] iOS/Android 打包、模拟器体验、现有 Web 检查；记录真实设备限制。
-- [ ] 独立审查、PR 后 code-review、CI 与风险判断。
+- [x] iOS/Android 打包、iOS 模拟器体验、现有 Web 检查；Android 原生与真机未验收，限制见 evidence。
+- [x] 独立审查、PR 后 code-review、最终 CI 通过；PR #20 自动合并，Cloudflare 发布与线上只读验收通过。
+
+## Expo 第二步：邮箱登录与安全会话
+归属：packages/auth 的 Expo 服务端适配；apps/mobile 的认证客户端、SecureStore 装配和界面；apps/web 组合可信 scheme。消费者 iOS/Android 与既有 Web。客户端适配暂由唯一原生应用拥有，不新增跨平台导出。
+- [x] 先验证原生登录、未验证拒绝、退出撤销、恶意 Web Origin 拒绝。
+- [x] 实现邮箱登录、会话恢复/网络失败重试和退出；本地后端为默认，显式配置生产地址；登录后保留示例说明。
+- [x] 两平台导出、iOS 实测、Web 回归、条件变异与双轴审查。
+- [ ] PR 后 code-review、最终 CI、风险评估合并及发布验证。

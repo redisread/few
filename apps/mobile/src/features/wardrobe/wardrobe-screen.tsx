@@ -3,9 +3,12 @@ import { Shirt } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, outline } from "../../theme/tokens";
+import { authClient } from "../auth/client";
+import { SignOutButton } from "../auth/session-gate";
 import { sampleItems } from "./sample-items";
 
 export default function WardrobeScreen() {
+  const session = authClient.useSession();
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
@@ -18,10 +21,9 @@ export default function WardrobeScreen() {
         <Text style={styles.title}>少一点，却刚刚好。</Text>
         <Text style={styles.description}>从喜欢的每一件，开始你的胶囊衣橱。</Text>
         <View style={styles.notice}>
-          <Text style={styles.noticeTitle}>你好，移动端 👋</Text>
+          <Text style={styles.noticeTitle}>你好，{session.data?.user.name ?? "衣谱朋友"} 👋</Text>
           <Text style={styles.description}>
-            这是第一步体验，下面是 3
-            件本地示例衣物。点开看看，再滑动返回。账号与真实衣橱将在下一步接入。
+            你已登录。下面仍是 3 件本地示例衣物，不是账号中的真实数据。下一步接入你的衣橱。
           </Text>
         </View>
         <View style={styles.section}>
@@ -49,6 +51,7 @@ export default function WardrobeScreen() {
             </Pressable>
           ))}
         </View>
+        <SignOutButton />
         <Text style={styles.footer}>穿得自在 · 留下喜欢</Text>
       </ScrollView>
     </SafeAreaView>

@@ -7,8 +7,13 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "platforms": ["ios", "android"],
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.jiahongw.palette" },
-    "android": { "package": "com.jiahongw.palette" },
-    "plugins": ["expo-router"]
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.jiahongw.palette"
+    },
+    "android": {
+      "package": "com.jiahongw.palette"
+    },
+    "plugins": ["expo-router", "expo-secure-store"]
   }
 }
