@@ -36,13 +36,15 @@ export function SessionGate({ children }: { children: ReactNode }) {
       const result = await authClient.signIn.email({ email: email.trim(), password });
       if (result.error) {
         setError(
-          result.error.code === "EMAIL_NOT_VERIFIED"
-            ? "请先在邮箱中完成验证，再登录。验证邮件已尝试重新发送。"
-            : result.error.status === 401
-              ? "邮箱或密码不正确"
-              : result.error.status === 429
-                ? "尝试次数太多，请稍后再试"
-                : "暂时无法登录，请检查网络后重试",
+          result.error.code === "INVALID_EMAIL"
+            ? "邮箱格式不正确，请检查后重试"
+            : result.error.code === "EMAIL_NOT_VERIFIED"
+              ? "请先在邮箱中完成验证，再登录。验证邮件已尝试重新发送。"
+              : result.error.status === 401
+                ? "邮箱或密码不正确"
+                : result.error.status === 429
+                  ? "尝试次数太多，请稍后再试"
+                  : "暂时无法登录，请检查网络后重试",
         );
       } else {
         setPassword("");

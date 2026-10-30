@@ -402,3 +402,6 @@
 - 官方依据 https://better-auth.com/docs/integrations/expo，并核对锁定 @better-auth/expo 1.7.12 源码：expo-origin 仅在无 Origin 时补入；客户端退出先清本机会话再发请求。保留业务 require-user Origin 检查。生产需 HTTPS 显式地址，本地/生产存储键分离。
 - 新增 Worker 原生边界测试先红（退出/未知 scheme），接入后通过；7 项认证测试全通过。配置测试先红后绿 2/2。pnpm check 含72项Worker测试/类型/lint/构建/dry-run通过；check:mobile 两平台 bundle通过。日志 /tmp/palette-native-auth-red.log、palette-native-auth-green.log、palette-native-check.log、palette-native-mobile-check.log。
 - 条件变异：临时将 palette:// 改为 wrong-scheme://，原生登录测试失败；finally恢复原源码。日志 /tmp/palette-native-mutation.log。无生产数据修改。
+- 初次双轴审查各提出同一退出错误反馈问题；d121185 增加 endSession 结果分类与网络拒绝/存储异常测试（先红后绿3/3），两轴复审通过。PR #21 创建后按 code-review 固定 a469296...d121185，两个新上下文 Standards/Spec 均0有效代码问题。
+- Web E2E42/42通过（3.5m）；Expo版本和peers检查通过，high审计仅既有1项low。iOS重新编译成功（0 errors、2上游脚本警告）；日志 /tmp/palette-native-auth-ios-build.log。中途界面工具中止，随后恢复。
+- iPhone18Pro/iOS27 模拟器实测：本地未验证账号拒绝并提示验证；仅本机夹具标记验证后可登录；终止进程再启动仍恢复账号；退出回登录页、D1核验该测试用户剩余session=0；再次重启仍为登录页。截图 /tmp/palette-native-auth-signed-in.png、palette-native-auth-login.png。Android原生和真机尚未验证，不能把bundle导出视为原生验收。
