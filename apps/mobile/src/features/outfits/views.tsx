@@ -136,7 +136,11 @@ export function OutfitDetail() {
             <Text style={ui.error}>包含已清理衣物，请编辑替换或移除这些衣物。</Text>
           )}
           {o.status === "draft" && (
-            <Text style={ui.muted}>完整搭配需要上装＋下装＋鞋履，或连体＋鞋履。</Text>
+            <Text style={ui.muted}>
+              {o.missingGroups.length
+                ? `还缺：${o.missingGroups.map((group) => group.map((category) => categoryLabels[category]).join("、")).join("；或")}`
+                : "完整搭配需要上装＋下装＋鞋履，或连体＋鞋履。"}
+            </Text>
           )}
           {o.imageId && <PrivateImage id={o.imageId} name={o.name} height={280} />}
           <Card>
@@ -192,7 +196,7 @@ export function OutfitDetail() {
                         body: { revision: o.revision },
                         signal,
                       });
-                      router.replace("/outfits");
+                      router.dismissTo("/outfits");
                     }),
                 },
               ])

@@ -18,6 +18,7 @@ const outfit = z.object({
   imageId: z.uuid().nullable(),
   items: z.array(outfitItem),
   status,
+  missingGroups: z.array(z.array(z.enum(categories))).default([]),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

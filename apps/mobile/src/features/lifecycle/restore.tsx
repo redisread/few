@@ -65,7 +65,7 @@ export default function Restore() {
           <Button label="重新检查恢复依赖" onPress={r.reload} />
         </Card>
       )}
-      <Button label="返回回收站" onPress={() => router.replace("/trash")} />
+      <Button label="返回回收站" onPress={() => router.dismissTo("/trash")} />
     </Page>
   );
 }

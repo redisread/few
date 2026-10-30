@@ -137,3 +137,40 @@ it("穿搭副本换效果图不影响原图，外部账户图片不能关联", a
     ),
   ).rejects.toThrow("图片已过期或不可用");
 });
+
+it("草稿读取返回具体缺少部位，支持上下装、连体与空组合", async () => {
+  const userId = await owner();
+  let revision = 0;
+  const ids: string[] = [];
+  for (const typeId of ["top_shirt", "bottom_trousers", "onepiece_dress", "shoes_sneakers"]) {
+    const item = await createItem(
+      env.DB,
+      userId,
+      revision,
+      itemInputSchema.parse({ name: typeId, typeId }),
+    );
+    ids.push(item.id);
+    revision = item.revision;
+  }
+  for (const [members, missing] of [
+    [
+      [],
+      [
+        ["top", "bottom", "shoes"],
+        ["onepiece", "shoes"],
+      ],
+    ],
+    [[ids[0], ids[1]], [["shoes"]]],
+    [[ids[2]], [["shoes"]]],
+    [[ids[2], ids[3]], []],
+  ] as const) {
+    const saved = await saveOutfit(
+      env.DB,
+      userId,
+      revision,
+      outfitInputSchema.parse({ itemIds: members }),
+    );
+    revision = saved.revision;
+    expect((await getOutfit(env.DB, userId, saved.id))?.missingGroups).toEqual(missing);
+  }
+});

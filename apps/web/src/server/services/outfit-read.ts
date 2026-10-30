@@ -32,11 +32,13 @@ function assemble(row: Row, members: Member[], revision: number): OutfitDetail {
   const items = members
     .filter((item) => item.outfitId === row.id)
     .map((item) => ({ ...item, cleared: Boolean(item.cleared) }));
+  const inspection = inspectOutfit(items);
   return {
     ...row,
     isFavorite: Boolean(row.isFavorite),
     items,
-    status: inspectOutfit(items).status,
+    status: inspection.status,
+    missingGroups: inspection.missingGroups,
     revision,
   };
 }

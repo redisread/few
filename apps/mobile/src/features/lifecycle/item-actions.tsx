@@ -23,7 +23,7 @@ export default function ItemActions() {
   const action = (path: string, body: unknown) =>
     op.run(async (signal) => {
       await api.request(path, mutationSchema, { method: "POST", body, signal });
-      router.replace("/");
+      router.dismissTo("/");
     });
   function clear() {
     if (!data) return;
