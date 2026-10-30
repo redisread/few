@@ -47,3 +47,42 @@ export type ItemList = {
 };
 
 export const MAX_SCENES = 100;
+
+// Read boundaries strip transport metadata while validating the shared domain shape.
+export const itemSummarySchema = itemInputSchema
+  .pick({
+    name: true,
+    typeId: true,
+    colorName: true,
+    colorHex: true,
+    brand: true,
+    priceFen: true,
+    seasons: true,
+    sceneIds: true,
+  })
+  .extend({
+    id: z.uuid(),
+    imageId: z.uuid().nullable(),
+    category: z.enum(categories),
+    updatedAt: z.number().int(),
+  });
+export const itemListSchema = z.object({
+  items: z.array(itemSummarySchema),
+  totalCount: z.number().int().nonnegative(),
+  currentCount: z.number().int().nonnegative(),
+  revision: revisionSchema,
+  nextCursor: z.string().nullable(),
+});
+export const itemDetailSchema = itemInputSchema
+  .extend({
+    id: z.uuid(),
+    revision: revisionSchema,
+    createdAt: z.number().int(),
+    updatedAt: z.number().int(),
+  })
+  .strip();
+export const itemResponseSchema = z.object({ item: itemDetailSchema });
+export const bootstrapSchema = z.object({
+  revision: revisionSchema,
+  scenes: z.array(z.object({ id: z.uuid(), name: z.string(), sortOrder: z.number().int() })),
+});

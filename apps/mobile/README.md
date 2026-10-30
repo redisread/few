@@ -1,6 +1,6 @@
-# 衣谱移动端 · 第二步
+# 衣谱移动端 · 第三步
 
-Expo + React Native + Expo Router，支持 iOS、Android。已接入邮箱密码登录、SecureStore 会话与退出。登录后仍是本地示例衣橱；真实衣物读取、相机和上传在后续步骤完成。
+Expo + React Native + Expo Router，支持 iOS、Android。已接入应用内注册、邮箱密码登录、验证邮件重发、找回密码和 SecureStore 会话。登录后读取同一账号的真实衣橱、详情与私有图片；相机和新增上传在下一步完成。
 
 ## 在 Mac 上运行
 
@@ -28,7 +28,7 @@ iPhone 真机需要先构建并安装开发版（连接设备、启用开发者�
 ## 你现在需要认识的四个位置
 
 - `app/`：页面入口与导航布局。文件路由将 `items/[id].tsx` 对应到某一件衣物。
-- `src/features/wardrobe/`：首页、示例详情和本地示例数据。
+- `src/features/wardrobe/`：真实衣橱列表、详情、鉴权读取及分页状态。
 - `src/components/ui/`：不访问 API 的小型原生组件。
 - `src/theme/`：衣谱的颜色与边框。Web 的 CSS/shadcn 不能直接用于原生，保持视觉一致但使用原生控件。
 
@@ -55,10 +55,16 @@ node scripts/run-toolchain.mjs pnpm check:architecture
 
 体验现有 Web 账号时，将 `apps/mobile/.env.local` 中的 `EXPO_PUBLIC_API_URL` 设置为 `https://palette.jiahongw.com`，重新启动 Metro，再输入自己的已验证账号。该变量仅含公开站点地址，绝不能放密码或 API 密钥。发布版必须显式配置 HTTPS 地址，未配置则失败，不默默连接生产。
 
-Android 模拟器连接本机服务需配置 `http://10.0.2.2:5173`；iPhone 真机需 Mac 的局域网地址，并让 Vite 监听该地址。此时 Web 注册/找回密码页面的 APP_URL 也须匹配服务地址，避免可信来源检查失败。生产地址无需这些本地网络设置。
+Android 模拟器连接本机服务需配置 `http://10.0.2.2:5173`；iPhone 真机需 Mac 的局域网地址，并让 Vite 监听该地址。此时验证/重置密码页面的 APP_URL 也须匹配服务地址，避免可信来源检查失败。生产地址无需这些本地网络设置。
 
 登录密码只保留在输入框内存，成功后清空；插件将会话 Cookie 写入系统 SecureStore。每个服务地址使用独立存储键，切换本地/生产不会串会话。重启必须联网确认会话，失败展示重试而非假装退出；退出使用官方插件先清除本机凭据，再请求服务端撤销，失败会提示撤销未确认。
 
-注册、验证邮件及找回密码暂由网页完成，返回应用再次登录。不新增社交登录或验证码登录。原生业务写入仍未接入，服务端现有业务 Origin 防护保持不变。
+注册与找回密码申请在应用内完成。验证邮件与重置链接仍打开可信 Web 页面，完成后返回应用登录；本阶段不配置 Universal Links。不新增社交登录或验证码登录。原生业务写入仍未接入，服务端现有业务 Origin 防护保持不变。
 
 参考：[Better Auth Expo](https://better-auth.com/docs/integrations/expo)、[SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/)。
+
+## 衣橱读取
+
+列表每页 30 件，提交搜索后请求新列表，支持下拉刷新与加载更多。翻页期间 Web 修改了衣橱时提示刷新，避免混合不同版本。详情展示完整字段与图片，加载失败可重试。账号切换卸载旧页面并取消请求；图片携带会话 Cookie，URL 按账号区分缓存，服务端仍以会话校验图片归属。
+
+读取结果通过 `packages/api` 的 Zod 契约校验；写入契约继续严格拒绝未知字段。原生列表使用 FlatList，状态放在页面生命周期内，暂不新增 Query 或全局状态依赖。

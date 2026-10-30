@@ -405,3 +405,16 @@
 - 初次双轴审查各提出同一退出错误反馈问题；d121185 增加 endSession 结果分类与网络拒绝/存储异常测试（先红后绿3/3），两轴复审通过。PR #21 创建后按 code-review 固定 a469296...d121185，两个新上下文 Standards/Spec 均0有效代码问题。
 - Web E2E42/42通过（3.5m）；Expo版本和peers检查通过，high审计仅既有1项low。iOS重新编译成功（0 errors、2上游脚本警告）；日志 /tmp/palette-native-auth-ios-build.log。中途界面工具中止，随后恢复。
 - iPhone18Pro/iOS27 模拟器实测：本地未验证账号拒绝并提示验证；仅本机夹具标记验证后可登录；终止进程再启动仍恢复账号；退出回登录页、D1核验该测试用户剩余session=0；再次重启仍为登录页。截图 /tmp/palette-native-auth-signed-in.png、palette-native-auth-login.png。Android原生和真机尚未验证，不能把bundle导出视为原生验收。
+- 最终0118444：PR后双轴增量复审均0问题，完整覆盖a469296...0118444；check:mobile重新通过。模拟器另验证断网重启保留会话、恢复后无需密码；断网退出弹窗明确本机已退出但服务器撤销未确认；非法邮箱提示保留输入。截图 /tmp/palette-native-offline-logout.png。线上发布等待最终CI。
+- 最终CI41072667889成功（quality 6m24s），HEAD0118444无冲突；用expected_head_sha守卫自动合并PR #21为f466ad01f5177e1b823a880559821d6165094a35。本地main已快进，保留既有未跟踪研究文档。Cloudflare账户e3afbb613458022947cd9dc9f5bd6334、Worker palette、D1 f49b1de6-dd2f-49be-a31f-5bf05e37f59a及R2 palette-images已核对；自动构建9a4d0f00-579f-45c6-b11b-927c00397f76已触发，发布验收进行中。
+- Cloudflare自动构建9a4d0f00成功（9m28s，初始化约4m53s）；合并提交f466ad0已部署。Wrangler确认7164b396-e46a-46f8-8795-9f70e2f5caac承接100%流量。构建证据 /tmp/palette-native-cloudflare-build.txt、部署证据 /tmp/palette-native-final-deploy.log。
+- 线上浏览器刷新仍为已登录衣橱82件、31张已加载图片，应用warn/error为空，无生产业务数据写入；截图 /tmp/palette-native-production-web.png。开发版通过被忽略的apps/mobile/.env.local显式连接生产，重启Metro后会话查询成功并停在空白登录表单，供用户自己输入已验证Web账号；截图 /tmp/palette-native-production-login.png。没有使用用户密码自动登录。原生完整认证交互已在本地测试账号验证。
+
+## 应用内注册与第三步真实衣橱（2026-10-31）
+
+- 用户确认将注册与忘记密码申请移到应用内，并继续真实衣橱读取；邮箱中的验证/重置页面仍使用可信Web地址。移动端不绕过验证，不新增业务写入、相机或离线功能。归属apps/mobile与packages/api响应契约，无数据库迁移或生产写入。
+- 认证流程4项和读取状态5项测试先红后绿；实际Worker集成发现详情含userId而严格输入契约拒绝，读取契约改为剥离额外字段，写入契约不变。真实Cookie分页/详情/私图及他人404、撤销401均通过。日志 /tmp/palette-registration-red.log、palette-mobile-read-red.log、palette-mobile-read-green.log。
+- 初次独立Standards 0问题；Spec指出登录发信失败缺重发入口，新增回归先红后绿并修复，找回邮件失败提示也区分。Spec增量复审0问题；认证流程现5/5通过。
+- pnpm check通过：74项Worker测试、架构/类型/lint、Web构建和生产deploy dry-run；check:mobile通过原生类型、10项新增流程/读取测试与原有检查、iOS/Android Hermes导出。日志 /tmp/palette-mobile-final-check.log、palette-mobile-final-export.log。临时移除旧请求ID保护后迟到响应测试失败，finally恢复；/tmp/palette-mobile-mutation.log。
+- iPhone18Pro/iOS27模拟器实测：应用内注册→验证页、重发倒计时、未验证拒绝、找回邮件通用反馈；仅本地夹具标记已验证后登录。空衣橱→本地API准备32件衣物→下拉刷新、两页、搜索、详情字段及私有图成功；退出切到第二空账号无旧数据。截图 /tmp/palette-mobile-real-detail.png。未发送真实邮件或写入生产。
+- 未增加原生依赖，复用第二步原生开发版；本次Android仅bundle验证，真机与Android原生未验收。已恢复被忽略的生产API地址，重启Metro并停在空白登录页，供用户自己体验。

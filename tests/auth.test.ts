@@ -186,6 +186,56 @@ describe("原生邮箱会话边界", () => {
       env,
     );
 
+  it("原生注册、重发和找回密码使用可信网页回调，不发送原生凭据到邮件链接", async () => {
+    const send = vi
+      .spyOn(mailService, "sendEmail")
+      .mockResolvedValue({ id: "native-registration" });
+    const credentials = {
+      email: `${crypto.randomUUID()}@example.com`,
+      password: "native-signup-password-42",
+    };
+    const callbackURL = `${origin}/login?verified=1`;
+    expect(
+      (await nativeRequest("sign-up/email", { ...credentials, name: "衣谱用户", callbackURL }))
+        .status,
+    ).toBe(200);
+    expect((await nativeRequest("sign-in/email", credentials)).status).toBe(403);
+    expect(
+      (await nativeRequest("send-verification-email", { email: credentials.email, callbackURL }))
+        .status,
+    ).toBe(200);
+    const link = latestEmailURL(send.mock.calls.at(-1)?.[1]);
+    expect(new URL(link).origin).toBe(origin);
+    const verified = await app.request(link, {}, env);
+    expect(verified.status).toBe(302);
+    expect(verified.headers.get("location")).toBe(callbackURL);
+    expect((await nativeRequest("sign-in/email", credentials)).status).toBe(200);
+    expect(
+      (
+        await nativeRequest("request-password-reset", {
+          email: credentials.email,
+          redirectTo: `${origin}/reset-password`,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await nativeRequest("request-password-reset", {
+          email: `missing-${crypto.randomUUID()}@example.com`,
+          redirectTo: `${origin}/reset-password`,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await nativeRequest("send-verification-email", {
+          email: credentials.email,
+          callbackURL: "https://attacker.example",
+        })
+      ).status,
+    ).toBe(403);
+  });
+
   it("原生仍须验证邮箱，安全 cookie 可恢复且退出后服务端失效", async () => {
     const send = vi.spyOn(mailService, "sendEmail").mockResolvedValue({ id: "native-test" });
     const credentials = {
