@@ -59,6 +59,20 @@
 
 ## Corepack 统一工具链
 归属根工具链与 CI/部署配置；消费者本地开发、GitHub Actions、Workers Builds；不改应用或依赖版本，不覆盖本机全局 pnpm。
-- [ ] 固定 Corepack 0.35.0，保留 Node/pnpm 版本，添加 pnpm 官方完整性哈希及版本校验。
-- [ ] 本地脚本、E2E 子进程、CI 和 Cloudflare 命令统一经 Corepack。
-- [ ] 校验失败测试、完整 check/E2E、独立审查和 PR；核验远程 CI/发布状态。
+- [x] 固定 Corepack 0.35.0，保留 Node/pnpm 版本，添加 pnpm 官方完整性哈希及版本校验。
+- [x] 本地脚本、E2E 子进程、CI 和 Cloudflare 命令统一经 Corepack。
+- [x] 校验失败测试、完整 check/E2E、独立审查和 PR；核验远程 CI/发布状态。
+
+## Corepack 兼容策略与统一引导
+归属根 scripts、CI 与部署文档；消费者本地开发、GitHub Actions、Workers Builds。保留 pnpm/业务依赖版本、锁文件及全局 pnpm；不新增共享包。
+- [x] CLI 测试先行：本地 Node 范围、CI 精确版本、兼容 Corepack、缺失/未知版本引导、错误哈希与失败停止。
+- [x] 根命令集中引导与 Cloudflare build/deploy 流程；更新 CI/文档。
+- [x] 隔离缓存验证 Corepack 0.35/0.36，冻结安装、check、E2E、变异检查。
+- [x] 独立 Standards/Spec 审查、修复；本地全套验收通过。
+- [x] 创建 [PR #19](https://github.com/redisread/palette/pull/19)，原提交 quality CI 成功；用户现已授权按 PR 创建后双轴复审结果自动合并，平台短命令在合并后切换。
+
+## PR 创建后审查与自动合并规则
+归属 AGENTS.md 与任务记录；消费者后续开发代理。沿用 PR #19，比较基线 c356541，规格见 docs/research/corepack-fit.md 和用户本轮指示。
+- [x] 写入 PR 创建后自动调用 code-review、双轴复审循环、最终提交 CI 和安全自动合并规则。
+- [ ] 对 PR #19 最终提交执行独立 Standards/Spec，修复后复审。
+- [ ] 核对当前 HEAD 的 CI 后按风险自动合并，继续发布核验。
