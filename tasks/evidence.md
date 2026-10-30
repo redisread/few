@@ -391,3 +391,14 @@
 - 已生成 iOS 原生工程；本机安装 CocoaPods 1.17.0。Xcode 27.2 的首次组件初始化尚未完成，尚未完成原生编译/模拟器验收；用户已收到打开 Xcode 完成系统提示的请求。Android SDK/模拟器尚未安装；bundle 导出不等于 Android 原生运行。
 - Xcode 首次初始化随后成功（CoreSimulator 升至1174.21）；iPhone 18 Pro/iOS27.0 已启动，Device Hub 可操作。CocoaPods 首次下载停滞后重试成功，116 个 pods 安装完成；正在进行真实原生编译。
 - Web E2E 42/42 通过；PR #20 已创建，固定 2d3b79c...2fc0249 的 PR 后独立 Standards/Spec 均 0 有效问题，CI 41065390632 成功。Expo 启动自动移除旧 expo-env.d.ts include，保留 SDK58 生成的有效原生类型配置；指南补充 Xcode27 Device Hub 名称。
+- iOS 原生编译成功：0 errors、2 个上游脚本依赖分析警告，日志 /tmp/palette-mobile-ios-build.log。iPhone18Pro/iOS27.0 开发版已安装，Metro localhost 运行。Device Hub 实测首页、两件衣物详情、页面按钮/系统返回、无效衣物深链及恢复；截图 /tmp/palette-mobile-first-step.png。边缘手势自动化未确认成功，未计作验收。Android 未配置 SDK，仍仅完成 Hermes bundle 验证；iPhone 真机留待后续体验。
+- 最终代码提交415b9d7：Standards/Spec独立复审均0有效问题，原生typecheck再次通过。已将上述验收补充至PR #20；最终CI与合并发布记录待补充。
+- PR #20 最终 HEAD415b9d7 的 CI41066566889 全通过（8m22s，42项浏览器测试通过）；经预期HEAD守卫自动合并为a469296。本地main已快进，保留本轮最终证据及原有未跟踪研究文档。Cloudflare自动构建65bd5696-ec20-4db4-b394-f0bebee0e4bf已确认使用该合并提交，生产验收继续进行。
+- Cloudflare 自动构建65bd5696成功（5m11s），部署日志确认合并提交a469296，原静态资源无更新。Wrangler确认版本3e16778b-b96f-4526-9570-757f98bc7066承接100%流量。线上刷新衣橱82件，31张已加载图片，应用warn/error为空；未写生产业务数据。证据 /tmp/palette-mobile-deploy-after.log、/tmp/palette-mobile-web-release.png。第一步结束，Metro与iOS开发版保留供用户体验。
+
+## Expo 第二步：原生认证（2026-10-30）
+
+- 规格：邮箱密码复用 Web 账号，邮箱验证不绕过；SecureStore 保存会话，重启联网确认、断网重试、退出撤销；登录后仍为明确标记的本地示例。注册/忘记密码进入现有网页；不增加原生业务写入或离线能力。
+- 官方依据 https://better-auth.com/docs/integrations/expo，并核对锁定 @better-auth/expo 1.7.12 源码：expo-origin 仅在无 Origin 时补入；客户端退出先清本机会话再发请求。保留业务 require-user Origin 检查。生产需 HTTPS 显式地址，本地/生产存储键分离。
+- 新增 Worker 原生边界测试先红（退出/未知 scheme），接入后通过；7 项认证测试全通过。配置测试先红后绿 2/2。pnpm check 含72项Worker测试/类型/lint/构建/dry-run通过；check:mobile 两平台 bundle通过。日志 /tmp/palette-native-auth-red.log、palette-native-auth-green.log、palette-native-check.log、palette-native-mobile-check.log。
+- 条件变异：临时将 palette:// 改为 wrong-scheme://，原生登录测试失败；finally恢复原源码。日志 /tmp/palette-native-mutation.log。无生产数据修改。

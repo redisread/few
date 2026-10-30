@@ -1,3 +1,5 @@
+export { expo as expoAuthentication } from "@better-auth/expo";
+
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { connectAuthDatabase } from "@palette/db/connection";
 import * as schema from "@palette/db/schema/auth";
