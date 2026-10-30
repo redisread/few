@@ -59,6 +59,14 @@
 
 ## Corepack 统一工具链
 归属根工具链与 CI/部署配置；消费者本地开发、GitHub Actions、Workers Builds；不改应用或依赖版本，不覆盖本机全局 pnpm。
-- [ ] 固定 Corepack 0.35.0，保留 Node/pnpm 版本，添加 pnpm 官方完整性哈希及版本校验。
-- [ ] 本地脚本、E2E 子进程、CI 和 Cloudflare 命令统一经 Corepack。
-- [ ] 校验失败测试、完整 check/E2E、独立审查和 PR；核验远程 CI/发布状态。
+- [x] 固定 Corepack 0.35.0，保留 Node/pnpm 版本，添加 pnpm 官方完整性哈希及版本校验。
+- [x] 本地脚本、E2E 子进程、CI 和 Cloudflare 命令统一经 Corepack。
+- [x] 校验失败测试、完整 check/E2E、独立审查和 PR；核验远程 CI/发布状态。
+
+## Corepack 兼容策略与统一引导
+归属根 scripts、CI 与部署文档；消费者本地开发、GitHub Actions、Workers Builds。保留 pnpm/业务依赖版本、锁文件及全局 pnpm；不新增共享包。
+- [x] CLI 测试先行：本地 Node 范围、CI 精确版本、兼容 Corepack、缺失/未知版本引导、错误哈希与失败停止。
+- [x] 根命令集中引导与 Cloudflare build/deploy 流程；更新 CI/文档。
+- [x] 隔离缓存验证 Corepack 0.35/0.36，冻结安装、check、E2E、变异检查。
+- [x] 独立 Standards/Spec 审查、修复；本地全套验收通过。
+- [ ] 创建 PR 并核验 CI；保留人工合并，平台短命令在合并后切换。

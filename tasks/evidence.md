@@ -356,3 +356,16 @@
 - Standards/Spec 独立审查无阻塞。日志 /tmp/palette-corepack-check.log、/tmp/palette-corepack-e2e.log、/tmp/palette-corepack-hash-rejection.log。Cloudflare 命令随合并切换。
 
 - PR #17 CI 全通过后合并 1d8ccf1。Cloudflare 构建 e64c6577 显示其 Corepack 实际为 0.36.0，被预检拒绝。改用 npm exec --package 指定 .corepack-version 的临时命令环境，不修改全局安装；构建/部署均独立包装。
+
+- 固定 Corepack 的 Cloudflare 重试构建 2d167718 成功，生产版本 3ba504f1-c3d9-493a-8d3e-cc948cb58d5a，CLI 确认100%流量。构建与部署各自完成工具链预检，静态资源无更新。线上只读衣橱82件正常，控制台无warn/error。截图 /tmp/palette-corepack-success.png。
+- PR #17 与补充部署文档 PR #18 均经独立审查、CI通过后合并；本地main同步。全局pnpm入口与业务依赖保持不变，完整Corepack接入完成。文档合并触发的下一次构建不计作此次已验证生产版本。
+
+## Corepack 兼容策略（2026-10-30）
+
+- 用户确认保留 Corepack，允许已验证版本；本地 Node 使用 engines 区间，CI/生产固定基线。不改全局 pnpm、业务依赖及锁文件。归属根工具入口，不新增共享包。
+- CLI 测试先行：缺少新入口时失败；实现后 11/11 通过。覆盖兼容版本直接使用、缺失/未知版本固定备用引导、重入停止、npm 缺失/失败退出、Node 本地/CI 区分和命令失败停止。
+- Corepack 0.35.0/0.36.0 在独立缓存中实际首次下载、离线缓存启动、错误 SHA-512 拒绝均通过（2/2）。真实 PATH 移除 Corepack 后 npm 临时引导成功；全局 pnpm symlink 目标未变。日志 /tmp/palette-corepack-compat.log、/tmp/palette-corepack-bootstrap.log。
+- npm exec --yes --package=corepack@0.36.0 -- node scripts/run-toolchain.mjs build 通过冻结安装、完整 check（70 Worker 测试、类型、lint、构建、部署 dry-run）和 high 级审计。既有 1 项 low 开发依赖告警保留，无高危。锁文件零变更。日志 /tmp/palette-corepack-compatible-check.log。
+- 独立子代理完成 Standards/Spec 审查，无阻塞；临时副本删除精确 Node 检查使两项 CLI 测试失败。真实 npm exec 参数验证空格、字面量 shell 符号原样传递。修正文档手工发布例子使用专用 build/deploy 入口。
+- 本轮尚未修改 Cloudflare 控制台或部署生产。保留人工合并：CI 成功后，先合并新入口，再切换平台短命令并验收。旧长命令在过渡期间继续可用；回滚老提交前需恢复旧命令。
+- Corepack 0.36.0 下桌面/手机 E2E 42/42 通过（2.3 分钟）。最终 11 项 CLI 测试和 lint 通过。日志 /tmp/palette-corepack-compatible-e2e.log、/tmp/palette-corepack-cli-final.log。

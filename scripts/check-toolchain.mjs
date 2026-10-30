@@ -1,3 +1,8 @@
-import { checkToolchain } from "./toolchain.mjs";
+import { runToolchain } from "./toolchain.mjs";
 
-checkToolchain();
+try {
+  process.exitCode = runToolchain(["check"]);
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}
