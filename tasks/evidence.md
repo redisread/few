@@ -369,3 +369,9 @@
 - 独立子代理完成 Standards/Spec 审查，无阻塞；临时副本删除精确 Node 检查使两项 CLI 测试失败。真实 npm exec 参数验证空格、字面量 shell 符号原样传递。修正文档手工发布例子使用专用 build/deploy 入口。
 - 本轮尚未修改 Cloudflare 控制台或部署生产。保留人工合并：CI 成功后，先合并新入口，再切换平台短命令并验收。旧长命令在过渡期间继续可用；回滚老提交前需恢复旧命令。
 - Corepack 0.36.0 下桌面/手机 E2E 42/42 通过（2.3 分钟）。最终 11 项 CLI 测试和 lint 通过。日志 /tmp/palette-corepack-compatible-e2e.log、/tmp/palette-corepack-cli-final.log。
+- 已创建 PR #19（提交 20b681a），GitHub quality CI 41052031125 成功，含 Linux 下载验证、完整 check 与 E2E。PR 正文已更新最终结果；保持待人工合并，未修改生产平台命令或部署。
+
+## PR 创建后复审与自动合并（2026-10-30）
+
+- 用户撤销本次保留人工合并的要求：PR 创建后自动调用 code-review 技能，Standards/Spec 独立并行审查，修复复审直到无有效问题；最终 HEAD 的 CI 通过且风险可接受时直接合并。规则集中写入 AGENTS.md。
+- PR #19 审查基线固定为 c35654155d74757d866d858364129ed241d7b8cd；原提交 20b681a 的 CI 已通过，本轮规则提交推送后重新核验最终 HEAD。

@@ -69,4 +69,10 @@
 - [x] 根命令集中引导与 Cloudflare build/deploy 流程；更新 CI/文档。
 - [x] 隔离缓存验证 Corepack 0.35/0.36，冻结安装、check、E2E、变异检查。
 - [x] 独立 Standards/Spec 审查、修复；本地全套验收通过。
-- [ ] 创建 PR 并核验 CI；保留人工合并，平台短命令在合并后切换。
+- [x] 创建 [PR #19](https://github.com/redisread/palette/pull/19)，原提交 quality CI 成功；用户现已授权按 PR 创建后双轴复审结果自动合并，平台短命令在合并后切换。
+
+## PR 创建后审查与自动合并规则
+归属 AGENTS.md 与任务记录；消费者后续开发代理。沿用 PR #19，比较基线 c356541，规格见 docs/research/corepack-fit.md 和用户本轮指示。
+- [x] 写入 PR 创建后自动调用 code-review、双轴复审循环、最终提交 CI 和安全自动合并规则。
+- [ ] 对 PR #19 最终提交执行独立 Standards/Spec，修复后复审。
+- [ ] 核对当前 HEAD 的 CI 后按风险自动合并，继续发布核验。
