@@ -46,3 +46,17 @@ test("断网退出区分已清本机与未能清理，不能给出虚假撤销�
     "local-only",
   );
 });
+
+test("原生启动先同步配置，避免已有工程缺失相机权限说明", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const pkg = JSON.parse(
+    await readFile(new URL("../apps/mobile/package.json", import.meta.url), "utf8"),
+  );
+  for (const platform of ["ios", "android"]) {
+    assert.ok(pkg.scripts[platform].indexOf(`expo prebuild --platform ${platform}`) >= 0);
+    assert.ok(
+      pkg.scripts[platform].indexOf("expo prebuild") <
+        pkg.scripts[platform].indexOf(`expo run:${platform}`),
+    );
+  }
+});
