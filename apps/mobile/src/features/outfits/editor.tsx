@@ -1,4 +1,10 @@
-import { categories, categoryLabels } from "@palette/api/garment-types";
+import {
+  categories,
+  categoryLabels,
+  garmentTypes,
+  seasonLabels,
+  seasons,
+} from "@palette/api/garment-types";
 import { bootstrapSchema, itemListSchema } from "@palette/api/item-contracts";
 import { type OutfitItem, outfitInputSchema } from "@palette/api/outfit-contracts";
 import { createdSchema, outfitResponseSchema } from "@palette/api/responses";
@@ -8,7 +14,7 @@ import { Alert, Text, View } from "react-native";
 import { Button } from "../../components/ui/button";
 import { Card, Choice, Field, LoadState, Page, ui } from "../../components/ui/layout";
 import { cursorQuery, Pager } from "../../components/ui/pager";
-import { errorMessage } from "../../data/api";
+import { ApiError, errorMessage } from "../../data/api";
 import { useFormExit } from "../../data/use-form-exit";
 import { useOperation } from "../../data/use-operation";
 import { useResource } from "../../data/use-resource";
@@ -20,7 +26,7 @@ export default function OutfitEditor() {
   const [mediaBusy, setMediaBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { api } = useWardrobeAccess();
+  const { api, refreshAuth } = useWardrobeAccess();
   const [name, setName] = useState(""),
     [revision, setRevision] = useState(0),
     [selected, setSelected] = useState<OutfitItem[]>([]),
@@ -38,10 +44,15 @@ export default function OutfitEditor() {
     [search, setSearch] = useState(""),
     [query, setQuery] = useState(""),
     [cursors, setCursors] = useState<(string | null)[]>([null]);
-  const picker = useResource(
-    `/api/items?category=${category}&q=${encodeURIComponent(query)}&limit=30${cursorQuery(cursors)}`,
-    itemListSchema,
-  );
+  const [type, setType] = useState("");
+  const [season, setSeason] = useState("");
+  const [scene, setScene] = useState("");
+  const [scenes, setScenes] = useState<{ id: string; name: string }[]>([]);
+  const params = new URLSearchParams({ category, q: query, limit: "30" });
+  if (type) params.set("type", type);
+  if (season) params.set("season", season);
+  if (scene) params.set("scene", scene);
+  const picker = useResource(`/api/items?${params}${cursorQuery(cursors)}`, itemListSchema);
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt 是明确放弃草稿后的重新读取。
   useEffect(() => {
     const c = new AbortController();
@@ -59,6 +70,7 @@ export default function OutfitEditor() {
             .outfit
         : null;
       if (c.signal.aborted) return;
+      setScenes(b.scenes);
       setName(o?.name ?? "");
       setRevision(o?.revision ?? b.revision);
       setSelected(o?.items ?? []);
@@ -72,12 +84,13 @@ export default function OutfitEditor() {
       setLoading(false);
     })().catch((e) => {
       if (!c.signal.aborted) {
+        if (e instanceof ApiError && e.status === 401) refreshAuth();
         setError(errorMessage(e));
         setLoading(false);
       }
     });
     return () => c.abort();
-  }, [api, id, attempt]);
+  }, [api, id, attempt, refreshAuth]);
   const reload = () =>
     Alert.alert("重新载入", "将放弃当前草稿，读取最新穿搭。", [
       { text: "取消", style: "cancel" },
@@ -154,11 +167,71 @@ export default function OutfitEditor() {
                   disabled={op.busy}
                   onPress={() => {
                     setCategory(c);
+                    setType("");
                     setCursors([null]);
                   }}
                 />
               ))}
             </View>
+            <Text style={ui.text}>类型</Text>
+            <View style={ui.row}>
+              {garmentTypes
+                .filter((t) => t.category === category)
+                .map((t) => (
+                  <Choice
+                    key={t.id}
+                    label={t.name}
+                    selected={type === t.id}
+                    disabled={op.busy}
+                    onPress={() => {
+                      setType(type === t.id ? "" : t.id);
+                      setCursors([null]);
+                    }}
+                  />
+                ))}
+            </View>
+            <Text style={ui.text}>季节</Text>
+            <View style={ui.row}>
+              {seasons.map((v) => (
+                <Choice
+                  key={v}
+                  label={seasonLabels[v]}
+                  selected={season === v}
+                  disabled={op.busy}
+                  onPress={() => {
+                    setSeason(season === v ? "" : v);
+                    setCursors([null]);
+                  }}
+                />
+              ))}
+            </View>
+            <Text style={ui.text}>场景</Text>
+            <View style={ui.row}>
+              {scenes.map((v) => (
+                <Choice
+                  key={v.id}
+                  label={v.name}
+                  selected={scene === v.id}
+                  disabled={op.busy}
+                  onPress={() => {
+                    setScene(scene === v.id ? "" : v.id);
+                    setCursors([null]);
+                  }}
+                />
+              ))}
+            </View>
+            <Button
+              label="清空筛选与搜索"
+              disabled={op.busy}
+              onPress={() => {
+                setType("");
+                setSeason("");
+                setScene("");
+                setSearch("");
+                setQuery("");
+                setCursors([null]);
+              }}
+            />
             <Field label="搜索衣物" value={search} onChangeText={setSearch} maxLength={100} />
             <Button
               label="搜索"

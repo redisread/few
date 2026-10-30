@@ -75,6 +75,11 @@ const trashEntry = named.extend({
   typeName: z.string().nullable(),
   dependencies: z.array(named),
 });
+export const trashPageSchema = z.object({
+  entries: z.array(trashEntry.omit({ kind: true, typeName: true, dependencies: true })),
+  revision: revisionSchema,
+  nextCursor: z.string().nullable(),
+});
 export const trashBatchesSchema = z.object({
   batches: z.array(z.object({ id: z.uuid(), createdAt: z.number(), entries: z.array(trashEntry) })),
   revision: revisionSchema,

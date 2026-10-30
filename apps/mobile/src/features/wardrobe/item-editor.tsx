@@ -29,7 +29,7 @@ export default function ItemEditor() {
   const [ready, setReady] = useState(false);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const editing = !!id;
-  const { api } = useWardrobeAccess();
+  const { api, refreshAuth } = useWardrobeAccess();
   const [form, setForm] = useState<ItemInput>({
     ...itemInputSchema.parse({ name: "新衣物", typeId: "top_tshirt" }),
     name: "",
@@ -97,12 +97,13 @@ export default function ItemEditor() {
       setLoading(false);
     })().catch((e) => {
       if (!c.signal.aborted) {
+        if (e instanceof ApiError && e.status === 401) refreshAuth();
         setError(errorMessage(e));
         setLoading(false);
       }
     });
     return () => c.abort();
-  }, [api, id, attempt]);
+  }, [api, id, attempt, refreshAuth]);
   function change<K extends keyof ItemInput>(key: K, value: ItemInput[K]) {
     setForm((f) => ({ ...f, [key]: value }));
     if (key === "typeId") setPlan(null);
@@ -115,6 +116,7 @@ export default function ItemEditor() {
     try {
       await action();
     } catch (e) {
+      if (e instanceof ApiError && e.status === 401) refreshAuth();
       if (!controller.current.signal.aborted)
         setError(
           e instanceof ApiError ? errorMessage(e) : e instanceof Error ? e.message : "保存失败",
@@ -216,24 +218,35 @@ export default function ItemEditor() {
           />
           <Card>
             <Text style={ui.text}>衣物类型</Text>
-            {categories.map((category) => (
-              <View key={category} style={{ gap: 8 }}>
-                <Text style={ui.muted}>{categoryLabels[category]}</Text>
-                <View style={ui.row}>
-                  {garmentTypes
-                    .filter((t) => t.category === category)
-                    .map((t) => (
-                      <Choice
-                        key={t.id}
-                        label={t.name}
-                        selected={form.typeId === t.id}
-                        disabled={busy}
-                        onPress={() => change("typeId", t.id)}
-                      />
-                    ))}
-                </View>
-              </View>
-            ))}
+            <View style={ui.row}>
+              {categories.map((category) => (
+                <Choice
+                  key={category}
+                  label={categoryLabels[category]}
+                  disabled={busy}
+                  selected={garmentTypes.find((t) => t.id === form.typeId)?.category === category}
+                  onPress={() => {
+                    const first = garmentTypes.find((t) => t.category === category);
+                    if (first) change("typeId", first.id);
+                  }}
+                />
+              ))}
+            </View>
+            <View style={ui.row}>
+              {garmentTypes
+                .filter(
+                  (t) => t.category === garmentTypes.find((t) => t.id === form.typeId)?.category,
+                )
+                .map((t) => (
+                  <Choice
+                    key={t.id}
+                    label={t.name}
+                    selected={form.typeId === t.id}
+                    disabled={busy}
+                    onPress={() => change("typeId", t.id)}
+                  />
+                ))}
+            </View>
           </Card>
           <Field
             label="颜色名称"

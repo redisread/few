@@ -12,6 +12,7 @@ import {
   restoreSchema,
   statsSchema,
   trashBatchesSchema,
+  trashPageSchema,
   typePlanSchema,
 } from "@palette/api/responses";
 import { expect, it } from "vitest";
@@ -62,6 +63,8 @@ it("原生真实闭环：上传编辑、类型冲突、穿搭收藏、清理恢�
       app.request(input instanceof URL ? input.toString() : input, init, env),
   });
   const b = await api.request("/api/bootstrap", bootstrapSchema, { method: "POST", body: {} });
+  const scene = b.scenes[0];
+  if (!scene) throw Error("bootstrap缺少默认场景");
   let revision = b.revision;
   const slot = await api.request("/api/assets", assetSchema, { method: "POST", body: {} });
   await api.request(`/api/assets/${slot.id}/content`, assetSchema, {
@@ -78,7 +81,7 @@ it("原生真实闭环：上传编辑、类型冲突、穿搭收藏、清理恢�
         imageIds: [slot.id],
         priceFen: 1999,
         seasons: ["summer"],
-        sceneIds: [b.scenes[0]!.id],
+        sceneIds: [scene.id],
       },
     },
   });
@@ -102,7 +105,7 @@ it("原生真实闭环：上传编辑、类型冲突、穿搭收藏、清理恢�
       category: "top",
       type: "top_shirt",
       season: "summer",
-      scene: b.scenes[0]!.id,
+      scene: scene.id,
     }).toString(),
   );
   expect(filtered.items.map((i) => i.id)).toEqual([top.id]);
@@ -183,6 +186,12 @@ it("原生真实闭环：上传编辑、类型冲突、穿搭收藏、清理恢�
     method: "POST",
     body: { revision, cascade: true },
   });
+  expect(
+    (await api.request("/api/trash?kind=item", trashPageSchema)).entries.map((e) => e.id),
+  ).toEqual([top.id]);
+  expect(
+    (await api.request("/api/trash?kind=outfit", trashPageSchema)).entries.map((e) => e.id),
+  ).toEqual([outfit.id]);
   const trash = await api.request("/api/trash/batches", trashBatchesSchema);
   const batch = trash.batches[0];
   expect(batch?.entries).toHaveLength(2);

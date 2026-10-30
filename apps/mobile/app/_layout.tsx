@@ -17,6 +17,7 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: colors.background },
               headerShadowVisible: false,
               headerBackButtonMenuEnabled: false,
+              headerBackTitle: "返回",
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
