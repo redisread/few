@@ -4,7 +4,8 @@ import { useWardrobeAccess } from "./access";
 import { initialListState, reduceList } from "./list-state";
 import { WardrobeReadError } from "./reader";
 
-export function useItemList(query: string) {
+export function useItemList(query: string, filters = "") {
+  const identity = JSON.stringify([query, filters]);
   const { reader, refreshAuth } = useWardrobeAccess();
   const [state, dispatch] = useReducer(reduceList, initialListState);
   const active = useRef<AbortController | null>(null);
@@ -15,9 +16,9 @@ export function useItemList(query: string) {
       const controller = new AbortController();
       active.current = controller;
       const id = ++sequence.current;
-      dispatch({ type: "start", id, query, append: !!cursor });
+      dispatch({ type: "start", id, query: identity, append: !!cursor });
       try {
-        const data = await reader.list(query, cursor, controller.signal);
+        const data = await reader.list(query, cursor, controller.signal, filters);
         if (!controller.signal.aborted) dispatch({ type: "success", id, data, append: !!cursor });
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -29,7 +30,7 @@ export function useItemList(query: string) {
         });
       }
     },
-    [query, reader, refreshAuth],
+    [query, filters, identity, reader, refreshAuth],
   );
   useFocusEffect(
     useCallback(() => {
@@ -39,7 +40,7 @@ export function useItemList(query: string) {
   );
   return {
     ...state,
-    data: state.query === query ? state.data : null,
+    data: state.query === identity ? state.data : null,
     refresh: () => {
       void load(null);
     },

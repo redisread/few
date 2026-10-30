@@ -1,7 +1,7 @@
 import { garmentTypes, seasonLabels } from "@palette/api/garment-types";
 import type { ItemDetail, Scene } from "@palette/api/item-contracts";
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Button } from "../../components/ui/button";
 import { colors, outline } from "../../theme/tokens";
@@ -15,22 +15,25 @@ export default function ItemScreen() {
   const [data, setData] = useState<{ item: ItemDetail; scenes: Scene[] } | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt 是用户主动重试的触发信号。
-  useEffect(() => {
-    const controller = new AbortController();
-    setData(null);
-    setError("");
-    void Promise.all([reader.detail(id, controller.signal), reader.scenes(controller.signal)])
-      .then(([item, wardrobe]) => {
-        if (!controller.signal.aborted) setData({ item, scenes: wardrobe.scenes });
-      })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
-        if (error instanceof WardrobeReadError && [401, 403].includes(error.status)) refreshAuth();
-        setError(error instanceof WardrobeReadError ? error.message : "网络连接中断，请重试。");
-      });
-    return () => controller.abort();
-  }, [id, reader, refreshAuth, attempt]);
+  useFocusEffect(
+    // biome-ignore lint/correctness/useExhaustiveDependencies: attempt 是用户主动重试的触发信号。
+    useCallback(() => {
+      const controller = new AbortController();
+      setData(null);
+      setError("");
+      void Promise.all([reader.detail(id, controller.signal), reader.scenes(controller.signal)])
+        .then(([item, wardrobe]) => {
+          if (!controller.signal.aborted) setData({ item, scenes: wardrobe.scenes });
+        })
+        .catch((error) => {
+          if (controller.signal.aborted) return;
+          if (error instanceof WardrobeReadError && [401, 403].includes(error.status))
+            refreshAuth();
+          setError(error instanceof WardrobeReadError ? error.message : "网络连接中断，请重试。");
+        });
+      return () => controller.abort();
+    }, [id, reader, refreshAuth, attempt]),
+  );
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const item = data?.item.id === id ? data.item : null;
   return (
@@ -59,6 +62,14 @@ export default function ItemScreen() {
             />
           </View>
           <Text style={styles.title}>{item.name}</Text>
+          <Button
+            label="编辑衣物"
+            onPress={() => router.push({ pathname: "/items/[id]/edit", params: { id } })}
+          />
+          <Button
+            label="复制、清理或删除"
+            onPress={() => router.push({ pathname: "/items/[id]/manage", params: { id } })}
+          />
           <Text style={styles.metadata}>
             {garmentTypes.find((type) => type.id === item.typeId)?.name} ·{" "}
             {item.colorName ?? "未填写颜色"}

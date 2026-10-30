@@ -28,7 +28,7 @@
     "mobile:start": "corepack pnpm --filter @palette/mobile start",
     "mobile:ios": "corepack pnpm --filter @palette/mobile ios",
     "mobile:android": "corepack pnpm --filter @palette/mobile android",
-    "check:mobile": "node --test scripts/expo-compat.test.mjs scripts/mobile-auth.test.mjs scripts/mobile-registration.test.mjs scripts/mobile-wardrobe.test.mjs && corepack pnpm --filter @palette/mobile typecheck && corepack pnpm --filter @palette/mobile export"
+    "check:mobile": "node --test scripts/expo-compat.test.mjs scripts/mobile-auth.test.mjs scripts/mobile-registration.test.mjs scripts/mobile-wardrobe.test.mjs scripts/mobile-mutations.test.mjs scripts/mobile-media.test.mjs && corepack pnpm --filter @palette/mobile typecheck && corepack pnpm --filter @palette/mobile export"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.12",

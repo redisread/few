@@ -95,3 +95,25 @@ test("图片URL按账号隔离且仅允许内部资产ID", () => {
   assert.notEqual(reader.imageURL(id, "owner-a"), reader.imageURL(id, "owner-b"));
   assert.throws(() => reader.imageURL("https://attacker.test", "owner"));
 });
+
+test("筛选跨页保留，不能通过筛选覆写分页大小或任意参数", async () => {
+  let requested;
+  const reader = createWardrobeReader({
+    baseURL: "https://palette.test",
+    getCookie: async () => "cookie",
+    fetch: async (url) => {
+      requested = new URL(url);
+      return Response.json(empty);
+    },
+  });
+  await reader.list(
+    "白色",
+    "next",
+    new AbortController().signal,
+    "category=top&type=top_tshirt&season=summer&scene=scene&limit=999",
+  );
+  assert.equal(requested.searchParams.get("category"), "top");
+  assert.equal(requested.searchParams.get("season"), "summer");
+  assert.equal(requested.searchParams.get("cursor"), "next");
+  assert.equal(requested.searchParams.get("limit"), "30");
+});

@@ -418,3 +418,12 @@
 - pnpm check通过：74项Worker测试、架构/类型/lint、Web构建和生产deploy dry-run；check:mobile通过原生类型、10项新增流程/读取测试与原有检查、iOS/Android Hermes导出。日志 /tmp/palette-mobile-final-check.log、palette-mobile-final-export.log。临时移除旧请求ID保护后迟到响应测试失败，finally恢复；/tmp/palette-mobile-mutation.log。
 - iPhone18Pro/iOS27模拟器实测：应用内注册→验证页、重发倒计时、未验证拒绝、找回邮件通用反馈；仅本地夹具标记已验证后登录。空衣橱→本地API准备32件衣物→下拉刷新、两页、搜索、详情字段及私有图成功；退出切到第二空账号无旧数据。截图 /tmp/palette-mobile-real-detail.png。未发送真实邮件或写入生产。
 - 未增加原生依赖，复用第二步原生开发版；本次Android仅bundle验证，真机与Android原生未验收。已恢复被忽略的生产API地址，重启Metro并停在空白登录页，供用户自己体验。
+- Web E2E 42/42通过（2.8m），high审计仅既有1项low，peers通过。PR #22创建后固定f466ad0...db40522，两个新上下文Standards/Spec均0有效问题。CI41094530932对最终HEAD db40522全部成功（8m33s）；用expected_head_sha守卫自动合并为d28a4d4036c2da131074dbe6b3a21ec063ad0bb9。本地main快进；生产目标账户/Worker/D1/R2核对一致，等待Cloudflare自动发布与线上只读验收。
+- Cloudflare自动构建0c7acad1-4d65-4393-ae6c-afdcc372c23a成功（约5m14s），日志确认d28a4d4，静态资源无更新。Wrangler确认f47f80b9-93f2-44b6-84ba-3fabe3147630承接100%流量。线上刷新衣橱82件、30张图片已加载、应用warn/error为空；无生产业务写入。证据 /tmp/palette-pr22-cloudflare-build.txt、palette-pr22-deploy-after.log、palette-pr22-production-web.png；PR正文同步最终验收。模拟器连接生产并保留空登录表单，/tmp/palette-mobile-registration-production.png。
+
+## 完整移动端 · 2026-10-31 进行中
+
+- 基线 d28a4d4，分支 codex/mobile-complete。所有产品写入复用现有 Web API，没有扩大服务端来源白名单或绕过邮箱验证。
+- 本地 `pnpm check`：30 文件75测试通过，架构、类型、lint、Web构建和Worker dry-run通过。`pnpm check:mobile`：原生单测、TS与iOS/Android导出通过（后续导航/演示增量需最终复跑）。
+- `tests/mobile-workflow.test.ts` 验证真实本地D1/R2上传、创建编辑、类型冲突、收藏、清理/恢复、级联删除/批次恢复、统计、资料及错误Origin拒绝；筛选集成再次通过。`mobile-media.test.mjs` 验证尺寸/金额与上传部分失败保留资产ID。
+- iOS含新媒体模块原生构建进行中。Mac未安装Android SDK/JDK；增加预装SDK的CI原生构建及内部APK产物，结果尚未确认。未声明真机相机或商店上架验收完成。

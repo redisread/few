@@ -10,10 +10,17 @@ import {
 } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { Button } from "../../components/ui/button";
+import { type ApiClient, createApi } from "../../data/api";
 import { authClient, authConfig } from "../auth/client";
 import { createWardrobeReader, type WardrobeReader } from "./reader";
 
-type Access = { ownerId: string; cookie: string; reader: WardrobeReader; refreshAuth: () => void };
+type Access = {
+  api: ApiClient;
+  ownerId: string;
+  cookie: string;
+  reader: WardrobeReader;
+  refreshAuth: () => void;
+};
 const AccessContext = createContext<Access | null>(null);
 export function WardrobeAccess({ children }: { children: ReactNode }) {
   const session = authClient.useSession();
@@ -57,9 +64,13 @@ export function WardrobeAccess({ children }: { children: ReactNode }) {
       }),
     [],
   );
+  const api = useMemo(
+    () => createApi({ baseURL: authConfig.baseURL, getCookie: () => authClient.getCookie() }),
+    [],
+  );
   const access = useMemo(
-    () => ({ ownerId, cookie: cookie ?? "", reader, refreshAuth }),
-    [ownerId, cookie, reader, refreshAuth],
+    () => ({ api, ownerId, cookie: cookie ?? "", reader, refreshAuth }),
+    [api, ownerId, cookie, reader, refreshAuth],
   );
   if (error)
     return (
