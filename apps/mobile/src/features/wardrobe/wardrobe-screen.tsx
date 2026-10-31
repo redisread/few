@@ -237,9 +237,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, paddingBottom: 36, maxWidth: 720, width: "100%", alignSelf: "center" },
   header: { gap: 12, paddingBottom: 16 },
-  brand: { fontSize: 30, fontWeight: "900", color: colors.ink },
-  wordmark: { fontSize: 18, color: colors.primary },
-  title: { fontSize: 28, fontWeight: "800", color: colors.ink },
   description: { fontSize: 14, lineHeight: 22, color: colors.muted },
   search: { flexDirection: "row", alignItems: "center", gap: 8 },
   searchInput: {

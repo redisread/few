@@ -112,14 +112,6 @@ export default function ItemScreen() {
   );
 }
 const styles = StyleSheet.create({
-  content: {
-    padding: 24,
-    paddingBottom: 48,
-    gap: 16,
-    maxWidth: 640,
-    width: "100%",
-    alignSelf: "center",
-  },
   picture: {
     ...outline,
     minHeight: 300,

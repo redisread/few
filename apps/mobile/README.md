@@ -53,7 +53,7 @@ node scripts/run-toolchain.mjs pnpm check:architecture
 
 开发版默认连接 `http://localhost:5173`，请先在根目录另开终端运行 `node scripts/run-toolchain.mjs pnpm db:migrate:local` 和 `node scripts/run-toolchain.mjs pnpm dev`。本地数据库与生产分开，本地不能使用生产账号直接登录。测试使用本地测试账号；邮箱验证不能通过移动端绕过。
 
-体验现有 Web 账号时，将 `apps/mobile/.env.local` 中的 `EXPO_PUBLIC_API_URL` 设置为 `https://palette.jiahongw.com`，重新启动 Metro，再输入自己的已验证账号。该变量仅含公开站点地址，绝不能放密码或 API 密钥。发布版必须显式配置 HTTPS 地址，未配置则失败，不默默连接生产。
+体验现有 Web 账号时，将 `apps/mobile/.env.local` 中的 `EXPO_PUBLIC_API_URL` 设置为 `https://palette.jiahongw.com`，重新启动 Metro，再输入自己的已验证账号。该变量仅含公开站点地址，绝不能放密码或 API 密钥。 切换环境后使用 `node scripts/run-toolchain.mjs pnpm mobile:start --clear` 清理 Metro 缓存，并在开发版登录页核对「当前连接」后再进行写入验收；环境变量声明不等于设备已加载的新地址。发布版必须显式配置 HTTPS 地址，未配置则失败，不默默连接生产。
 
 Android 模拟器连接本机服务需配置 `http://10.0.2.2:5173`；iPhone 真机需 Mac 的局域网地址，并让 Vite 监听该地址。此时验证/重置密码页面的 APP_URL 也须匹配服务地址，避免可信来源检查失败。生产地址无需这些本地网络设置。
 

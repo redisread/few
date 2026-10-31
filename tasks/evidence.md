@@ -449,3 +449,6 @@
 - 用户完成 grilling 确认：全页面、原品牌、衣橱精简双列、穿搭单列整卡、详情图集/操作分层、分组表单固定保存、独立选衣并保留草稿。归属 apps/mobile，不新增依赖或服务端变更。
 - 新增 mobile-form-layout 与 mobile-outfit-layout 测试共4项，代理执行先红后绿；迟到测量保护和40件上限条件变异分别被测试捕获，原文件已恢复。移动端类型检查通过；完整检查和原生验收进行中。
 - 固定操作栏使用 RN KeyboardAvoidingView 并测量页面顶部偏移，选衣使用原生全屏 Modal 和 onRequestClose；实现依据 https://reactnative.dev/docs/keyboardavoidingview 与 https://reactnative.dev/docs/modal 。未新增提供商或付费依赖。
+- 本地 pnpm check：30文件76项Worker测试、类型/lint/架构/build/deploy dry-run成功；pnpm check:mobile：24测试及双平台Hermes导出成功。日志 /tmp/palette-layout-check.log、/tmp/palette-layout-mobile.log。iOS Debug编译0错误2上游脚本警告，/tmp/palette-layout-ios.log。
+- PR #24，固定基线f8caf9b与bb0471d进行PR后独立Standards/Spec，均0未解决有效问题。初始21e306c双轴也通过。最终有选衣顶部/添加入口前移及移除重复左右安全区的小调整，需最终提交复审。
+- iPhone18Pro/iOS27.0实测：衣橱首屏两排卡片；搜索“白”返回7件；详情底部编辑；软件键盘上方保留保存；无效日期在折叠后保存自动展开定位；返回草稿确认；穿搭选择5→6件、关闭重开仍勾选、恢复5件并保存返回详情。上述首次验收后发现Metro地址缓存仍指向生产，实际为公开演示账号（一次保存原有5件穿搭），未操作个人账号。不能将此记作本地写入验收；正在清缓存并核对登录页连接后重验。

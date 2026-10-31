@@ -159,6 +159,7 @@ export default function OutfitEditor() {
             <Text style={ui.muted}>
               上装最多3件，下装／连体／鞋履各1件。还没搭配完整也可以保存。
             </Text>
+            <Button label="添加衣物" onPress={() => setPickerOpen(true)} disabled={op.busy} />
             <Combination
               items={selected}
               onRemove={(itemId) =>
@@ -166,7 +167,6 @@ export default function OutfitEditor() {
               }
               disabled={op.busy}
             />
-            <Button label="添加衣物" onPress={() => setPickerOpen(true)} disabled={op.busy} />
           </Card>
           <ImageEditor
             onBusyChange={setMediaBusy}
@@ -181,12 +181,8 @@ export default function OutfitEditor() {
             presentationStyle="fullScreen"
             onRequestClose={() => setPickerOpen(false)}
           >
-            <SafeAreaView
-              style={{ flex: 1, backgroundColor: colors.background }}
-              edges={["top", "left", "right"]}
-            >
+            <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
               <Page
-                title="选择衣物"
                 footer={
                   <Button
                     variant="primary"
@@ -195,11 +191,19 @@ export default function OutfitEditor() {
                   />
                 }
               >
-                <Button
-                  variant="ghost"
-                  label="关闭，保留已选"
-                  onPress={() => setPickerOpen(false)}
-                />
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                  }}
+                >
+                  <Text accessibilityRole="header" style={[ui.title, { flex: 1 }]}>
+                    选择衣物
+                  </Text>
+                  <Button variant="ghost" label="关闭" onPress={() => setPickerOpen(false)} />
+                </View>
                 <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <Field
