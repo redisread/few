@@ -6,18 +6,28 @@ import {
   outfitResponseSchema,
   outfitsSchema,
 } from "@palette/api/responses";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Heart } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { Button } from "../../components/ui/button";
 import { Card, Choice, LoadState, Page, ui } from "../../components/ui/layout";
 import { cursorQuery, Pager } from "../../components/ui/pager";
 import { useOperation } from "../../data/use-operation";
 import { useResource } from "../../data/use-resource";
+import { colors } from "../../theme/tokens";
 import { useWardrobeAccess } from "../wardrobe/access";
 import { PrivateImage } from "../wardrobe/private-image";
 export const statusLabels = { valid: "有效", draft: "草稿", invalid: "失效" };
-export function Combination({ items }: { items: OutfitItem[] }) {
+export function Combination({
+  items,
+  onRemove,
+  disabled,
+}: {
+  items: OutfitItem[];
+  onRemove?: (id: string) => void;
+  disabled?: boolean;
+}) {
   return (
     <>
       {categories.map((category) => {
@@ -28,7 +38,30 @@ export function Combination({ items }: { items: OutfitItem[] }) {
             <View style={ui.row}>
               {group.map((item) => (
                 <View key={item.id} style={{ width: "46%", gap: 6 }}>
-                  <PrivateImage id={item.imageId} name={item.name} height={130} />
+                  <View>
+                    <PrivateImage id={item.imageId} name={item.name} height={130} />
+                    {onRemove && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`移除 ${item.name}`}
+                        disabled={disabled}
+                        onPress={() => onRemove(item.id)}
+                        style={{
+                          position: "absolute",
+                          top: 0,
+                          right: 0,
+                          minWidth: 44,
+                          minHeight: 44,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          backgroundColor: "#ffffffed",
+                          borderRadius: 22,
+                        }}
+                      >
+                        <Text style={ui.text}>×</Text>
+                      </Pressable>
+                    )}
+                  </View>
                   <Text style={ui.muted}>
                     {item.name}
                     {item.cleared ? "（已清理）" : ""}
@@ -50,9 +83,7 @@ export function OutfitList() {
     outfitsSchema,
   );
   return (
-    <Page title="我的穿搭" onRefresh={r.reload} refreshing={r.loading}>
-      <Text style={ui.muted}>复用已有衣物，保存自己的搭配。</Text>
-      <Button label="创建穿搭" onPress={() => router.push("/outfits/new")} />
+    <Page onRefresh={r.reload} refreshing={r.loading}>
       <View style={ui.row}>
         {Object.entries({
           all: "全部",
@@ -85,7 +116,13 @@ export function OutfitList() {
         </Card>
       )}
       {r.data?.outfits.map((o) => (
-        <Card key={o.id}>
+        <Pressable
+          key={o.id}
+          accessibilityRole="button"
+          accessibilityLabel={`查看${o.name}，${statusLabels[o.status]}`}
+          onPress={() => router.push({ pathname: "/outfits/[id]", params: { id: o.id } })}
+          style={({ pressed }) => [ui.card, { opacity: pressed ? 0.75 : 1 }]}
+        >
           {o.imageId ? (
             <PrivateImage id={o.imageId} name={o.name} height={220} />
           ) : (
@@ -101,11 +138,7 @@ export function OutfitList() {
             {o.name} · {statusLabels[o.status]}
             {o.isFavorite ? " · 已收藏" : ""}
           </Text>
-          <Button
-            label={`查看${o.name}`}
-            onPress={() => router.push({ pathname: "/outfits/[id]", params: { id: o.id } })}
-          />
-        </Card>
+        </Pressable>
       ))}
       <Pager
         cursors={cursors}
@@ -123,10 +156,106 @@ export function OutfitDetail() {
   const op = useOperation();
   const o = r.data?.outfit;
   return (
-    <Page title="穿搭详情" onRefresh={r.reload} refreshing={r.loading}>
+    <Page
+      onRefresh={r.reload}
+      refreshing={r.loading}
+      footer={
+        o ? (
+          <Button
+            variant="primary"
+            label="编辑穿搭"
+            disabled={op.busy}
+            onPress={() => router.push({ pathname: "/outfits/[id]/edit", params: { id } })}
+          />
+        ) : undefined
+      }
+    >
+      <Stack.Screen
+        options={{
+          headerRight: () =>
+            o ? (
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={o.isFavorite ? "取消收藏" : "收藏穿搭"}
+                  accessibilityState={{ selected: o.isFavorite, disabled: op.busy }}
+                  style={{ padding: 12 }}
+                  disabled={op.busy}
+                  onPress={() =>
+                    void op.run(async (signal) => {
+                      await api.request(`/api/outfits/${id}/favorite`, mutationSchema, {
+                        method: "POST",
+                        body: { revision: o.revision, favorite: !o.isFavorite },
+                        signal,
+                      });
+                      r.reload();
+                    })
+                  }
+                >
+                  <Heart
+                    size={24}
+                    color={colors.primary}
+                    fill={o.isFavorite ? colors.primary : "transparent"}
+                  />
+                </Pressable>
+                <Button
+                  label="更多"
+                  variant="ghost"
+                  disabled={op.busy}
+                  onPress={() =>
+                    Alert.alert("穿搭操作", o.name, [
+                      { text: "取消", style: "cancel" },
+                      {
+                        text: "复制穿搭",
+                        onPress: () =>
+                          void op.run(async (signal) => {
+                            const result = await api.request(
+                              `/api/outfits/${id}/copy`,
+                              createdSchema,
+                              {
+                                method: "POST",
+                                body: { revision: o.revision },
+                                signal,
+                              },
+                            );
+                            router.replace({
+                              pathname: "/outfits/[id]/edit",
+                              params: { id: result.id },
+                            });
+                          }),
+                      },
+                      {
+                        text: "移入回收站",
+                        style: "destructive",
+                        onPress: () =>
+                          Alert.alert("删除穿搭", `将“${o.name}”移入回收站，衣物不受影响。`, [
+                            { text: "取消", style: "cancel" },
+                            {
+                              text: "删除",
+                              style: "destructive",
+                              onPress: () =>
+                                void op.run(async (signal) => {
+                                  await api.request(`/api/outfits/${id}/delete`, mutationSchema, {
+                                    method: "POST",
+                                    body: { revision: o.revision },
+                                    signal,
+                                  });
+                                  router.dismissTo("/outfits");
+                                }),
+                            },
+                          ]),
+                      },
+                    ])
+                  }
+                />
+              </View>
+            ) : null,
+        }}
+      />
       <LoadState loading={r.loading} error={r.error} retry={r.reload} />
       {o && (
         <>
+          {o.imageId && <PrivateImage id={o.imageId} name={o.name} height={280} />}
           <Text style={ui.title}>{o.name}</Text>
           <Text style={ui.text}>
             {statusLabels[o.status]}
@@ -142,66 +271,10 @@ export function OutfitDetail() {
                 : "完整搭配需要上装＋下装＋鞋履，或连体＋鞋履。"}
             </Text>
           )}
-          {o.imageId && <PrivateImage id={o.imageId} name={o.name} height={280} />}
           <Card>
             <Combination items={o.items} />
             {!o.items.length && <Text style={ui.muted}>尚未选择衣物。</Text>}
           </Card>
-          <Button
-            label="编辑穿搭"
-            disabled={op.busy}
-            onPress={() => router.push({ pathname: "/outfits/[id]/edit", params: { id } })}
-          />
-          <Button
-            label={o.isFavorite ? "取消收藏" : "收藏穿搭"}
-            disabled={op.busy}
-            onPress={() =>
-              void op.run(async (signal) => {
-                await api.request(`/api/outfits/${id}/favorite`, mutationSchema, {
-                  method: "POST",
-                  body: { revision: o.revision, favorite: !o.isFavorite },
-                  signal,
-                });
-                r.reload();
-              })
-            }
-          />
-          <Button
-            label="复制穿搭"
-            disabled={op.busy}
-            onPress={() =>
-              void op.run(async (signal) => {
-                const result = await api.request(`/api/outfits/${id}/copy`, createdSchema, {
-                  method: "POST",
-                  body: { revision: o.revision },
-                  signal,
-                });
-                router.replace({ pathname: "/outfits/[id]/edit", params: { id: result.id } });
-              })
-            }
-          />
-          <Button
-            label="移入回收站"
-            disabled={op.busy}
-            onPress={() =>
-              Alert.alert("删除穿搭", `将“${o.name}”移入回收站，衣物不受影响。`, [
-                { text: "取消", style: "cancel" },
-                {
-                  text: "删除",
-                  style: "destructive",
-                  onPress: () =>
-                    void op.run(async (signal) => {
-                      await api.request(`/api/outfits/${id}/delete`, mutationSchema, {
-                        method: "POST",
-                        body: { revision: o.revision },
-                        signal,
-                      });
-                      router.dismissTo("/outfits");
-                    }),
-                },
-              ])
-            }
-          />
         </>
       )}
       {!!op.error && (

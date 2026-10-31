@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Text } from "react-native";
 import { Button } from "../../components/ui/button";
-import { Card, Field, Page, ui } from "../../components/ui/layout";
+import { Card, Field, Page, Section, SettingsRow, ui } from "../../components/ui/layout";
 import { useOperation } from "../../data/use-operation";
 import { authClient } from "../auth/client";
 import { SignOutButton } from "../auth/session-gate";
@@ -13,20 +13,26 @@ export default function Account() {
   const session = authClient.useSession();
   const { api } = useWardrobeAccess();
   const op = useOperation();
+  const [editing, setEditing] = useState(false);
   const [name, setName] = useState(session.data?.user.name ?? "");
   useEffect(() => setName(session.data?.user.name ?? ""), [session.data?.user.name]);
   const demo = session.data?.user.email === "palette-test@palette.jiahongw.com";
   return (
-    <Page title="个人中心">
+    <Page>
       <Card>
-        <Text style={ui.text}>{session.data?.user.email}</Text>
+        <Text style={ui.title}>{session.data?.user.name || "我的衣谱"}</Text>
+        <Text style={ui.muted}>{session.data?.user.email}</Text>
         <Text style={ui.muted}>邮箱已验证 · 与网页版共用账号与数据</Text>
         {demo ? (
           <Text style={ui.muted}>
             公开演示账号：访客共用数据，每天北京时间04:00重置。账号资料不可修改。
           </Text>
         ) : (
-          <>
+          <Section
+            title="编辑个人资料"
+            expanded={editing}
+            onToggle={() => setEditing((value) => !value)}
+          >
             <Field
               label="显示名称"
               value={name}
@@ -35,6 +41,7 @@ export default function Account() {
               editable={!op.busy}
             />
             <Button
+              variant="primary"
               label={op.busy ? "保存中…" : "保存资料"}
               disabled={op.busy}
               onPress={() => {
@@ -54,11 +61,21 @@ export default function Account() {
                 });
               }}
             />
-          </>
+          </Section>
         )}
       </Card>
-      <Button label="回收站" onPress={() => router.push("/trash")} />
-      <Button label="清理历史" onPress={() => router.push("/clearances")} />
+      <Card>
+        <SettingsRow
+          label="回收站"
+          detail="查看与恢复已删除的内容"
+          onPress={() => router.push("/trash")}
+        />
+        <SettingsRow
+          label="清理历史"
+          detail="查看衣物去向与恢复记录"
+          onPress={() => router.push("/clearances")}
+        />
+      </Card>
       <Card>
         <Text style={ui.text}>关于衣谱</Text>
         <Text style={ui.muted}>

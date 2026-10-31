@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { Button } from "../../components/ui/button";
-import { Card, Choice, Field, LoadState, Page, ui } from "../../components/ui/layout";
+import { Card, Choice, Field, LoadState, Page, Section, ui } from "../../components/ui/layout";
 import { useOperation } from "../../data/use-operation";
 import { useResource } from "../../data/use-resource";
 import { useWardrobeAccess } from "../wardrobe/access";
@@ -13,6 +13,7 @@ export default function ItemActions() {
   const { api } = useWardrobeAccess();
   const resource = useResource(`/api/items/${id}/impact`, impactSchema);
   const op = useOperation();
+  const [clearing, setClearing] = useState(false);
   const today = new Date();
   const [date, setDate] = useState(
     `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`,
@@ -63,7 +64,7 @@ export default function ItemActions() {
     );
   }
   return (
-    <Page title="管理衣物" onRefresh={resource.reload} refreshing={resource.loading}>
+    <Page onRefresh={resource.reload} refreshing={resource.loading}>
       <LoadState loading={resource.loading} error={resource.error} retry={resource.reload} />
       {data && (
         <>
@@ -98,6 +99,7 @@ export default function ItemActions() {
               </Text>
               <Text style={ui.muted}>{data.clearance.reason || "未填写原因"}</Text>
               <Button
+                variant="primary"
                 label="恢复到衣橱"
                 disabled={op.busy}
                 onPress={() =>
@@ -115,8 +117,11 @@ export default function ItemActions() {
               />
             </Card>
           ) : (
-            <Card>
-              <Text style={ui.text}>清理衣物</Text>
+            <Section
+              title="清理衣物"
+              expanded={clearing}
+              onToggle={() => setClearing((value) => !value)}
+            >
               <Field
                 label="清理日期（YYYY-MM-DD）"
                 value={date}
@@ -143,18 +148,24 @@ export default function ItemActions() {
                 multiline
                 editable={!op.busy}
               />
-              <Button label="查看影响并清理" onPress={clear} disabled={op.busy} />
-            </Card>
+              <Button variant="primary" label="查看影响并清理" onPress={clear} disabled={op.busy} />
+            </Section>
           )}
           <Card>
             <Text style={ui.text}>删除与清理不同，删除后进入回收站。</Text>
             <Button
+              variant="danger"
               label="仅删除衣物"
               onPress={() => remove(false)}
               disabled={op.busy || data.outfits.length > 0}
             />
             {data.outfits.length > 0 && (
-              <Button label="删除衣物及关联穿搭" onPress={() => remove(true)} disabled={op.busy} />
+              <Button
+                variant="danger"
+                label="删除衣物及关联穿搭"
+                onPress={() => remove(true)}
+                disabled={op.busy}
+              />
             )}
           </Card>
         </>

@@ -16,7 +16,7 @@ export function ClearanceHistory() {
     clearancePageSchema,
   );
   return (
-    <Page title="清理历史" onRefresh={r.reload} refreshing={r.loading}>
+    <Page onRefresh={r.reload} refreshing={r.loading}>
       <View style={ui.row}>
         <Choice
           label="当前已清理"
@@ -69,7 +69,7 @@ function TrashBatches() {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const r = useResource(`/api/trash/batches?limit=10${cursorQuery(cursors)}`, trashBatchesSchema);
   return (
-    <Page title="回收站" onRefresh={r.reload} refreshing={r.loading}>
+    <Page onRefresh={r.reload} refreshing={r.loading}>
       <Text style={ui.muted}>衣物恢复后统一回到在用；不提供永久删除。</Text>
       <LoadState loading={r.loading} error={r.error} retry={r.reload} />
       {r.data && (

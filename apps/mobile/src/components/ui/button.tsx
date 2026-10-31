@@ -1,14 +1,16 @@
 import { Pressable, StyleSheet, Text } from "react-native";
-import { colors, outline } from "../../theme/tokens";
+import { colors } from "../../theme/tokens";
 
 export function Button({
   label,
   onPress,
   disabled = false,
+  variant = "secondary",
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  variant?: "primary" | "secondary" | "ghost" | "danger";
 }) {
   return (
     <Pressable
@@ -18,26 +20,42 @@ export function Button({
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.button,
-        disabled && { opacity: 0.5 },
-        pressed && styles.pressed,
+        styles[variant],
+        disabled && { opacity: 0.45 },
+        pressed && { opacity: 0.72 },
       ]}
     >
-      <Text style={styles.label}>{label}</Text>
+      <Text
+        style={[
+          styles.label,
+          {
+            color:
+              variant === "primary"
+                ? colors.white
+                : variant === "danger"
+                  ? colors.danger
+                  : colors.primary,
+          },
+        ]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
-
 const styles = StyleSheet.create({
   button: {
-    ...outline,
-    backgroundColor: colors.primary,
-    minHeight: 52,
-    paddingHorizontal: 20,
+    minHeight: 48,
+    paddingHorizontal: 16,
     paddingVertical: 12,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "3px 3px 0px #1a1d1f",
+    flexShrink: 1,
   },
-  pressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: "1px 1px 0px #1a1d1f" },
-  label: { color: colors.white, fontSize: 17, fontWeight: "700" },
+  primary: { backgroundColor: colors.primary },
+  secondary: { backgroundColor: colors.secondary },
+  ghost: { backgroundColor: "transparent" },
+  danger: { backgroundColor: "#fbece8" },
+  label: { fontSize: 16, fontWeight: "700", textAlign: "center" },
 });

@@ -421,7 +421,7 @@
 - Web E2E 42/42通过（2.8m），high审计仅既有1项low，peers通过。PR #22创建后固定f466ad0...db40522，两个新上下文Standards/Spec均0有效问题。CI41094530932对最终HEAD db40522全部成功（8m33s）；用expected_head_sha守卫自动合并为d28a4d4036c2da131074dbe6b3a21ec063ad0bb9。本地main快进；生产目标账户/Worker/D1/R2核对一致，等待Cloudflare自动发布与线上只读验收。
 - Cloudflare自动构建0c7acad1-4d65-4393-ae6c-afdcc372c23a成功（约5m14s），日志确认d28a4d4，静态资源无更新。Wrangler确认f47f80b9-93f2-44b6-84ba-3fabe3147630承接100%流量。线上刷新衣橱82件、30张图片已加载、应用warn/error为空；无生产业务写入。证据 /tmp/palette-pr22-cloudflare-build.txt、palette-pr22-deploy-after.log、palette-pr22-production-web.png；PR正文同步最终验收。模拟器连接生产并保留空登录表单，/tmp/palette-mobile-registration-production.png。
 
-## 完整移动端 · 2026-10-31 进行中
+## 完整移动端 · 2026-10-31 已交付
 
 - 基线 d28a4d4，分支 codex/mobile-complete。所有产品写入复用现有 Web API，没有扩大服务端来源白名单或绕过邮箱验证。
 - 本地 `pnpm check`：30 文件75测试通过，架构、类型、lint、Web构建和Worker dry-run通过。`pnpm check:mobile`：原生单测、TS与iOS/Android导出通过（后续导航/演示增量需最终复跑）。
@@ -432,3 +432,25 @@
 - 本地撤销演示会话后，编辑保存触发401并回到登录页；SQL确认“失效会话不得保存”记录数为0。重新进入演示正常。所有数据操作仅本地。
 - PR后Spec发现草稿缺项提示不足：测试先失败，再由Web现有inspectOutfit返回missingGroups，移动端格式化；4种组合测试通过。最终本地check为30文件76测试通过，mobile19测试与双平台导出通过；audit仅1 low，Expo依赖兼容检查通过。
 - 原生相机点击暴露旧生成工程缺少NSCameraUsageDescription导致退出；已调整两平台启动入口先prebuild，再run。重新生成后的Info.plist含中文相机/照片说明，无麦克风说明，原生重编译与权限路径正在复验，不能用此前构建代替此项通过。
+
+- 最终985b7d2：PR后独立Standards/Spec均0未解决有效问题；CI41106262787的quality与android全部成功。Android原生Gradle构建19m49s，下载APK33779003字节，核对内置JS、25个arm64库及生产地址，SHA256 d1a09d262ed2db7525201a6775e18d4e90eba11a9475b87dabfb57baeab93f66。
+- iOS Release原生编译成功（0 errors、3上游构建警告），相机中文权限弹窗和拒绝后表单恢复实测通过。关闭Metro后直接启动生产版，演示登录、22件衣物详情、6套穿搭与会话重启恢复通过。制品、截图和指南位于被忽略的apps/mobile/dist/delivery/；Android真机UI、真实拍摄和iPhone签名安装未验收。
+- PR #23已按预期HEAD守卫自动合并为f8caf9b9fa5bdc3f51e818428a1efec8872f5f13，本地main快进。Cloudflare构建de57bd73-cad4-47fb-a042-e3c96109f477已触发对应提交，生产验收继续。
+
+- 最终20项移动端单测通过（/tmp/palette-complete-mobile-unit-final.log）。Cloudflare自动构建de57bd73成功3m5s，对应f8caf9b；新版本ee6b3c55-dcc8-4ee2-9c4e-f5c3af252dd7承接100%流量。生产Web刷新82件衣物、31张图片加载、warn/error为空；原生生产草稿显示“还缺：下装；或连体”。PR正文同步完整验收；没有个人生产衣橱写入。
+- 最终验收日志：/tmp/palette-complete-ci.log、/tmp/palette-complete-ios-release.log、/tmp/palette-pr23-cloudflare-build.txt、/tmp/palette-pr23-deploy-after.log。开发服务已停止，ignored .env.local已恢复生产地址。最终合并后的任务勾选与验收补记保留在本地任务文件，代码全部位于已合并的PR #23。
+
+## iOS 测试路线调研 · 2026-10-31
+
+- 使用 research 技能委派独立研究代理，基于 Apple、Expo、React Native、Maestro 与 Detox 官方资料，保存 docs/research/ios-testing-workflow.md。主代理核对当前 manifest、CI、Playwright 配置及测试实现，检查报告相对链接无缺失。区分历史验证与本次静态调查；未安装工具、运行新测试或改变生产。建议先真机验收与五条原生自动回归，再按需求接入 TestFlight；不将官方指南视为行业采用率统计。
+
+## 移动端布局舒适度 · 2026-11-01
+
+- 用户完成 grilling 确认：全页面、原品牌、衣橱精简双列、穿搭单列整卡、详情图集/操作分层、分组表单固定保存、独立选衣并保留草稿。归属 apps/mobile，不新增依赖或服务端变更。
+- 新增 mobile-form-layout 与 mobile-outfit-layout 测试共4项，代理执行先红后绿；迟到测量保护和40件上限条件变异分别被测试捕获，原文件已恢复。移动端类型检查通过；完整检查和原生验收进行中。
+- 固定操作栏使用 RN KeyboardAvoidingView 并测量页面顶部偏移，选衣使用原生全屏 Modal 和 onRequestClose；实现依据 https://reactnative.dev/docs/keyboardavoidingview 与 https://reactnative.dev/docs/modal 。未新增提供商或付费依赖。
+- 本地 pnpm check：30文件76项Worker测试、类型/lint/架构/build/deploy dry-run成功；pnpm check:mobile：24测试及双平台Hermes导出成功。日志 /tmp/palette-layout-check.log、/tmp/palette-layout-mobile.log。iOS Debug编译0错误2上游脚本警告，/tmp/palette-layout-ios.log。
+- PR #24，固定基线f8caf9b与bb0471d进行PR后独立Standards/Spec，均0未解决有效问题。初始21e306c双轴也通过。最终有选衣顶部/添加入口前移及移除重复左右安全区的小调整，需最终提交复审。
+- iPhone18Pro/iOS27.0实测：衣橱首屏两排卡片；搜索“白”返回7件；详情底部编辑；软件键盘上方保留保存；无效日期在折叠后保存自动展开定位；返回草稿确认；穿搭选择5→6件、关闭重开仍勾选、恢复5件并保存返回详情。上述首次验收后发现Metro地址缓存仍指向生产，实际为公开演示账号（一次保存原有5件穿搭），未操作个人账号。不能将此记作本地写入验收；正在清缓存并核对登录页连接后重验。
+- 后续核验：单纯命令行 EXPO_PUBLIC_API_URL 与 --clear 未改变客户端实际地址；将本机被忽略 .env.local 改为 localhost 后，开发应用热更新读取本地23件（包含仅本地的双图验收记录）。因此地址问题不能仅归因为缓存。原生修改该记录名称并保存后，本地API回读名称与两张图片均正确。
+- 图集两张不同私有图片加载成功；CUA拖动未产生可确认的横滑结果，不计作手势通过。增加44点上一张/下一张辅助入口，原生实测切到第二张logo且页码2/2、末页下一张禁用。清理/复制收纳页与删除影响确认正常，本地测试衣物已通过原生界面软删除。

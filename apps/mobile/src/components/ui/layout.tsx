@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react-native";
+import { type ComponentRef, type ReactNode, type RefObject, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,21 +12,22 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, outline } from "../../theme/tokens";
 import { Button } from "./button";
 export const ui = StyleSheet.create({
   page: {
-    padding: 20,
-    paddingBottom: 48,
-    gap: 18,
+    padding: 16,
+    paddingBottom: 28,
+    gap: 20,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",
   },
-  title: { fontSize: 28, fontWeight: "800", color: colors.ink },
+  title: { fontSize: 26, fontWeight: "800", color: colors.ink },
   text: { fontSize: 16, lineHeight: 25, color: colors.ink },
   muted: { fontSize: 14, lineHeight: 23, color: colors.muted },
-  card: { ...outline, padding: 18, gap: 12, backgroundColor: colors.white },
+  card: { ...outline, padding: 16, gap: 14, backgroundColor: colors.white },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   input: {
     ...outline,
@@ -43,29 +45,65 @@ export function Page({
   title,
   refreshing = false,
   onRefresh,
+  footer,
+  scrollRef,
 }: {
   children: ReactNode;
   title?: string;
   refreshing?: boolean;
   onRefresh?: () => void;
+  footer?: ReactNode;
+  scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>;
 }) {
+  const insets = useSafeAreaInsets();
+  const frame = useRef<ComponentRef<typeof View>>(null);
+  const [top, setTop] = useState(0);
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    <View
+      ref={frame}
+      collapsable={false}
+      style={{ flex: 1, paddingLeft: insets.left, paddingRight: insets.right }}
+      onLayout={() => frame.current?.measureInWindow((_x, y) => setTop(y))}
     >
-      <ScrollView
-        contentContainerStyle={ui.page}
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
-        }
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={Platform.OS === "ios" ? top : 0}
       >
-        {title && <Text style={ui.title}>{title}</Text>}
-        {children}
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={[
+            ui.page,
+            !footer && { paddingBottom: Math.max(insets.bottom, 28) },
+          ]}
+          keyboardDismissMode="on-drag"
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
+          }
+        >
+          {title && <Text style={ui.title}>{title}</Text>}
+          {children}
+        </ScrollView>
+        {footer && (
+          <View
+            style={{
+              backgroundColor: colors.background,
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              paddingHorizontal: 16,
+              paddingTop: 10,
+              paddingBottom: Math.max(insets.bottom, 12),
+            }}
+          >
+            <View style={{ width: "100%", maxWidth: 720, alignSelf: "center", gap: 8 }}>
+              {footer}
+            </View>
+          </View>
+        )}
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 export function Card({ children }: { children: ReactNode }) {
@@ -124,6 +162,8 @@ export function Choice({
       style={{
         ...outline,
         borderRadius: 22,
+        minHeight: 44,
+        justifyContent: "center",
         paddingVertical: 10,
         paddingHorizontal: 14,
         backgroundColor: selected ? colors.primary : colors.white,
@@ -155,5 +195,66 @@ export function LoadState({
         </Card>
       )}
     </>
+  );
+}
+
+export function Section({
+  title,
+  children,
+  expanded,
+  onToggle,
+}: {
+  title: string;
+  children: ReactNode;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <View style={ui.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        onPress={onToggle}
+        style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 12 }}
+      >
+        <Text style={[ui.text, { flex: 1, fontWeight: "700" }]}>{title}</Text>
+        <ChevronDown
+          size={20}
+          color={colors.muted}
+          style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}
+        />
+      </Pressable>
+      {expanded && children}
+    </View>
+  );
+}
+
+export function SettingsRow({
+  label,
+  detail,
+  onPress,
+}: {
+  label: string;
+  detail?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 52,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={ui.text}>{label}</Text>
+        {detail && <Text style={ui.muted}>{detail}</Text>}
+      </View>
+      <ChevronRight size={20} color={colors.muted} />
+    </Pressable>
   );
 }
