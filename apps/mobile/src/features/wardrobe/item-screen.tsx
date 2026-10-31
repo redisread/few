@@ -1,12 +1,13 @@
 import { garmentTypes, seasonLabels } from "@palette/api/garment-types";
 import type { ItemDetail, Scene } from "@palette/api/item-contracts";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Button } from "../../components/ui/button";
+import { Page } from "../../components/ui/layout";
 import { colors, outline } from "../../theme/tokens";
 import { useWardrobeAccess } from "./access";
-import { PrivateImage } from "./private-image";
+import { ImageGallery } from "./image-gallery";
 import { WardrobeReadError } from "./reader";
 
 export default function ItemScreen() {
@@ -34,10 +35,31 @@ export default function ItemScreen() {
       return () => controller.abort();
     }, [id, reader, refreshAuth, attempt]),
   );
-  const back = () => router.dismissTo("/");
   const item = data?.item.id === id ? data.item : null;
   return (
-    <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
+    <Page
+      footer={
+        item && (
+          <Button
+            variant="primary"
+            label="编辑衣物"
+            onPress={() => router.push({ pathname: "/items/[id]/edit", params: { id } })}
+          />
+        )
+      }
+    >
+      <Stack.Screen
+        options={{
+          headerRight: () =>
+            item ? (
+              <Button
+                variant="ghost"
+                label="更多"
+                onPress={() => router.push({ pathname: "/items/[id]/manage", params: { id } })}
+              />
+            ) : null,
+        }}
+      />
       {error ? (
         <View style={styles.note}>
           <Text accessibilityRole="alert" style={styles.text}>
@@ -52,24 +74,13 @@ export default function ItemScreen() {
         </View>
       ) : (
         <>
-          <View style={styles.picture}>
-            <PrivateImage
-              key={item.imageIds[0] ?? "empty"}
-              id={item.imageIds[0] ?? null}
-              name={item.name}
-              height={300}
-              background={item.colorHex}
-            />
-          </View>
+          <ImageGallery
+            key={item.id}
+            ids={item.imageIds}
+            name={item.name}
+            background={item.colorHex}
+          />
           <Text style={styles.title}>{item.name}</Text>
-          <Button
-            label="编辑衣物"
-            onPress={() => router.push({ pathname: "/items/[id]/edit", params: { id } })}
-          />
-          <Button
-            label="复制、清理或删除"
-            onPress={() => router.push({ pathname: "/items/[id]/manage", params: { id } })}
-          />
           <Text style={styles.metadata}>
             {garmentTypes.find((type) => type.id === item.typeId)?.name} ·{" "}
             {item.colorName ?? "未填写颜色"}
@@ -95,22 +106,16 @@ export default function ItemScreen() {
             <Text style={styles.description}>购入日期：{item.purchasedOn || "未填写"}</Text>
             <Text style={styles.description}>备注：{item.notes || "未填写"}</Text>
           </View>
-          {item.imageIds.slice(1).map((imageId, index) => (
-            <View key={imageId} style={styles.picture}>
-              <PrivateImage id={imageId} name={`${item.name} 图片 ${index + 2}`} height={300} />
-            </View>
-          ))}
         </>
       )}
-      <Button label="回到衣橱" onPress={back} />
-    </ScrollView>
+    </Page>
   );
 }
 const styles = StyleSheet.create({
   content: {
     padding: 24,
     paddingBottom: 48,
-    gap: 24,
+    gap: 16,
     maxWidth: 640,
     width: "100%",
     alignSelf: "center",
@@ -122,7 +127,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
     backgroundColor: colors.secondary,
-    boxShadow: "4px 4px 0px #1a1d1f",
   },
   title: { fontSize: 28, fontWeight: "800", color: colors.ink },
   metadata: { fontSize: 17, lineHeight: 26, color: colors.muted },

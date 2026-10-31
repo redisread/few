@@ -190,6 +190,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
                 </Text>
               ) : null}
               <Button
+                variant="primary"
                 label={busy ? "请稍候…" : action}
                 disabled={busy || (mode === "verify" && resendSeconds > 0)}
                 onPress={() => {
@@ -200,8 +201,26 @@ export function SessionGate({ children }: { children: ReactNode }) {
                 <>
                   <Button label="进入演示" disabled={busy} onPress={() => void enterDemo()} />
                   <Text style={styles.body}>演示数据公开共享，每天北京时间04:00恢复。</Text>
-                  <Button label="注册账号" disabled={busy} onPress={() => switchMode("signup")} />
-                  <Button label="忘记密码" disabled={busy} onPress={() => switchMode("forgot")} />
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <Button
+                      variant="ghost"
+                      label="注册账号"
+                      disabled={busy}
+                      onPress={() => switchMode("signup")}
+                    />
+                    <Button
+                      variant="ghost"
+                      label="忘记密码"
+                      disabled={busy}
+                      onPress={() => switchMode("forgot")}
+                    />
+                  </View>
                 </>
               ) : (
                 <Button
@@ -215,7 +234,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
               )}
             </View>
           )}
-          <Text style={styles.body}>当前连接：{new URL(authConfig.baseURL).host}</Text>
+          {__DEV__ && <Text style={styles.body}>当前连接：{new URL(authConfig.baseURL).host}</Text>}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -227,6 +246,7 @@ export function SignOutButton() {
   return (
     <Button
       disabled={busy}
+      variant="ghost"
       label={busy ? "正在退出…" : "退出登录"}
       onPress={() => {
         if (busy) return;
@@ -255,8 +275,8 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: "center",
-    padding: 24,
-    gap: 24,
+    padding: 20,
+    gap: 20,
     width: "100%",
     maxWidth: 560,
     alignSelf: "center",
@@ -269,7 +289,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     padding: 20,
     gap: 16,
-    boxShadow: "3px 3px 0px #1a1d1f",
   },
   heading: { fontSize: 22, fontWeight: "800", color: colors.ink },
   body: { fontSize: 14, lineHeight: 22, color: colors.muted },

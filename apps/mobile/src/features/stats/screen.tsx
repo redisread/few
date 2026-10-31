@@ -5,7 +5,7 @@ import { statsQuerySchema } from "@palette/api/stats";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { Button } from "../../components/ui/button";
-import { Card, Field, LoadState, Page, ui } from "../../components/ui/layout";
+import { Card, Field, LoadState, Page, Section, ui } from "../../components/ui/layout";
 import { useResource } from "../../data/use-resource";
 
 function Groups({
@@ -42,6 +42,7 @@ function Groups({
   );
 }
 export default function Stats() {
+  const [datesOpen, setDatesOpen] = useState(false);
   const [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
     [query, setQuery] = useState("");
@@ -50,6 +51,7 @@ export default function Stats() {
   function apply() {
     const parsed = statsQuerySchema.safeParse({ from: from || undefined, to: to || undefined });
     if (!parsed.success) {
+      setDatesOpen(true);
       Alert.alert("检查日期", parsed.error.issues[0]?.message);
       return;
     }
@@ -59,12 +61,16 @@ export default function Stats() {
     setQuery(params.size ? `?${params}` : "");
   }
   return (
-    <Page title="衣橱统计" onRefresh={r.reload} refreshing={r.loading}>
+    <Page onRefresh={r.reload} refreshing={r.loading}>
       <LoadState loading={r.loading} error={r.error} retry={r.reload} />
       {d && (
         <>
           <Card>
-            <Text style={ui.title}>{d.current.count} 件在用衣物</Text>
+            <Text style={ui.muted}>在用衣物</Text>
+            <Text style={[ui.title, { fontSize: 44, color: "#128a76" }]}>
+              {d.current.count}
+              <Text style={ui.text}> 件</Text>
+            </Text>
             <Text style={ui.text}>
               已录入价格总额：
               {d.current.totalPriceFen === null
@@ -91,20 +97,26 @@ export default function Stats() {
             </Text>
           </Card>
           <Card>
-            <Text style={ui.text}>清理日期范围（仅影响下方清理统计）</Text>
-            <Field
-              label="开始日期（YYYY-MM-DD，可留空）"
-              value={from}
-              onChangeText={setFrom}
-              maxLength={10}
-            />
-            <Field
-              label="结束日期（YYYY-MM-DD，可留空）"
-              value={to}
-              onChangeText={setTo}
-              maxLength={10}
-            />
-            <Button label="应用日期筛选" onPress={apply} />
+            <Section
+              title="筛选清理日期"
+              expanded={datesOpen}
+              onToggle={() => setDatesOpen((value) => !value)}
+            >
+              <Text style={ui.muted}>仅影响下方清理统计</Text>
+              <Field
+                label="开始日期（YYYY-MM-DD，可留空）"
+                value={from}
+                onChangeText={setFrom}
+                maxLength={10}
+              />
+              <Field
+                label="结束日期（YYYY-MM-DD，可留空）"
+                value={to}
+                onChangeText={setTo}
+                maxLength={10}
+              />
+              <Button variant="primary" label="应用日期筛选" onPress={apply} />
+            </Section>
             <Text style={ui.text}>范围内当前已清理 {d.clearances.count} 件</Text>
             <Text style={ui.muted}>
               当前已清理合计 {d.totalClearances} 件，不累计历次恢复事件。

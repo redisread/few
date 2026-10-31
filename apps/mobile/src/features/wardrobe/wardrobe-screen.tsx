@@ -7,6 +7,7 @@ import {
 } from "@palette/api/garment-types";
 import { bootstrapSchema } from "@palette/api/item-contracts";
 import { router } from "expo-router";
+import { Search, SlidersHorizontal } from "lucide-react-native";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -22,7 +23,6 @@ import { Button } from "../../components/ui/button";
 import { Card, Choice, ui } from "../../components/ui/layout";
 import { useResource } from "../../data/use-resource";
 import { colors, outline } from "../../theme/tokens";
-import { SignOutButton } from "../auth/session-gate";
 import { PrivateImage } from "./private-image";
 import { useItemList } from "./use-item-list";
 
@@ -56,32 +56,43 @@ export default function WardrobeScreen() {
         onRefresh={list.refresh}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={styles.brand}>
-              衣谱 <Text style={styles.wordmark}>Palette</Text>
-            </Text>
-            <Text style={styles.title}>我的衣橱</Text>
-            <Text style={styles.description}>看清已有的衣物，发现更多搭配可能。</Text>
-            <View style={styles.row}>
-              <Button label="添加衣物" onPress={() => router.push("/items/new")} />
-              <Button label="清理历史" onPress={() => router.push("/clearances")} />
-            </View>
             <View style={styles.search}>
-              <TextInput
-                style={styles.input}
-                accessibilityLabel="搜索衣物"
-                placeholder="搜索名称、品牌或颜色"
-                value={draft}
-                onChangeText={setDraft}
-                maxLength={100}
-                returnKeyType="search"
-                onSubmitEditing={submit}
-              />
-              <Button label="搜索" onPress={submit} />
+              <View style={styles.searchInput}>
+                <TextInput
+                  style={styles.input}
+                  accessibilityLabel="搜索衣物"
+                  placeholder="名称、品牌或颜色"
+                  value={draft}
+                  onChangeText={setDraft}
+                  maxLength={100}
+                  returnKeyType="search"
+                  onSubmitEditing={submit}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="搜索"
+                  onPress={submit}
+                  style={styles.icon}
+                >
+                  <Search size={20} color={colors.primary} />
+                </Pressable>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={showFilters ? "收起筛选" : "筛选衣物"}
+                accessibilityState={{ expanded: showFilters }}
+                onPress={() => setShowFilters((v) => !v)}
+                style={[
+                  styles.icon,
+                  {
+                    backgroundColor: filtered || showFilters ? colors.secondary : colors.white,
+                    borderRadius: 14,
+                  },
+                ]}
+              >
+                <SlidersHorizontal size={22} color={colors.primary} />
+              </Pressable>
             </View>
-            <Button
-              label={showFilters ? "收起筛选" : "筛选衣物"}
-              onPress={() => setShowFilters((v) => !v)}
-            />
             {showFilters && (
               <Card>
                 <Text style={ui.text}>部位与类型</Text>
@@ -193,7 +204,9 @@ export default function WardrobeScreen() {
               background={item.colorHex}
             />
             <View style={styles.cardBody}>
-              <Text style={styles.itemName}>{item.name}</Text>
+              <Text style={styles.itemName} numberOfLines={2}>
+                {item.name}
+              </Text>
               <Text style={styles.description}>
                 {garmentTypes.find((type) => type.id === item.typeId)?.name}
                 {item.brand ? ` · ${item.brand}` : ""}
@@ -213,7 +226,6 @@ export default function WardrobeScreen() {
                 onPress={list.more}
               />
             ) : null}
-            <SignOutButton />
             <Text style={styles.description}>穿得自在 · 留下喜欢</Text>
           </View>
         }
@@ -223,32 +235,42 @@ export default function WardrobeScreen() {
 }
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingBottom: 36, maxWidth: 720, width: "100%", alignSelf: "center" },
-  header: { gap: 16, paddingBottom: 20 },
+  content: { padding: 16, paddingBottom: 36, maxWidth: 720, width: "100%", alignSelf: "center" },
+  header: { gap: 12, paddingBottom: 16 },
   brand: { fontSize: 30, fontWeight: "900", color: colors.ink },
   wordmark: { fontSize: 18, color: colors.primary },
   title: { fontSize: 28, fontWeight: "800", color: colors.ink },
   description: { fontSize: 14, lineHeight: 22, color: colors.muted },
-  search: { gap: 12 },
-  input: {
+  search: { flexDirection: "row", alignItems: "center", gap: 8 },
+  searchInput: {
     ...outline,
-    padding: 12,
-    minHeight: 50,
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: 12,
+    backgroundColor: colors.white,
+    borderRadius: 14,
+  },
+  icon: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 12,
+    paddingLeft: 8,
+    minHeight: 48,
     fontSize: 16,
     color: colors.ink,
-    backgroundColor: colors.white,
   },
   notice: { ...outline, padding: 18, gap: 12, backgroundColor: colors.secondary },
-  row: { gap: 14, marginBottom: 18 },
+  row: { gap: 12, marginBottom: 14 },
   card: {
     ...outline,
     flex: 1,
     maxWidth: "48%",
     overflow: "hidden",
     backgroundColor: colors.white,
-    boxShadow: "3px 3px 0px #1a1d1f",
   },
-  cardBody: { padding: 12, gap: 6 },
+  cardBody: { padding: 12, gap: 4 },
   itemName: { fontSize: 16, fontWeight: "700", color: colors.ink },
   footer: { gap: 20, paddingTop: 20, paddingBottom: 20 },
 });

@@ -42,6 +42,7 @@ export default function Restore() {
           ))}
           {!result && (
             <Button
+              variant="primary"
               label={op.busy ? "恢复中…" : "确认恢复可恢复内容"}
               disabled={op.busy || (!data.restoredItems.length && !data.restoredOutfits.length)}
               onPress={() =>

@@ -5,10 +5,12 @@ export const colors = {
   secondary: "#ddf2ec",
   white: "#ffffff",
   muted: "#626865",
+  border: "#dedfd6",
+  danger: "#a12424",
 } as const;
 
 export const outline = {
-  borderColor: colors.ink,
-  borderWidth: 2,
+  borderColor: colors.border,
+  borderWidth: 1,
   borderRadius: 20,
 } as const;
