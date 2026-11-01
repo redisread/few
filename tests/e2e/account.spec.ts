@@ -70,6 +70,7 @@ test("账户资料保存与回收站入口", async ({ page, request }) => {
     animations: "disabled",
   });
   await page.setViewportSize({ width: 320, height: 812 });
+  await expect(page.getByLabel("显示名称")).toHaveCSS("font-size", "16px");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("link", { name: "返回衣橱", exact: true }).click();
   await expect(page.getByRole("heading", { name: "我的衣橱" })).toBeVisible();
