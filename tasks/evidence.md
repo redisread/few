@@ -472,3 +472,4 @@
 - 用户确认iPhone优先、沿用品牌、在线独立窗口体验。补齐manifest与Apple/any/maskable不透明PNG；不新增依赖或Service Worker。安全区、键盘视口与断网保留输入归属apps/web。
 - 原实现新增回归4项失败（缺manifest/网络提示）；实现后PWA与响应式/稳定弹窗共20项通过。最终调整后6项PWA通过；pnpm check全部成功，包含78项Worker、类型/格式/架构/构建及部署dry-run。日志/tmp/palette-pwa-check.log、/tmp/palette-pwa-final-e2e.log。
 - 移除缩放保护的生产预览变异测试在data-keyboard断言失败；恢复后同项通过。日志/tmp/palette-pwa-mutation-valid.log、/tmp/palette-pwa-restored.log。此前开发模式变异被API mock拦截源码请求，未计为有效证据。iPhone模拟器安装与生产验收待完成。
+- PR #26初次Standards审查0问题；Spec发现个人页输入14px覆盖手机规则。新增计算字号回归先红后绿，提升移动端选择器优先级后账户/PWA共8项通过（/tmp/palette-pwa-font-red.log、/tmp/palette-pwa-review-e2e.log）。iPhone18Pro/iOS27模拟器Safari安装预览和主屏幕均显示绿色衣架及“衣谱”，独立运行待验收。

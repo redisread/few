@@ -1268,9 +1268,9 @@
   .network-notice {
     bottom: calc(84px + var(--safe-bottom));
   }
-  input,
-  textarea,
-  select {
+  :root input,
+  :root textarea,
+  :root select {
     font-size: max(16px, 1em);
   }
 }
