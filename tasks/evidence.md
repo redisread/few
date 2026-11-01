@@ -510,3 +510,7 @@
 - iOS视觉验证定位衣橱FlatList自动顶部补偿叠加：非透明Tab导航已处理安全区，关闭列表自动inset后搜索上移约60pt，按钮与安全区仍完整。穿搭Page没有重复留白，不扩大修改。截图/tmp/palette-home-native.png；Web最终320px截图/tmp/palette-home-mobile.png。
 - 顺序E2E发现旧本地演示样本残留回收站1项；只将本地专用demo_state重置边界置0，沿用既有登录重置流程恢复原稿，后续复跑demo用例。未修改生产或其他本地账号。
 - 初审增量复查无有效问题：6px间距/同排断言及FlatList inset修正均符合现有边界。最终类型与lint通过；完整手机E2E与再次双平台导出继续运行，PR最终CI与独立双轴审查仍为合并门槛。
+- PR #29固定f8cc550→5027161，创建后全新上下文Standards/Spec两轴均0有效问题。最终pnpm typecheck/lint与check:mobile通过；iOS Release已安装并保存ignored apps/mobile/dist/delivery/compact-home-20261101/，不代表实体iPhone签名版本。CI 41291826939进行中。
+- 本地完整E2E 53通过/1失败（旧演示夹具），恢复本地演示后desktop demo单独复跑1通过；共54项覆盖通过。日志/tmp/palette-home-e2e-final.log及/tmp/palette-home-demo-rerun.log。PR描述如实记录独立复跑，不称单轮全绿。
+- 后续Tab往返发现约60pt空白再次出现，修正早先“仅inset即可消除”的判断：根因还包括后台load被作为RefreshControl refreshing。补充分离refreshing与busy，仅主动下拉显示拉开动画；成功/失败复位且旧请求不影响新刷新。新增测试先红后绿7项通过。该改动将产生新HEAD，之前5027161审查/CI不能代替最终提交验证。
+- 刷新修正最终验证：28项移动端测试、类型及双平台导出通过，iOS Release再次构建安装；穿搭→衣橱、详情→衣橱返回均保持紧凑顶部，不再拉开约60pt。截图/tmp/palette-home-native-final.png。主动下拉状态通过模型测试验证；模拟器拖动未稳定触发手势，不声称主动下拉UI已验收。

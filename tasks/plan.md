@@ -7,3 +7,5 @@
 1. 浏览器回归先验证可访问标题不占布局、操作可达、桌面及 320/375px 无溢出。
 2. 调整三页 Web 与原生导航栏，验证筛选、创建、返回、Tab 和个人中心。
 3. 完整检查、移动端导出与模拟器，条件变异；独立审查，PR 后双轴复审，最终 CI 通过后合并并核验自动部署与生产。
+
+验收补充：原生衣橱切Tab返回时，后台加载错误触发RefreshControl，导致约60pt留白再次出现。归属扩展到 apps/mobile/src/features/wardrobe 的列表状态与hook，只将主动下拉标记为refreshing；加载/查询/重试/分页仍保留原有行为。验证 scripts/mobile-wardrobe.test.mjs 的后台、主动刷新、旧请求与失败结束状态，以及iOS Tab往返。

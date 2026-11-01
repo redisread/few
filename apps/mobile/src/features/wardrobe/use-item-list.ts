@@ -11,12 +11,12 @@ export function useItemList(query: string, filters = "") {
   const active = useRef<AbortController | null>(null);
   const sequence = useRef(0);
   const load = useCallback(
-    async (cursor: string | null) => {
+    async (cursor: string | null, refreshing = false) => {
       active.current?.abort();
       const controller = new AbortController();
       active.current = controller;
       const id = ++sequence.current;
-      dispatch({ type: "start", id, query: identity, append: !!cursor });
+      dispatch({ type: "start", id, query: identity, append: !!cursor, refreshing });
       try {
         const data = await reader.list(query, cursor, controller.signal, filters);
         if (!controller.signal.aborted) dispatch({ type: "success", id, data, append: !!cursor });
@@ -43,6 +43,9 @@ export function useItemList(query: string, filters = "") {
     data: state.query === identity ? state.data : null,
     refresh: () => {
       void load(null);
+    },
+    pullToRefresh: () => {
+      void load(null, true);
     },
     more: () => {
       if (!state.busy && state.data?.nextCursor) void load(state.data.nextCursor);
