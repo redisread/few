@@ -32,12 +32,26 @@ export function Component() {
   return (
     <>
       <CollectionRefreshNotice error={refreshError} refresh={refresh} />
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">MAKE IT YOURS</p>
-          <h1>我的穿搭</h1>
-          <p className="mt-2 text-muted-foreground">把喜欢的组合留下，下一次不用从头搭配。</p>
-        </div>
+      <h1 className="sr-only">我的穿搭</h1>
+      <div className="collection-toolbar">
+        <nav className="category-tabs" aria-label="穿搭筛选">
+          {[
+            ["all", `全部 ${data.counts.total}`],
+            ["favorite", `收藏 ${data.counts.favorite}`],
+            ["valid", `有效 ${data.counts.valid}`],
+            ["draft", `草稿 ${data.counts.draft}`],
+            ["invalid", `失效 ${data.counts.invalid}`],
+          ].map(([key, label]) => (
+            <Button
+              key={key}
+              aria-pressed={(params.get("filter") ?? "all") === key}
+              variant={(params.get("filter") ?? "all") === key ? "default" : "ghost"}
+              onClick={() => setParams({ filter: key ?? "all" })}
+            >
+              {label}
+            </Button>
+          ))}
+        </nav>
         <Button asChild className="palette-button">
           <Link to={href("/outfits/new")}>
             <Plus />
@@ -45,24 +59,6 @@ export function Component() {
           </Link>
         </Button>
       </div>
-      <nav className="category-tabs" aria-label="穿搭筛选">
-        {[
-          ["all", `全部 ${data.counts.total}`],
-          ["favorite", `收藏 ${data.counts.favorite}`],
-          ["valid", `有效 ${data.counts.valid}`],
-          ["draft", `草稿 ${data.counts.draft}`],
-          ["invalid", `失效 ${data.counts.invalid}`],
-        ].map(([key, label]) => (
-          <Button
-            key={key}
-            aria-pressed={(params.get("filter") ?? "all") === key}
-            variant={(params.get("filter") ?? "all") === key ? "default" : "ghost"}
-            onClick={() => setParams({ filter: key ?? "all" })}
-          >
-            {label}
-          </Button>
-        ))}
-      </nav>
       {data.outfits.length ? (
         <div className="outfit-grid">
           {data.outfits.map((outfit) => (

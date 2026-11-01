@@ -7,6 +7,7 @@ export default function MainTabs() {
     <Tabs
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
+        headerTitle: "",
         headerTintColor: colors.ink,
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: colors.background },

@@ -68,27 +68,7 @@ export function WardrobePage() {
   return (
     <>
       <CollectionRefreshNotice error={refreshError} refresh={refresh} />
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">LESS, BUT BETTER</p>
-          <h1>我的衣橱</h1>
-          <p className="text-muted-foreground mt-2">看清已有的衣物，发现更多搭配可能。</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button asChild variant="outline">
-            <Link to="/clearances">
-              <History aria-hidden="true" />
-              清理历史
-            </Link>
-          </Button>
-          <Button asChild className="palette-button">
-            <Link to={href("/items/new")}>
-              <Plus />
-              添加衣物
-            </Link>
-          </Button>
-        </div>
-      </div>
+      <h1 className="sr-only">我的衣橱</h1>
       <section className="wardrobe-toolbar" aria-label="衣物筛选">
         <Form
           className="wardrobe-search"
@@ -114,6 +94,20 @@ export function WardrobePage() {
           </Button>
         </Form>
         <WardrobeFilters params={params} scenes={context?.scenes ?? []} onApply={setParams} />
+        <div className="collection-actions">
+          <Button asChild variant="outline">
+            <Link to="/clearances">
+              <History aria-hidden="true" />
+              清理历史
+            </Link>
+          </Button>
+          <Button asChild className="palette-button">
+            <Link to={href("/items/new")}>
+              <Plus />
+              添加衣物
+            </Link>
+          </Button>
+        </div>
       </section>
       <div className="result-meta">
         <span>

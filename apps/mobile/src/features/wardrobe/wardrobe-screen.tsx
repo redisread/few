@@ -47,6 +47,9 @@ export default function WardrobeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right"]}>
       <FlatList
+        // 非透明导航栏已占据安全区，列表不再重复补偿顶部间距。
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         data={list.data?.items ?? []}
         keyExtractor={(item) => item.id}
         numColumns={2}

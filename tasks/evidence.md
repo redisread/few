@@ -494,3 +494,19 @@
 - pnpm check成功（78项Worker、类型/格式/架构/构建/deploy dry-run）；check:mobile成功（26项Node、原生类型、iOS/Android导出）。iOS Release编译0错误3上游警告。日志/tmp/palette-native-detail-check.log、/tmp/palette-native-detail-mobile.log、/tmp/palette-native-detail-ios.log。
 - iPhone18Pro/iOS27模拟器独立运行生产演示账号，紧凑概览、两列属性与全部直接操作可见；清理入口默认展开，影响确认列出2套穿搭并取消，未修改数据。截图/tmp/palette-compact-detail-native.png。未宣称实体设备或Android UI已验收。
 - 初审Standards 0问题；Spec指出原生下方缺少关联穿搭展示。补充非阻塞关联列表及当前衣物清理历史入口，沿用现有读取和分页组件，新增筛选范围回归3项通过；原生类型与架构检查通过。后续复审以最终提交为准。
+- PR #28固定cce1b49→ce35686，创建后独立新上下文Standards/Spec均0有效问题。最终原生检查27项测试、两平台导出通过，iOS Release再次编译成功；当前衣物清理历史默认所有历史，切换当前范围仍只读本件。最终CI41288263307进行中。
+- 补充本地原生验收：登录页确认localhost:5173，专用两图/长文本/零元样本显示正确；点开图片、切到2/2、末页禁用下一张、关闭返回通过。窗口完整显示后触摸拖动长备注到下方，直接操作/关联区域可达，编辑固定底部。截图/tmp/palette-compact-native-long-content.png、/tmp/palette-compact-native-gallery.png。临时样本已移入本地回收站；本机.env.local已恢复备份，未改生产衣物数据。
+- 恢复生产.env.local后重新编译Release并安装，关闭本地后端及Metro仍可登录生产演示、读取22件衣物和详情/2套关联穿搭。最终截图/tmp/palette-compact-detail-native-final.png；模拟器制品与截图保存在ignored apps/mobile/dist/delivery/compact-detail-20261101/。CI quality已成功，Android待完成。
+- 最终CI41288263307全部成功：78项Worker、27项移动端、52项浏览器回归；Android独立APK构建成功，下载后ZIP完整性检查通过。PR #28守卫ce35686合并为f8cc550，本地main已快进；双平台制品和SHA256SUMS保存于ignored apps/mobile/dist/delivery/compact-detail-20261101/。Cloudflare自动发布已排队，待验收。
+
+- Cloudflare构建733cba12成功3m56s，对应f8cc550；新版本5e872a83-b71e-4c87-9a67-ad81e70a25f1承接100%流量。生产刷新详情、编辑入口正常，warn/error为空；证据/tmp/palette-native-detail-deploy-after.json、/tmp/palette-native-detail-cloudflare-build.txt。最终任务与发布补记保留本地，所有实现已合并；原有两份未跟踪研究文档未修改。
+
+## 三个主页精简（2026-11-01）
+- 用户确认 Web/PWA 和原生同步：移除三个主页重复标题与装饰介绍，保留所有操作和 Tab；Web 使用视觉隐藏 h1。实现归属和验收见 tasks/plan.md。
+- 新回归初始按标题占高失败（31.1875px > 1px），改造后1440/375/320px通过。反转穿搭 aria-pressed 条件后按预期失败（true/false），已恢复。日志 /tmp/palette-home-{red,green,mutation}.log。
+- pnpm check 通过78项Worker测试、类型、架构、lint、构建和部署dry-run；pnpm check:mobile 通过27项移动端测试、类型及双平台导出。iOS Release编译安装成功，三个Tab标题隐藏且Tab名称保留，添加/返回/个人中心实际打开正常，未保存生产数据。
+- 首次完整E2E与pnpm check构建同时覆盖dist，后半段页面加载失败；停止旧preview后顺序重新运行，不能把此轮失败当作产品通过证据。
+- 初次独立静态审查无有效问题。320px视觉验收发现按钮总宽超2px导致第三行，将小屏间距8px改为6px，保留44px触控高度，并增加同排断言；后续最终提交重新审查。
+- iOS视觉验证定位衣橱FlatList自动顶部补偿叠加：非透明Tab导航已处理安全区，关闭列表自动inset后搜索上移约60pt，按钮与安全区仍完整。穿搭Page没有重复留白，不扩大修改。截图/tmp/palette-home-native.png；Web最终320px截图/tmp/palette-home-mobile.png。
+- 顺序E2E发现旧本地演示样本残留回收站1项；只将本地专用demo_state重置边界置0，沿用既有登录重置流程恢复原稿，后续复跑demo用例。未修改生产或其他本地账号。
+- 初审增量复查无有效问题：6px间距/同排断言及FlatList inset修正均符合现有边界。最终类型与lint通过；完整手机E2E与再次双平台导出继续运行，PR最终CI与独立双轴审查仍为合并门槛。
