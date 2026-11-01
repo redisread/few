@@ -50,12 +50,12 @@ export default function OutfitEditor() {
     [query, setQuery] = useState(""),
     [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [type, setType] = useState("");
-  const [season, setSeason] = useState("");
+  const [season, setSeason] = useState<string[]>([]);
   const [scene, setScene] = useState("");
   const [scenes, setScenes] = useState<{ id: string; name: string }[]>([]);
   const params = new URLSearchParams({ category, q: query, limit: "30" });
   if (type) params.set("type", type);
-  if (season) params.set("season", season);
+  if (season.length) params.set("season", season.join(","));
   if (scene) params.set("scene", scene);
   const picker = useResource(`/api/items?${params}${cursorQuery(cursors)}`, itemListSchema);
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt 是明确放弃草稿后的重新读取。
@@ -242,7 +242,7 @@ export default function OutfitEditor() {
                   ))}
                 </ScrollView>
                 <Section
-                  title={`筛选${[type, season, scene].filter(Boolean).length ? ` · ${[type, season, scene].filter(Boolean).length} 项` : ""}`}
+                  title={`筛选${[type, season.length, scene].filter(Boolean).length ? ` · ${[type, season.length, scene].filter(Boolean).length} 项` : ""}`}
                   expanded={filtersOpen}
                   onToggle={() => setFiltersOpen((open) => !open)}
                 >
@@ -263,16 +263,29 @@ export default function OutfitEditor() {
                         />
                       ))}
                   </View>
-                  <Text style={ui.text}>季节</Text>
+                  <Text style={ui.text}>季节（可多选）</Text>
                   <View style={ui.row}>
+                    <Choice
+                      label="全部"
+                      disabled={op.busy}
+                      selected={season.length === 0}
+                      onPress={() => {
+                        setSeason([]);
+                        setCursors([null]);
+                      }}
+                    />
                     {seasons.map((v) => (
                       <Choice
                         key={v}
                         label={seasonLabels[v]}
-                        selected={season === v}
+                        selected={season.includes(v)}
                         disabled={op.busy}
                         onPress={() => {
-                          setSeason(season === v ? "" : v);
+                          setSeason((previous) =>
+                            seasons.filter((s) =>
+                              s === v ? !previous.includes(s) : previous.includes(s),
+                            ),
+                          );
                           setCursors([null]);
                         }}
                       />
@@ -298,7 +311,7 @@ export default function OutfitEditor() {
                     disabled={op.busy}
                     onPress={() => {
                       setType("");
-                      setSeason("");
+                      setSeason([]);
                       setScene("");
                       setSearch("");
                       setQuery("");

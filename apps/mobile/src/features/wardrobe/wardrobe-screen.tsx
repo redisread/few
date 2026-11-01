@@ -32,16 +32,16 @@ export default function WardrobeScreen() {
   const [showFilters, setShowFilters] = useState(false);
   const [category, setCategory] = useState("");
   const [typeId, setTypeId] = useState("");
-  const [season, setSeason] = useState("");
+  const [season, setSeason] = useState<string[]>([]);
   const [sceneId, setSceneId] = useState("");
   const scenes = useResource("/api/scenes", bootstrapSchema);
   const filters = new URLSearchParams({
     category,
     type: typeId,
-    season,
+    season: season.join(","),
     scene: sceneId,
   }).toString();
-  const filtered = !!(query || category || typeId || season || sceneId);
+  const filtered = !!(query || category || typeId || season.length || sceneId);
   const list = useItemList(query, filters);
   const submit = () => setQuery(draft.trim());
   return (
@@ -123,14 +123,27 @@ export default function WardrobeScreen() {
                       ))}
                   </View>
                 )}
-                <Text style={ui.text}>季节</Text>
+                <Text style={ui.text}>季节（可多选）</Text>
                 <View style={ui.row}>
+                  <Choice
+                    label="全部"
+                    selected={season.length === 0}
+                    onPress={() => {
+                      setSeason([]);
+                    }}
+                  />
                   {seasons.map((v) => (
                     <Choice
                       key={v}
                       label={seasonLabels[v]}
-                      selected={season === v}
-                      onPress={() => setSeason(season === v ? "" : v)}
+                      selected={season.includes(v)}
+                      onPress={() =>
+                        setSeason((previous) =>
+                          seasons.filter((s) =>
+                            s === v ? !previous.includes(s) : previous.includes(s),
+                          ),
+                        )
+                      }
                     />
                   ))}
                 </View>
@@ -151,7 +164,7 @@ export default function WardrobeScreen() {
                   onPress={() => {
                     setCategory("");
                     setTypeId("");
-                    setSeason("");
+                    setSeason([]);
                     setSceneId("");
                     setDraft("");
                     setQuery("");

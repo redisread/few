@@ -32,7 +32,7 @@ export function ItemSelector({
 }) {
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
-  const [season, setSeason] = useState("");
+  const [season, setSeason] = useState<string[]>([]);
   const [scene, setScene] = useState("");
   const [cursor, setCursor] = useState("");
   const [result, setResult] = useState<ItemList | null>(null);
@@ -45,7 +45,7 @@ export function ItemSelector({
       setError("");
       const query = new URLSearchParams({ category, q, limit: "20" });
       if (type) query.set("type", type);
-      if (season) query.set("season", season);
+      if (season.length) query.set("season", season.join(","));
       if (scene) query.set("scene", scene);
       if (cursor) query.set("cursor", cursor);
       void api<ItemList>(`/items?${query}`, { signal: controller.signal })
@@ -105,24 +105,40 @@ export function ItemSelector({
                 ))}
             </select>
           </label>
-          <label>
-            季节{" "}
-            <select
-              className="native-select"
-              value={season}
-              onChange={(event) => {
-                setSeason(event.target.value);
-                setCursor("");
-              }}
-            >
-              <option value="">全部</option>
+          <fieldset>
+            <legend>季节（可多选）</legend>
+            <div className="filter-chips">
+              <Button
+                size="sm"
+                variant={season.length ? "outline" : "default"}
+                aria-pressed={!season.length}
+                onClick={() => {
+                  setSeason([]);
+                  setCursor("");
+                }}
+              >
+                全部
+              </Button>
               {seasons.map((value) => (
-                <option key={value} value={value}>
+                <Button
+                  key={value}
+                  size="sm"
+                  variant={season.includes(value) ? "default" : "outline"}
+                  aria-pressed={season.includes(value)}
+                  onClick={() => {
+                    setSeason((previous) =>
+                      seasons.filter((s) =>
+                        s === value ? !previous.includes(s) : previous.includes(s),
+                      ),
+                    );
+                    setCursor("");
+                  }}
+                >
                   {seasonLabels[value]}
-                </option>
+                </Button>
               ))}
-            </select>
-          </label>
+            </div>
+          </fieldset>
           <label>
             场景{" "}
             <select

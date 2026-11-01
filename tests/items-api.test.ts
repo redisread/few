@@ -80,6 +80,10 @@ it("登录后初始化四个场景，衣物保存与过滤分页，其他账户�
     await request("/items?q=100%25&season=spring&limit=1", "GET", undefined, cookie)
   ).json<{ items: { name: string }[] }>();
   expect(filtered.items).toHaveLength(1);
+  const multi = await request("/items?season=autumn,spring", "GET", undefined, cookie);
+  expect(multi.status).toBe(200);
+  expect((await multi.json<{ totalCount: number }>()).totalCount).toBe(1);
+  expect((await request("/items?season=spring,bogus", "GET", undefined, cookie)).status).toBe(422);
   expect((await request("/items", "POST", { revision: 0, item: input }, cookie)).status).toBe(409);
   const other = await signIn();
   expect((await request(`/items/${result.id}`, "GET", undefined, other)).status).toBe(404);

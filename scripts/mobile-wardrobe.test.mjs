@@ -110,10 +110,10 @@ test("筛选跨页保留，不能通过筛选覆写分页大小或任意参数",
     "白色",
     "next",
     new AbortController().signal,
-    "category=top&type=top_tshirt&season=summer&scene=scene&limit=999",
+    "category=top&type=top_tshirt&season=spring%2Cautumn&scene=scene&limit=999",
   );
   assert.equal(requested.searchParams.get("category"), "top");
-  assert.equal(requested.searchParams.get("season"), "summer");
+  assert.equal(requested.searchParams.get("season"), "spring,autumn");
   assert.equal(requested.searchParams.get("cursor"), "next");
   assert.equal(requested.searchParams.get("limit"), "30");
 });

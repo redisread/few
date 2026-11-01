@@ -44,7 +44,10 @@ export async function listItems(
   if (query.type) predicates.push(sql`i.type_id=${query.type}`);
   if (query.season)
     predicates.push(
-      sql`EXISTS(SELECT 1 FROM item_seasons s WHERE s.user_id=i.user_id AND s.item_id=i.id AND s.season=${query.season})`,
+      sql`EXISTS(SELECT 1 FROM item_seasons s WHERE s.user_id=i.user_id AND s.item_id=i.id AND s.season IN (${sql.join(
+        query.season.split(",").map((season) => sql`${season}`),
+        sql`, `,
+      )}))`,
     );
   if (query.scene)
     predicates.push(
