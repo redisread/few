@@ -3,15 +3,23 @@ import type { ItemDetail } from "@palette/api/item-contracts";
 
 type Attributes = Pick<
   ItemDetail,
-  "typeId" | "colorName" | "brand" | "seasons" | "purchasedOn" | "priceFen"
+  "colorHex" | "typeId" | "colorName" | "brand" | "seasons" | "purchasedOn" | "priceFen"
 >;
 
 export function itemAttributes(item: Attributes) {
+  const colorName = item.colorName?.trim() || item.colorHex;
+  const seasons = item.seasons.map((season) => seasonLabels[season]);
+  const typeName = garmentTypes.find((type) => type.id === item.typeId)?.name;
   return [
-    { label: "类型", value: garmentTypes.find((type) => type.id === item.typeId)?.name },
-    { label: "颜色", value: item.colorName },
-    { label: "季节", value: item.seasons.map((season) => seasonLabels[season]).join(" · ") },
-    { label: "品牌", value: item.brand },
+    { label: "类型", value: typeName, tags: typeName ? [typeName] : [] },
+    {
+      label: "颜色",
+      value: colorName,
+      tags: colorName ? [colorName] : [],
+      colorHex: item.colorHex ?? undefined,
+    },
+    { label: "季节", value: seasons.join(" · "), tags: seasons },
+    { label: "品牌", value: item.brand, tags: item.brand ? [item.brand] : [] },
     { label: "购入日期", value: item.purchasedOn },
     {
       label: "购买价格",

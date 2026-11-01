@@ -9,6 +9,7 @@ test("详情隐藏空可选字段，未知价格与免费区分", () => {
   const item = {
     typeId: "top_tshirt",
     colorName: " ",
+    colorHex: null,
     brand: "",
     seasons: [],
     purchasedOn: null,
@@ -31,6 +32,7 @@ test("完整属性保持长文本、四季和日历日期，小屏大字改为�
   const fields = itemAttributes({
     typeId: "top_tshirt",
     colorName: "橄榄绿",
+    colorHex: "#708238",
     brand: "长品牌".repeat(30),
     seasons: ["spring", "summer", "autumn", "winter"],
     purchasedOn: "2026-09-12",
@@ -54,4 +56,33 @@ test("衣物清理记录保留目标筛选与范围，不混入其他衣物", as
     "/api/clearances?limit=30&scope=current&itemId=item-a",
   );
   assert.equal(clearanceQuery(false), "/api/clearances?limit=30&scope=current");
+});
+
+test("颜色保留名称和色码的兼容，季节逐个标签而价格仍为文字", () => {
+  const item = {
+    typeId: "top_tshirt",
+    colorName: "橄榄绿",
+    colorHex: "#708238",
+    brand: "品牌",
+    seasons: ["spring", "winter"],
+    purchasedOn: null,
+    priceFen: 0,
+  };
+  const fields = itemAttributes(item);
+  assert.deepEqual(fields.find((f) => f.label === "季节").tags, ["春", "冬"]);
+  assert.equal(fields.find((f) => f.label === "颜色").colorHex, "#708238");
+  assert.deepEqual(fields.find((f) => f.label === "颜色").tags, ["橄榄绿"]);
+  assert.equal(fields.find((f) => f.label === "购买价格").tags, undefined);
+  assert.deepEqual(
+    itemAttributes({ ...item, colorName: null }).find((f) => f.label === "颜色").tags,
+    ["#708238"],
+  );
+  assert.equal(
+    itemAttributes({ ...item, colorHex: null }).find((f) => f.label === "颜色").colorHex,
+    undefined,
+  );
+  assert.equal(
+    itemAttributes({ ...item, colorName: " ", colorHex: null }).some((f) => f.label === "颜色"),
+    false,
+  );
 });

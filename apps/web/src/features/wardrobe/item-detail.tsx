@@ -42,18 +42,20 @@ export function ItemDetailPage() {
   const [selected, setSelected] = useState(0);
   const imageId = item.imageIds[selected] ?? item.imageIds[0];
   const type = garmentTypes.find((type) => type.id === item.typeId);
+  const colorName = item.colorName?.trim() || item.colorHex;
+  const tags = [
+    { label: "类型", values: type ? [type.name] : [] },
+    { label: "颜色", values: colorName ? [colorName] : [], colorHex: item.colorHex },
+    { label: "季节", values: item.seasons.map((season) => seasonLabels[season]) },
+    { label: "品牌", values: item.brand?.trim() ? [item.brand] : [] },
+  ].filter((field) => field.values.length);
   const values = [
-    ["类型", type?.name],
-    ["颜色", item.colorName],
-    ["季节", item.seasons.map((season) => seasonLabels[season]).join("、")],
-    ["品牌", item.brand],
     ["购入日期", item.purchasedOn],
     ["购买价格", item.priceFen === null ? "未填写" : `¥${(item.priceFen / 100).toFixed(2)}`],
   ].filter(([, value]) => value?.trim());
   const sceneNames = scenes
     .filter((scene) => item.sceneIds.includes(scene.id))
-    .map((scene) => scene.name)
-    .join("、");
+    .map((scene) => scene.name);
   return (
     <RouteDialog
       title="衣物详情"
@@ -110,16 +112,26 @@ export function ItemDetailPage() {
           )}
           <h2 className="item-detail-title">{item.name}</h2>
           <dl className="item-attributes">
+            {tags.map((field) => (
+              <div key={field.label}>
+                <dt>{field.label}</dt>
+                <dd>
+                  <AttributeTags values={field.values} colorHex={field.colorHex} />
+                </dd>
+              </div>
+            ))}
             {values.map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
                 <dd>{value}</dd>
               </div>
             ))}
-            {sceneNames && (
+            {sceneNames.length > 0 && (
               <div className="item-attribute-wide">
                 <dt>使用场景</dt>
-                <dd>{sceneNames}</dd>
+                <dd>
+                  <AttributeTags values={sceneNames} />
+                </dd>
               </div>
             )}
           </dl>
@@ -174,5 +186,24 @@ export function ItemDetailPage() {
         查看这件衣物的清理记录
       </Link>
     </RouteDialog>
+  );
+}
+
+function AttributeTags({ values, colorHex }: { values: string[]; colorHex?: string | null }) {
+  return (
+    <span className="item-attribute-tags">
+      {values.map((value) => (
+        <span className="item-attribute-tag" key={value}>
+          {colorHex && (
+            <span
+              className="item-color-swatch"
+              aria-hidden="true"
+              style={{ backgroundColor: colorHex }}
+            />
+          )}
+          <span>{value}</span>
+        </span>
+      ))}
+    </span>
   );
 }

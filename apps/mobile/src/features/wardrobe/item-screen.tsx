@@ -114,21 +114,23 @@ export default function ItemScreen() {
                   style={[styles.field, { width: columns === 2 ? "47%" : "100%" }]}
                 >
                   <Text style={styles.label}>{field.label}</Text>
-                  <Text style={styles.value}>{field.value}</Text>
+                  {field.tags ? (
+                    <AttributeTags values={field.tags} colorHex={field.colorHex} />
+                  ) : (
+                    <Text style={styles.value}>{field.value}</Text>
+                  )}
                 </View>
               ))}
             </View>
             {item.sceneIds.length > 0 && (
               <View style={styles.field}>
                 <Text style={styles.label}>适用场景</Text>
-                <Text style={styles.value}>
-                  {item.sceneIds
-                    .map(
-                      (sceneId) =>
-                        data?.scenes.find((scene) => scene.id === sceneId)?.name ?? "未命名场景",
-                    )
-                    .join(" · ")}
-                </Text>
+                <AttributeTags
+                  values={item.sceneIds.map(
+                    (sceneId) =>
+                      data?.scenes.find((scene) => scene.id === sceneId)?.name ?? "未命名场景",
+                  )}
+                />
               </View>
             )}
             {!!item.notes?.trim() && (
@@ -179,6 +181,20 @@ export default function ItemScreen() {
     </Page>
   );
 }
+function AttributeTags({ values, colorHex }: { values: string[]; colorHex?: string }) {
+  return (
+    <View style={styles.tags}>
+      {values.map((value) => (
+        <View key={value} style={styles.tag}>
+          {colorHex && (
+            <View accessible={false} style={[styles.swatch, { backgroundColor: colorHex }]} />
+          )}
+          <Text style={styles.tagText}>{value}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 function ItemRelated({ id }: { id: string }) {
   const related = useResource(`/api/items/${id}/impact`, impactSchema);
   return (
@@ -227,6 +243,28 @@ const styles = StyleSheet.create({
   title: { flexShrink: 1, fontSize: 24, fontWeight: "800", color: colors.ink },
   attributes: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 16 },
   field: { gap: 6 },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  tag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    maxWidth: "100%",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  tagText: { flexShrink: 1, fontSize: 14, lineHeight: 21, color: colors.ink },
+  swatch: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.muted,
+    flexShrink: 0,
+  },
   label: { fontSize: 13, color: colors.muted },
   value: { fontSize: 16, lineHeight: 24, color: colors.ink },
   note: { ...outline, backgroundColor: colors.white, padding: 20, gap: 12 },

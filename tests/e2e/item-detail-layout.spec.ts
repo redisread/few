@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 test("详情隐藏空信息但区分未知价格与零元，操作保持直达", async ({ page }) => {
   let filled = false;
+  let colorName: string | null = "浅橄榄绿色";
+  let colorHex: string | null = null;
   await page.route(/\/api\//, (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.startsWith("/api/assets/"))
@@ -15,8 +17,8 @@ test("详情隐藏空信息但区分未知价格与零元，操作保持直达",
       imageId: null,
       seasons: filled ? ["spring", "summer", "autumn", "winter"] : [],
       sceneIds: filled ? ["work"] : [],
-      colorName: filled ? "浅橄榄绿色" : null,
-      colorHex: null,
+      colorName: filled ? colorName : null,
+      colorHex,
       brand: filled ? "很长的品牌名称用于检查换行与布局" : null,
       priceFen: filled ? 0 : null,
       purchasedOn: filled ? "2026-10-01" : null,
@@ -60,6 +62,27 @@ test("详情隐藏空信息但区分未知价格与零元，操作保持直达",
   );
   const field = (name: string) =>
     dialog.locator("dl > div").filter({ has: page.locator("dt", { hasText: name }) });
+  await expect(field("季节").locator(".item-attribute-tag")).toHaveText(["春", "夏", "秋", "冬"]);
+  await expect(field("类型").locator(".item-attribute-tag")).toHaveText("衬衫");
+  await expect(field("品牌").locator(".item-attribute-tag")).toHaveText(
+    "很长的品牌名称用于检查换行与布局",
+  );
+  await expect(field("使用场景").locator(".item-attribute-tag")).toHaveText(
+    "正式办公与长途商务出差场景",
+  );
+  await expect(field("颜色").locator(".item-color-swatch")).toHaveCount(0);
+  colorHex = "#ffffff";
+  await page.reload();
+  await expect(field("颜色").locator(".item-color-swatch")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
+  await expect(field("颜色").locator(".item-color-swatch")).toHaveCSS("border-top-width", "1px");
+  await expect(field("颜色")).toContainText("浅橄榄绿色");
+  colorName = null;
+  await page.reload();
+  await expect(field("颜色").locator(".item-attribute-tag")).toHaveText("#ffffff");
+  await expect(field("购买价格").locator(".item-attribute-tag")).toHaveCount(0);
   const type = await field("类型").boundingBox();
   const color = await field("颜色").boundingBox();
   expect(type).not.toBeNull();

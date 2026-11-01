@@ -514,3 +514,14 @@
 - 本地完整E2E 53通过/1失败（旧演示夹具），恢复本地演示后desktop demo单独复跑1通过；共54项覆盖通过。日志/tmp/palette-home-e2e-final.log及/tmp/palette-home-demo-rerun.log。PR描述如实记录独立复跑，不称单轮全绿。
 - 后续Tab往返发现约60pt空白再次出现，修正早先“仅inset即可消除”的判断：根因还包括后台load被作为RefreshControl refreshing。补充分离refreshing与busy，仅主动下拉显示拉开动画；成功/失败复位且旧请求不影响新刷新。新增测试先红后绿7项通过。该改动将产生新HEAD，之前5027161审查/CI不能代替最终提交验证。
 - 刷新修正最终验证：28项移动端测试、类型及双平台导出通过，iOS Release再次构建安装；穿搭→衣橱、详情→衣橱返回均保持紧凑顶部，不再拉开约60pt。截图/tmp/palette-home-native-final.png。主动下拉状态通过模型测试验证；模拟器拖动未稳定触发手势，不声称主动下拉UI已验收。
+- PR最终b2e9f44已重新执行两路全新上下文审查，Standards/Spec均0有效问题。取消被替代的5027161 CI，最终CI41292488114运行中；只有最终HEAD通过才合并。
+- 最终CI41292488114 quality与android全部成功：78项Worker、28项移动端、54项浏览器回归单轮全绿；Android构建约23m22s。PR #29以预期b2e9f44守卫合并为07b3fb7。已下载Android APK并检查ZIP完整性；等待Cloudflare自动发布，不能以合并代替生产验收。
+- Cloudflare自动构建55446af9-739d-439b-8a97-6bdf2d7f9631成功3m37s，绑定合并提交07b3fb7。生产版本b57dabf1-511f-40da-8644-10deb03eed1c承接100%流量，证据/tmp/palette-home-deploy-after.json、/tmp/palette-home-cloudflare-build.txt。
+- 生产浏览器只读验收：衣橱/穿搭/统计h1均仅1px可访问节点，操作/筛选/指标保留；375px衣橱无横向溢出，warn/error为空。截图/tmp/palette-home-production-mobile.png。main已同步07b3fb7；发布补记留本地，未改原有两份未跟踪研究文档。
+
+## 衣物详情标签与颜色（2026-11-02）
+- 用户确认 Web/PWA 与原生一起，色块＋名称、仅色码回退、名称缺色码不猜色；类型/季节/品牌/场景只读标签，价格日期文字，直接操作保持。归属见 tasks/plan.md，无 API/数据库变化。
+- 原生展示回归先红后绿，删除仅色码回退的条件变异按预期失败并恢复。日志 /tmp/palette-tags-red.log、/tmp/palette-tags-mutation.log。
+- pnpm check 成功（78项Worker测试、类型/架构/lint/build/dry-run）；pnpm check:mobile 成功（29项原生测试、类型、iOS/Android导出）。日志 /tmp/palette-tags-check.log、/tmp/palette-tags-mobile.log。
+- 开发模式E2E的既有 /api/ mock误拦共享模块，切回默认构建预览后详情/稳定弹窗10项全部通过，包括320px大字号无溢出、独立季节标签、纯名称/纯色码/白色色块边框和编辑入口。日志 /tmp/palette-tags-e2e-preview.log；已目视检查桌面和375px截图。开发模式失败不计为通过证据。
+- 独立初审0有效问题；iOS Release构建与PR后最终双轴审查/CI/发布继续执行。
