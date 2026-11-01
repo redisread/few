@@ -12,7 +12,16 @@ export const itemQuerySchema = z.strictObject({
   q: z.string().trim().max(100).optional(),
   category: z.enum(categories).optional(),
   type: z.string().max(60).optional(),
-  season: z.enum(seasons).optional(),
+  season: z
+    .string()
+    .max(27)
+    .refine(
+      (value) =>
+        value.split(",").length <= 4 &&
+        value.split(",").every((entry) => seasons.some((season) => season === entry)),
+      "季节筛选无效",
+    )
+    .optional(),
   scene: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(60).default(30),
   cursor: z.string().max(200).optional(),

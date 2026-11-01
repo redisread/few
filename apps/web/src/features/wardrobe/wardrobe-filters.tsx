@@ -34,10 +34,21 @@ export function WardrobeFilters({
       const next = new URLSearchParams(previous);
       next.delete("cursor");
       if (key === "category") next.delete("type");
-      if (value) next.set(key, value);
+      if (key === "season" && value) {
+        const selected = (previous.get("season") ?? "").split(",").filter(Boolean);
+        const updated = selected.includes(value)
+          ? selected.filter((s) => s !== value)
+          : [...selected, value];
+        if (updated.length) next.set(key, seasons.filter((s) => updated.includes(s)).join(","));
+        else next.delete(key);
+      } else if (value) next.set(key, value);
       else next.delete(key);
       return next;
     });
+  }
+  function selected(key: string, value: string) {
+    const current = draft.get(key) ?? "";
+    return key === "season" && value ? current.split(",").includes(value) : current === value;
   }
   return (
     <Dialog
@@ -75,7 +86,7 @@ export function WardrobeFilters({
               },
               {
                 key: "season",
-                label: "季节",
+                label: "季节（可多选）",
                 options: seasons.map((id) => ({ id, name: seasonLabels[id] })),
               },
               { key: "scene", label: "场景", options: scenes },
@@ -87,8 +98,8 @@ export function WardrobeFilters({
                     <Button
                       size="sm"
                       key={option.id}
-                      variant={(draft.get(group.key) ?? "") === option.id ? "default" : "outline"}
-                      aria-pressed={(draft.get(group.key) ?? "") === option.id}
+                      variant={selected(group.key, option.id) ? "default" : "outline"}
+                      aria-pressed={selected(group.key, option.id)}
                       onClick={() => change(group.key, option.id)}
                     >
                       {option.name}
