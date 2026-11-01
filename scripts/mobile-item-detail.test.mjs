@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  detailColumns,
+  itemAttributes,
+} from "../apps/mobile/src/features/wardrobe/detail-presentation.ts";
+
+test("详情隐藏空可选字段，未知价格与免费区分", () => {
+  const item = {
+    typeId: "top_tshirt",
+    colorName: " ",
+    brand: "",
+    seasons: [],
+    purchasedOn: null,
+    priceFen: null,
+  };
+  const fields = itemAttributes(item);
+  assert.equal(fields.find((field) => field.label === "类型").value, "T-shirt");
+  assert.equal(
+    fields.some((field) => ["颜色", "品牌", "季节", "购入日期"].includes(field.label)),
+    false,
+  );
+  assert.equal(fields.find((field) => field.label === "购买价格").value, "未填写");
+  assert.equal(
+    itemAttributes({ ...item, priceFen: 0 }).find((field) => field.label === "购买价格").value,
+    "¥0.00",
+  );
+});
+
+test("完整属性保持长文本、四季和日历日期，小屏大字改为单列", () => {
+  const fields = itemAttributes({
+    typeId: "top_tshirt",
+    colorName: "橄榄绿",
+    brand: "长品牌".repeat(30),
+    seasons: ["spring", "summer", "autumn", "winter"],
+    purchasedOn: "2026-09-12",
+    priceFen: 12345,
+  });
+  assert.equal(fields.find((f) => f.label === "品牌").value, "长品牌".repeat(30));
+  assert.equal(fields.find((f) => f.label === "季节").value, "春 · 夏 · 秋 · 冬");
+  assert.equal(fields.find((f) => f.label === "购入日期").value, "2026-09-12");
+  assert.equal(detailColumns(343, 1), 2);
+  assert.equal(detailColumns(288, 1), 2);
+  assert.equal(detailColumns(288, 1.5), 1);
+});
+
+test("衣物清理记录保留目标筛选与范围，不混入其他衣物", async () => {
+  const { clearanceQuery } = await import(
+    "../apps/mobile/src/features/lifecycle/clearance-query.ts"
+  );
+  assert.equal(clearanceQuery(true, "item-a"), "/api/clearances?limit=30&scope=all&itemId=item-a");
+  assert.equal(
+    clearanceQuery(false, "item-a"),
+    "/api/clearances?limit=30&scope=current&itemId=item-a",
+  );
+  assert.equal(clearanceQuery(false), "/api/clearances?limit=30&scope=current");
+});

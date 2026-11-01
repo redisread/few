@@ -9,11 +9,11 @@ import { useOperation } from "../../data/use-operation";
 import { useResource } from "../../data/use-resource";
 import { useWardrobeAccess } from "../wardrobe/access";
 export default function ItemActions() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, action: selectedAction } = useLocalSearchParams<{ id: string; action?: string }>();
   const { api } = useWardrobeAccess();
   const resource = useResource(`/api/items/${id}/impact`, impactSchema);
   const op = useOperation();
-  const [clearing, setClearing] = useState(false);
+  const [clearing, setClearing] = useState(selectedAction === "clearance");
   const today = new Date();
   const [date, setDate] = useState(
     `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`,
@@ -77,97 +77,107 @@ export default function ItemActions() {
               </Text>
             ))}
           </Card>
-          <Button
-            label="复制为新衣物"
-            disabled={op.busy}
-            onPress={() =>
-              void op.run(async (signal) => {
-                const result = await api.request(`/api/items/${id}/copy`, createdSchema, {
-                  method: "POST",
-                  body: { revision: data.revision },
-                  signal,
-                });
-                router.replace({ pathname: "/items/[id]/edit", params: { id: result.id } });
-              })
-            }
-          />
-          {data.clearance ? (
-            <Card>
-              <Text style={ui.text}>
-                已于 {data.clearance.clearedOn} 清理 ·{" "}
-                {dispositionLabels[data.clearance.disposition]}
-              </Text>
-              <Text style={ui.muted}>{data.clearance.reason || "未填写原因"}</Text>
-              <Button
-                variant="primary"
-                label="恢复到衣橱"
-                disabled={op.busy}
-                onPress={() =>
-                  Alert.alert("恢复衣物", "恢复为在用，并重新判断相关穿搭状态。", [
-                    { text: "取消", style: "cancel" },
-                    {
-                      text: "恢复",
-                      onPress: () =>
-                        void action(`/api/items/${id}/clearance/restore`, {
-                          revision: data.revision,
-                        }),
-                    },
-                  ])
-                }
-              />
-            </Card>
-          ) : (
-            <Section
-              title="清理衣物"
-              expanded={clearing}
-              onToggle={() => setClearing((value) => !value)}
-            >
-              <Field
-                label="清理日期（YYYY-MM-DD）"
-                value={date}
-                onChangeText={setDate}
-                maxLength={10}
-                editable={!op.busy}
-              />
-              <View style={ui.row}>
-                {dispositions.map((v) => (
-                  <Choice
-                    key={v}
-                    label={dispositionLabels[v]}
-                    selected={v === disposition}
-                    disabled={op.busy}
-                    onPress={() => setDisposition(v)}
-                  />
-                ))}
-              </View>
-              <Field
-                label="清理原因"
-                value={reason}
-                onChangeText={setReason}
-                maxLength={1000}
-                multiline
-                editable={!op.busy}
-              />
-              <Button variant="primary" label="查看影响并清理" onPress={clear} disabled={op.busy} />
-            </Section>
-          )}
-          <Card>
-            <Text style={ui.text}>删除与清理不同，删除后进入回收站。</Text>
+          {(!selectedAction || selectedAction === "copy") && (
             <Button
-              variant="danger"
-              label="仅删除衣物"
-              onPress={() => remove(false)}
-              disabled={op.busy || data.outfits.length > 0}
+              label="复制为新衣物"
+              disabled={op.busy}
+              onPress={() =>
+                void op.run(async (signal) => {
+                  const result = await api.request(`/api/items/${id}/copy`, createdSchema, {
+                    method: "POST",
+                    body: { revision: data.revision },
+                    signal,
+                  });
+                  router.replace({ pathname: "/items/[id]/edit", params: { id: result.id } });
+                })
+              }
             />
-            {data.outfits.length > 0 && (
+          )}
+          {(!selectedAction || selectedAction === "clearance") &&
+            (data.clearance ? (
+              <Card>
+                <Text style={ui.text}>
+                  已于 {data.clearance.clearedOn} 清理 ·{" "}
+                  {dispositionLabels[data.clearance.disposition]}
+                </Text>
+                <Text style={ui.muted}>{data.clearance.reason || "未填写原因"}</Text>
+                <Button
+                  variant="primary"
+                  label="恢复到衣橱"
+                  disabled={op.busy}
+                  onPress={() =>
+                    Alert.alert("恢复衣物", "恢复为在用，并重新判断相关穿搭状态。", [
+                      { text: "取消", style: "cancel" },
+                      {
+                        text: "恢复",
+                        onPress: () =>
+                          void action(`/api/items/${id}/clearance/restore`, {
+                            revision: data.revision,
+                          }),
+                      },
+                    ])
+                  }
+                />
+              </Card>
+            ) : (
+              <Section
+                title="清理衣物"
+                expanded={clearing}
+                onToggle={() => setClearing((value) => !value)}
+              >
+                <Field
+                  label="清理日期（YYYY-MM-DD）"
+                  value={date}
+                  onChangeText={setDate}
+                  maxLength={10}
+                  editable={!op.busy}
+                />
+                <View style={ui.row}>
+                  {dispositions.map((v) => (
+                    <Choice
+                      key={v}
+                      label={dispositionLabels[v]}
+                      selected={v === disposition}
+                      disabled={op.busy}
+                      onPress={() => setDisposition(v)}
+                    />
+                  ))}
+                </View>
+                <Field
+                  label="清理原因"
+                  value={reason}
+                  onChangeText={setReason}
+                  maxLength={1000}
+                  multiline
+                  editable={!op.busy}
+                />
+                <Button
+                  variant="primary"
+                  label="查看影响并清理"
+                  onPress={clear}
+                  disabled={op.busy}
+                />
+              </Section>
+            ))}
+          {(!selectedAction || selectedAction === "delete") && (
+            <Card>
+              <Text style={ui.text}>删除与清理不同，删除后进入回收站。</Text>
               <Button
                 variant="danger"
-                label="删除衣物及关联穿搭"
-                onPress={() => remove(true)}
-                disabled={op.busy}
+                label="仅删除衣物"
+                onPress={() => remove(false)}
+                disabled={op.busy || data.outfits.length > 0}
               />
-            )}
-          </Card>
+              {data.outfits.length > 0 && (
+                <Button
+                  variant="danger"
+                  label="删除衣物及关联穿搭"
+                  onPress={() => remove(true)}
+                  disabled={op.busy}
+                />
+              )}
+            </Card>
+          )}
         </>
       )}
       {!!op.error && (
