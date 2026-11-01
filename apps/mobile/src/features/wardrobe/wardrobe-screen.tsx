@@ -47,13 +47,16 @@ export default function WardrobeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right"]}>
       <FlatList
+        // 非透明导航栏已处理安全区，列表从导航栏下方开始。
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         data={list.data?.items ?? []}
         keyExtractor={(item) => item.id}
         numColumns={2}
         contentContainerStyle={styles.content}
         columnWrapperStyle={styles.row}
-        refreshing={list.busy && !list.appending}
-        onRefresh={list.refresh}
+        refreshing={list.refreshing}
+        onRefresh={list.pullToRefresh}
         ListHeaderComponent={
           <View style={styles.header}>
             <View style={styles.search}>

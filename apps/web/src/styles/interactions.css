@@ -1368,3 +1368,34 @@
     display: none;
   }
 }
+
+/* 主页由 Tab 标识；工具栏直接连接内容，小屏保留文字与触控面积。 */
+.collection-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.collection-toolbar .category-tabs {
+  margin-bottom: 0;
+}
+.collection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+@media (max-width: 640px) {
+  .wardrobe-toolbar,
+  .collection-actions {
+    gap: 6px;
+  }
+  .wardrobe-toolbar > .palette-control,
+  .collection-actions .palette-control {
+    padding-inline: 10px;
+    gap: 4px;
+    min-height: 44px;
+  }
+}

@@ -151,13 +151,7 @@ export function Component() {
   }));
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">KNOW YOUR WARDROBE</p>
-          <h1>衣橱统计</h1>
-          <p className="mt-2 text-muted-foreground">看清结构与投入，为下一次整理留一点依据。</p>
-        </div>
-      </div>
+      <h1 className="sr-only">衣橱统计</h1>
       <section aria-label="当前衣橱" className="metric-grid mb-6">
         {[
           ["在用衣物", data.current.count],

@@ -117,3 +117,16 @@ test("筛选跨页保留，不能通过筛选覆写分页大小或任意参数",
   assert.equal(requested.searchParams.get("cursor"), "next");
   assert.equal(requested.searchParams.get("limit"), "30");
 });
+
+test("后台加载不拉开列表，只有主动刷新显示下拉状态，旧请求不能结束新刷新", () => {
+  let state = reduceList(initialListState, { type: "start", id: 1, query: "", append: false });
+  assert.equal(state.refreshing, false);
+  state = reduceList(state, { type: "start", id: 2, query: "", append: false, refreshing: true });
+  assert.equal(state.refreshing, true);
+  assert.equal(reduceList(state, { type: "failure", id: 1, message: "旧失败" }).refreshing, true);
+  state = reduceList(state, { type: "success", id: 2, data: empty, append: false });
+  assert.equal(state.refreshing, false);
+  state = reduceList(state, { type: "start", id: 3, query: "", append: false, refreshing: true });
+  state = reduceList(state, { type: "failure", id: 3, message: "网络中断" });
+  assert.equal(state.refreshing, false);
+});
