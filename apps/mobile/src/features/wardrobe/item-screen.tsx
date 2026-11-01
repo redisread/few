@@ -1,4 +1,5 @@
 import type { ItemDetail, Scene } from "@palette/api/item-contracts";
+import { impactSchema } from "@palette/api/responses";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import {
@@ -11,7 +12,8 @@ import {
   View,
 } from "react-native";
 import { Button } from "../../components/ui/button";
-import { Page } from "../../components/ui/layout";
+import { LoadState, Page } from "../../components/ui/layout";
+import { useResource } from "../../data/use-resource";
 import { colors, outline } from "../../theme/tokens";
 import { useWardrobeAccess } from "./access";
 import { detailColumns, itemAttributes } from "./detail-presentation";
@@ -154,11 +156,7 @@ export default function ItemScreen() {
                 </View>
               ))}
             </View>
-            <Button
-              label="关联穿搭与清理信息"
-              variant="ghost"
-              onPress={() => router.push({ pathname: "/items/[id]/manage", params: { id } })}
-            />
+            <ItemRelated key={item.id} id={item.id} />
           </View>
           <Modal
             visible={galleryOpen}
@@ -179,6 +177,37 @@ export default function ItemScreen() {
         </>
       )}
     </Page>
+  );
+}
+function ItemRelated({ id }: { id: string }) {
+  const related = useResource(`/api/items/${id}/impact`, impactSchema);
+  return (
+    <View style={{ gap: 12 }}>
+      <Text accessibilityRole="header" style={styles.text}>
+        关联穿搭{related.data ? ` · ${related.data.outfits.length}` : ""}
+      </Text>
+      <LoadState loading={related.loading} error={related.error} retry={related.reload} />
+      {related.data?.outfits.length === 0 && (
+        <Text style={styles.description}>还没有穿搭使用这件衣物。</Text>
+      )}
+      {related.data?.outfits.map((outfit) => (
+        <Pressable
+          key={outfit.id}
+          accessibilityRole="button"
+          accessibilityLabel={`${outfit.name}，${outfit.summary}`}
+          onPress={() => router.push({ pathname: "/outfits/[id]", params: { id: outfit.id } })}
+          style={{ minHeight: 48, gap: 4, paddingVertical: 8 }}
+        >
+          <Text style={styles.value}>{outfit.name}</Text>
+          <Text style={styles.label}>{outfit.summary}</Text>
+        </Pressable>
+      ))}
+      <Button
+        label="查看这件衣物的清理记录"
+        variant="ghost"
+        onPress={() => router.push({ pathname: "/clearances", params: { itemId: id } })}
+      />
+    </View>
   );
 }
 const styles = StyleSheet.create({

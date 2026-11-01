@@ -493,3 +493,4 @@
 - 展示模型回归先红后绿；移除空值过滤的条件变异被捕获，恢复后2项通过。日志/tmp/palette-native-detail-red.log、/tmp/palette-native-detail-mutation.log、/tmp/palette-native-detail-green.log。
 - pnpm check成功（78项Worker、类型/格式/架构/构建/deploy dry-run）；check:mobile成功（26项Node、原生类型、iOS/Android导出）。iOS Release编译0错误3上游警告。日志/tmp/palette-native-detail-check.log、/tmp/palette-native-detail-mobile.log、/tmp/palette-native-detail-ios.log。
 - iPhone18Pro/iOS27模拟器独立运行生产演示账号，紧凑概览、两列属性与全部直接操作可见；清理入口默认展开，影响确认列出2套穿搭并取消，未修改数据。截图/tmp/palette-compact-detail-native.png。未宣称实体设备或Android UI已验收。
+- 初审Standards 0问题；Spec指出原生下方缺少关联穿搭展示。补充非阻塞关联列表及当前衣物清理历史入口，沿用现有读取和分页组件，新增筛选范围回归3项通过；原生类型与架构检查通过。后续复审以最终提交为准。

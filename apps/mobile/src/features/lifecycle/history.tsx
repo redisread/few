@@ -1,6 +1,6 @@
 import { dispositionLabels } from "@palette/api/lifecycle";
 import { clearancePageSchema, trashBatchesSchema, trashPageSchema } from "@palette/api/responses";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { Button } from "../../components/ui/button";
@@ -8,11 +8,17 @@ import { Card, Choice, LoadState, Page, ui } from "../../components/ui/layout";
 import { cursorQuery, Pager } from "../../components/ui/pager";
 import { useResource } from "../../data/use-resource";
 import { PrivateImage } from "../wardrobe/private-image";
+import { clearanceQuery } from "./clearance-query";
 export function ClearanceHistory() {
-  const [all, setAll] = useState(false);
+  const params = useLocalSearchParams<{ itemId?: string }>();
+  const itemId = typeof params.itemId === "string" ? params.itemId : undefined;
+  return <ClearanceList key={itemId ?? "all"} itemId={itemId} />;
+}
+function ClearanceList({ itemId }: { itemId?: string }) {
+  const [all, setAll] = useState(!!itemId);
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const r = useResource(
-    `/api/clearances?limit=30&scope=${all ? "all" : "current"}${cursorQuery(cursors)}`,
+    `${clearanceQuery(all, itemId)}${cursorQuery(cursors)}`,
     clearancePageSchema,
   );
   return (

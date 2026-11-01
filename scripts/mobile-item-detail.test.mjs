@@ -43,3 +43,15 @@ test("完整属性保持长文本、四季和日历日期，小屏大字改为�
   assert.equal(detailColumns(288, 1), 2);
   assert.equal(detailColumns(288, 1.5), 1);
 });
+
+test("衣物清理记录保留目标筛选与范围，不混入其他衣物", async () => {
+  const { clearanceQuery } = await import(
+    "../apps/mobile/src/features/lifecycle/clearance-query.ts"
+  );
+  assert.equal(clearanceQuery(true, "item-a"), "/api/clearances?limit=30&scope=all&itemId=item-a");
+  assert.equal(
+    clearanceQuery(false, "item-a"),
+    "/api/clearances?limit=30&scope=current&itemId=item-a",
+  );
+  assert.equal(clearanceQuery(false), "/api/clearances?limit=30&scope=current");
+});
