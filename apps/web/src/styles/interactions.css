@@ -659,10 +659,13 @@
   top: auto;
   bottom: 0;
   translate: -50% 0;
-  width: min(560px, 100vw);
+  width: min(560px, calc(100vw - var(--safe-left) - var(--safe-right)));
   border-radius: 24px 24px 0 0;
   max-width: none;
-  max-height: 82dvh;
+  max-height: min(82dvh, calc(100dvh - var(--safe-top)));
+}
+.filter-sheet .prototype-dialog-foot {
+  padding-bottom: calc(17px + var(--safe-bottom));
 }
 .filter-chips {
   display: flex;

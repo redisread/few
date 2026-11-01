@@ -98,4 +98,16 @@ test("可见视口缩小时保留弹窗操作，缩放不误判键盘，深链�
   await page.getByLabel("衣物名称").fill("");
   await dialog.getByRole("button", { name: "关闭", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
+  await page.addStyleTag({
+    content: ":root { --safe-bottom: 34px; --safe-left: 47px; --safe-right: 47px; }",
+  });
+  await page.getByRole("button", { name: "筛选", exact: true }).click();
+  const apply = page.getByRole("button", { name: "应用筛选", exact: true });
+  await expect(apply).toBeVisible();
+  await expect
+    .poll(async () => {
+      const box = await apply.boundingBox();
+      return box ? box.y + box.height : Number.POSITIVE_INFINITY;
+    })
+    .toBeLessThanOrEqual((page.viewportSize()?.height ?? 0) - 34);
 });
