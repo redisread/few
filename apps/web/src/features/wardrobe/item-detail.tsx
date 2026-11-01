@@ -46,20 +46,14 @@ export function ItemDetailPage() {
     ["类型", type?.name],
     ["颜色", item.colorName],
     ["季节", item.seasons.map((season) => seasonLabels[season]).join("、")],
-    [
-      "使用场景",
-      scenes
-        .filter((scene) => item.sceneIds.includes(scene.id))
-        .map((scene) => scene.name)
-        .join("、"),
-    ],
     ["品牌", item.brand],
     ["购入日期", item.purchasedOn],
-    [
-      "购买价格",
-      item.priceFen === null ? "未填写（不计为 0 元）" : `¥${(item.priceFen / 100).toFixed(2)}`,
-    ],
-  ];
+    ["购买价格", item.priceFen === null ? "未填写" : `¥${(item.priceFen / 100).toFixed(2)}`],
+  ].filter(([, value]) => value?.trim());
+  const sceneNames = scenes
+    .filter((scene) => item.sceneIds.includes(scene.id))
+    .map((scene) => scene.name)
+    .join("、");
   return (
     <RouteDialog
       title="衣物详情"
@@ -84,21 +78,23 @@ export function ItemDetailPage() {
           </Link>
         </aside>
       )}
-      <article className="prototype-item-detail">
-        <div>
-          <div className="garment-art detail-art">
-            {imageId ? (
-              <img className="garment-photo" src={assetUrl(imageId)} alt={item.name} />
-            ) : (
-              <GarmentPlaceholder
-                category={type?.category ?? "top"}
-                typeId={item.typeId}
-                color={item.colorHex}
-              />
-            )}
+      <div className="item-detail-layout">
+        <article className="prototype-item-detail">
+          <div className="item-detail-media">
+            <div className="garment-art detail-art">
+              {imageId ? (
+                <img className="garment-photo" src={assetUrl(imageId)} alt={item.name} />
+              ) : (
+                <GarmentPlaceholder
+                  category={type?.category ?? "top"}
+                  typeId={item.typeId}
+                  color={item.colorHex}
+                />
+              )}
+            </div>
           </div>
           {item.imageIds.length > 1 && (
-            <div className="image-thumbnails">
+            <div className="image-thumbnails item-detail-thumbnails">
               {item.imageIds.map((id, index) => (
                 <button
                   type="button"
@@ -112,27 +108,31 @@ export function ItemDetailPage() {
               ))}
             </div>
           )}
-        </div>
-        <div>
-          <h2 className="text-xl font-bold break-words">{item.name}</h2>
+          <h2 className="item-detail-title">{item.name}</h2>
           <dl className="item-attributes">
             {values.map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd>{value || "未填写"}</dd>
+                <dd>{value}</dd>
               </div>
             ))}
+            {sceneNames && (
+              <div className="item-attribute-wide">
+                <dt>使用场景</dt>
+                <dd>{sceneNames}</dd>
+              </div>
+            )}
           </dl>
-          {item.notes && (
-            <div className="mt-6">
-              <h2 className="font-medium">备注</h2>
+          {item.notes?.trim() && (
+            <section className="item-detail-notes">
+              <h3>备注</h3>
               <p className="whitespace-pre-wrap break-words text-muted-foreground mt-2">
                 {item.notes}
               </p>
-            </div>
+            </section>
           )}
-        </div>
-      </article>
+        </article>
+      </div>
       <Suspense fallback={<p role="status">正在加载关联穿搭…</p>}>
         <Await
           resolve={related}

@@ -57,24 +57,28 @@ export function DialogPlaceholder({
     );
   }
   return (
-    <article className="prototype-item-detail dialog-placeholder">
-      <div>
-        <div className="garment-art detail-art">
-          {item?.imageId ? (
-            <img className="garment-photo" src={assetUrl(item.imageId)} alt={item.name} />
+    <div className="item-detail-layout">
+      <article className="prototype-item-detail dialog-placeholder">
+        <div className="item-detail-media">
+          <div className="garment-art detail-art">
+            {item?.imageId ? (
+              <img className="garment-photo" src={assetUrl(item.imageId)} alt={item.name} />
+            ) : (
+              <div className="dialog-placeholder-image" aria-hidden="true" />
+            )}
+          </div>
+        </div>
+        <div className="item-detail-title">
+          {item ? (
+            <h3 className="text-xl font-bold break-words">{item.name}</h3>
           ) : (
-            <div className="dialog-placeholder-image" aria-hidden="true" />
+            <div className="dialog-placeholder-line" aria-hidden="true" />
           )}
         </div>
-      </div>
-      <div>
-        {item ? (
-          <h3 className="text-xl font-bold break-words">{item.name}</h3>
-        ) : (
-          <div className="dialog-placeholder-line" aria-hidden="true" />
-        )}
-        <Fields />
-      </div>
-    </article>
+        <div className="item-detail-fields">
+          <Fields />
+        </div>
+      </article>
+    </div>
   );
 }
