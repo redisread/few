@@ -463,3 +463,12 @@
 - D1新增回归先红（期望3件返回0），实现后绿；78项Worker测试、类型/格式/架构/生产build/deploy dry-run通过。24项移动端测试及双平台导出通过。日志/tmp/palette-season-check.log、/tmp/palette-season-mobile.log。
 - 真实本地API浏览器回归桌面/375px均通过：多选OR、刷新保留、取消单项、仅清空季节保留搜索、穿搭已选项不随筛选消失。日志/tmp/palette-season-e2e.log。一次测试定位器匹配到“清除筛选”后修正为前缀精确匹配。
 - 条件变异：将多季节SQL收窄为仅第一个季节，新增回归失败（期望3件）；已恢复源码。日志/tmp/palette-season-mutation.log。正在执行独立审查和原生构建。
+- 最终1401659经PR后独立Standards/Spec复审，两轴0有效问题；CI41272953277全部成功：78项Worker、24项移动端、44项浏览器测试，Android原生构建19m53s。iOS Release编译0错误3上游警告，独立运行通过；双端制品及校验和保存ignored apps/mobile/dist/delivery/seasons-20261101/。
+- PR #25以预期HEAD守卫合并为cbec62ee06f7241402b306b09dd8c7ac0665048b，本地main快进。Cloudflare构建24d6f3b1成功2m50s，新版本7b1d7132-8f47-4363-929e-30b88026f5e1承接100%流量（/tmp/palette-season-deploy.json）。
+- 生产只读验收：iOS演示衣橱春15件、春秋16件、全部恢复22件；Web真实账户春秋URL生效，44/82件，warn/error为空，随后恢复默认视图。未保存或修改任何生产衣物/穿搭数据，未声明真机验证。最终任务与发布补记留在本地，代码已合并；原有两份未跟踪研究文档保留。
+- iOS穿搭新建草稿的选衣筛选同时勾选春、秋，成功返回3件上装；关闭面板并退出未保存草稿，穿搭总数保持6。原生两处入口均完成读取验收。
+
+## PWA 安装体验 · 2026-11-01
+- 用户确认iPhone优先、沿用品牌、在线独立窗口体验。补齐manifest与Apple/any/maskable不透明PNG；不新增依赖或Service Worker。安全区、键盘视口与断网保留输入归属apps/web。
+- 原实现新增回归4项失败（缺manifest/网络提示）；实现后PWA与响应式/稳定弹窗共20项通过。最终调整后6项PWA通过；pnpm check全部成功，包含78项Worker、类型/格式/架构/构建及部署dry-run。日志/tmp/palette-pwa-check.log、/tmp/palette-pwa-final-e2e.log。
+- 移除缩放保护的生产预览变异测试在data-keyboard断言失败；恢复后同项通过。日志/tmp/palette-pwa-mutation-valid.log、/tmp/palette-pwa-restored.log。此前开发模式变异被API mock拦截源码请求，未计为有效证据。iPhone模拟器安装与生产验收待完成。
