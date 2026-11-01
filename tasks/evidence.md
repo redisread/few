@@ -474,3 +474,13 @@
 - 移除缩放保护的生产预览变异测试在data-keyboard断言失败；恢复后同项通过。日志/tmp/palette-pwa-mutation-valid.log、/tmp/palette-pwa-restored.log。此前开发模式变异被API mock拦截源码请求，未计为有效证据。iPhone模拟器安装与生产验收待完成。
 - PR #26初次Standards审查0问题；Spec发现个人页输入14px覆盖手机规则。新增计算字号回归先红后绿，提升移动端选择器优先级后账户/PWA共8项通过（/tmp/palette-pwa-font-red.log、/tmp/palette-pwa-review-e2e.log）。iPhone18Pro/iOS27模拟器Safari安装预览和主屏幕均显示绿色衣架及“衣谱”，独立运行待验收。
 - 91bed7e复审Spec通过；Standards发现贴底筛选面板绕过通用安全区。补充34px底部安全区下按钮边界断言，原实现793px超过778px先红，增加面板安全区后8项回归通过（/tmp/palette-pwa-safe-red.log、/tmp/palette-pwa-safe-green.log）。
+- 最终ec36dfe经PR后新上下文Standards/Spec复审，两轴均0有效问题。iPhone18Pro/iOS27模拟器已安装本地PWA，主屏幕图标与名称正确；独立窗口启动、演示读取、软件键盘上方关闭/保存可见、正文手势滚动、关闭后导航恢复、横屏筛选按钮避开手势条均实测通过。截图/tmp/palette-pwa-iphone-keyboard.png、/tmp/palette-pwa-iphone-landscape.png。没有生产个人数据写入；实体设备与Android安装未验收。
+- 最终CI41281411443全部成功：78项Worker、50项浏览器测试，quality9m45s，Android22m48s。PR #26以预期HEAD守卫合并为caaf9727529c53ff4106989d7ad345ad54e50903，本地main已快进；日志/tmp/palette-pwa-ci.log。
+- Cloudflare构建2a335af3-18de-4f00-8399-91aeb1b20e37成功4m5s，新版本d495a981-aee5-4a1c-8ec4-c1a62fb6f5d9承接100%流量。生产manifest及4个PNG均200、MIME正确、逐字节匹配本地；HTML安装声明正确。生产桌面衣橱正常，控制台warn/error为空。证据/tmp/palette-pwa-deploy-after.json、/tmp/palette-pwa-cloudflare-build.txt。
+- 生产Safari添加预览与实际主屏幕安装显示正确绿色衣架及名称；截图/tmp/palette-pwa-production-install.png、/tmp/palette-pwa-production-home.png。仅模拟器验收，实体设备及Android安装未实测。最终发布补记留本地任务文件，原有两份未跟踪研究文档保持不变。
+
+## 衣物详情紧凑布局
+- 用户确认仅Web/PWA，保留风格；短字段两列、长场景/备注整行、空可选信息隐藏、未知价格与零元区分。明确撤销操作收纳方案，所有按钮继续直接可见。
+- 新回归在旧实现桌面/手机均失败；实现后布局、加载/返回共16项通过。同步详情占位与真实照片位置，保持稳定外框。新增5图切换与320px大字号覆盖，最终布局/稳定弹窗/真实数据库流程12项通过（/tmp/palette-detail-final-e2e.log）。
+- 初次空字段条件变异未被捕获：断言在占位阶段过早通过。补充真实编辑入口就绪条件后，移除过滤在颜色数量断言失败；恢复后通过。有效证据/tmp/palette-detail-mutation-caught.log，不将此前变异通过计为验证。截图/tmp/palette-compact-detail-desktop.png、/tmp/palette-compact-detail-mobile.png。
+- 最终pnpm check通过（78项Worker、类型/架构/构建/deploy dry-run）；网格改为显式行列定位以兼容Biome静态检查，最终布局与稳定弹窗10项通过。日志/tmp/palette-detail-check.log、/tmp/palette-detail-final-layout.log。清理本次新增格式提示，保留已有两项架构脚本info。
