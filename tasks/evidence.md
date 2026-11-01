@@ -484,3 +484,12 @@
 - 新回归在旧实现桌面/手机均失败；实现后布局、加载/返回共16项通过。同步详情占位与真实照片位置，保持稳定外框。新增5图切换与320px大字号覆盖，最终布局/稳定弹窗/真实数据库流程12项通过（/tmp/palette-detail-final-e2e.log）。
 - 初次空字段条件变异未被捕获：断言在占位阶段过早通过。补充真实编辑入口就绪条件后，移除过滤在颜色数量断言失败；恢复后通过。有效证据/tmp/palette-detail-mutation-caught.log，不将此前变异通过计为验证。截图/tmp/palette-compact-detail-desktop.png、/tmp/palette-compact-detail-mobile.png。
 - 最终pnpm check通过（78项Worker、类型/架构/构建/deploy dry-run）；网格改为显式行列定位以兼容Biome静态检查，最终布局与稳定弹窗10项通过。日志/tmp/palette-detail-check.log、/tmp/palette-detail-final-layout.log。清理本次新增格式提示，保留已有两项架构脚本info。
+- PR #27固定caaf972→5d5c7b7，独立Standards与Spec均0有效问题。iPhone18Pro/iOS27模拟器本地PWA展示两列属性和紧凑图文，正文可滚动到关联穿搭/清理记录，四操作保持可见；直接编辑打开成功，无修改退出。截图/tmp/palette-compact-detail-iphone.png。CI与生产发布待完成。
+
+- PR #27最终CI41286141320 quality与Android均成功，守卫5d5c7b7合并为cce1b49。Cloudflare构建bfdcb73e成功3m11s，生产详情短字段两列、空字段隐藏、四操作可见，warn/error为空。
+
+## 原生衣物详情同步优化
+- 用户补充Web/PWA和Expo一起优化。原生详情改为112点图片和名称概览、两列短属性、大字号单列；场景/备注整行，隐藏空可选值，未知价格与零元区分。原有复制/清理/删除通过直接按钮进入各自确认入口，未改变服务端或数据库。
+- 展示模型回归先红后绿；移除空值过滤的条件变异被捕获，恢复后2项通过。日志/tmp/palette-native-detail-red.log、/tmp/palette-native-detail-mutation.log、/tmp/palette-native-detail-green.log。
+- pnpm check成功（78项Worker、类型/格式/架构/构建/deploy dry-run）；check:mobile成功（26项Node、原生类型、iOS/Android导出）。iOS Release编译0错误3上游警告。日志/tmp/palette-native-detail-check.log、/tmp/palette-native-detail-mobile.log、/tmp/palette-native-detail-ios.log。
+- iPhone18Pro/iOS27模拟器独立运行生产演示账号，紧凑概览、两列属性与全部直接操作可见；清理入口默认展开，影响确认列出2套穿搭并取消，未修改数据。截图/tmp/palette-compact-detail-native.png。未宣称实体设备或Android UI已验收。

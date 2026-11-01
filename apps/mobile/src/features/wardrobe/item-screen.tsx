@@ -1,13 +1,22 @@
-import { garmentTypes, seasonLabels } from "@palette/api/garment-types";
 import type { ItemDetail, Scene } from "@palette/api/item-contracts";
-import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { Button } from "../../components/ui/button";
 import { Page } from "../../components/ui/layout";
 import { colors, outline } from "../../theme/tokens";
 import { useWardrobeAccess } from "./access";
+import { detailColumns, itemAttributes } from "./detail-presentation";
 import { ImageGallery } from "./image-gallery";
+import { PrivateImage } from "./private-image";
 import { WardrobeReadError } from "./reader";
 
 export default function ItemScreen() {
@@ -16,6 +25,10 @@ export default function ItemScreen() {
   const [data, setData] = useState<{ item: ItemDetail; scenes: Scene[] } | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const { width, fontScale } = useWindowDimensions();
+  const [contentWidth, setContentWidth] = useState(Math.min(width, 720) - 32);
+  const columns = detailColumns(contentWidth, fontScale);
   useFocusEffect(
     // biome-ignore lint/correctness/useExhaustiveDependencies: attempt 是用户主动重试的触发信号。
     useCallback(() => {
@@ -48,18 +61,6 @@ export default function ItemScreen() {
         )
       }
     >
-      <Stack.Screen
-        options={{
-          headerRight: () =>
-            item ? (
-              <Button
-                variant="ghost"
-                label="更多"
-                onPress={() => router.push({ pathname: "/items/[id]/manage", params: { id } })}
-              />
-            ) : null,
-        }}
-      />
       {error ? (
         <View style={styles.note}>
           <Text accessibilityRole="alert" style={styles.text}>
@@ -74,38 +75,107 @@ export default function ItemScreen() {
         </View>
       ) : (
         <>
-          <ImageGallery
-            key={item.id}
-            ids={item.imageIds}
-            name={item.name}
-            background={item.colorHex}
-          />
-          <Text style={styles.title}>{item.name}</Text>
-          <Text style={styles.metadata}>
-            {garmentTypes.find((type) => type.id === item.typeId)?.name} ·{" "}
-            {item.colorName ?? "未填写颜色"}
-          </Text>
-          <View style={styles.note}>
-            <Text style={styles.text}>衣物信息</Text>
-            <Text style={styles.description}>品牌：{item.brand || "未填写"}</Text>
-            <Text style={styles.description}>
-              季节：{item.seasons.map((season) => seasonLabels[season]).join(" · ") || "未填写"}
-            </Text>
-            <Text style={styles.description}>
-              场景：
-              {item.sceneIds
-                .map(
-                  (sceneId) =>
-                    data?.scenes.find((scene) => scene.id === sceneId)?.name ?? "未命名场景",
-                )
-                .join(" · ") || "未填写"}
-            </Text>
-            <Text style={styles.description}>
-              价格：{item.priceFen === null ? "未填写" : `¥${(item.priceFen / 100).toFixed(2)}`}
-            </Text>
-            <Text style={styles.description}>购入日期：{item.purchasedOn || "未填写"}</Text>
-            <Text style={styles.description}>备注：{item.notes || "未填写"}</Text>
+          <View
+            onLayout={(event) => setContentWidth(event.nativeEvent.layout.width)}
+            style={styles.content}
+          >
+            <View style={[styles.overview, columns === 1 && styles.stacked]}>
+              <Pressable
+                accessibilityRole={item.imageIds.length ? "button" : "image"}
+                disabled={item.imageIds.length === 0}
+                accessibilityLabel={
+                  item.imageIds.length
+                    ? `查看${item.name}的图片，共${item.imageIds.length}张`
+                    : "暂无图片"
+                }
+                onPress={() => setGalleryOpen(true)}
+                style={styles.preview}
+              >
+                <PrivateImage
+                  id={item.imageIds[0] ?? null}
+                  name={item.name}
+                  background={item.colorHex}
+                  height={112}
+                />
+                {item.imageIds.length > 0 && (
+                  <Text style={styles.imageHint}>查看图片 · {item.imageIds.length}</Text>
+                )}
+              </Pressable>
+              <Text accessibilityRole="header" style={styles.title}>
+                {item.name}
+              </Text>
+            </View>
+            <View style={styles.attributes}>
+              {itemAttributes(item).map((field) => (
+                <View
+                  key={field.label}
+                  style={[styles.field, { width: columns === 2 ? "47%" : "100%" }]}
+                >
+                  <Text style={styles.label}>{field.label}</Text>
+                  <Text style={styles.value}>{field.value}</Text>
+                </View>
+              ))}
+            </View>
+            {item.sceneIds.length > 0 && (
+              <View style={styles.field}>
+                <Text style={styles.label}>适用场景</Text>
+                <Text style={styles.value}>
+                  {item.sceneIds
+                    .map(
+                      (sceneId) =>
+                        data?.scenes.find((scene) => scene.id === sceneId)?.name ?? "未命名场景",
+                    )
+                    .join(" · ")}
+                </Text>
+              </View>
+            )}
+            {!!item.notes?.trim() && (
+              <View style={styles.field}>
+                <Text style={styles.label}>备注</Text>
+                <Text style={styles.value}>{item.notes}</Text>
+              </View>
+            )}
+            <View style={styles.attributes}>
+              {(
+                [
+                  ["copy", "复制衣物"],
+                  ["clearance", "清理衣物"],
+                  ["delete", "移入回收站"],
+                ] as const
+              ).map(([action, label]) => (
+                <View key={action} style={{ width: columns === 2 ? "47%" : "100%" }}>
+                  <Button
+                    label={label}
+                    variant={action === "delete" ? "danger" : "secondary"}
+                    onPress={() =>
+                      router.push({ pathname: "/items/[id]/manage", params: { id, action } })
+                    }
+                  />
+                </View>
+              ))}
+            </View>
+            <Button
+              label="关联穿搭与清理信息"
+              variant="ghost"
+              onPress={() => router.push({ pathname: "/items/[id]/manage", params: { id } })}
+            />
           </View>
+          <Modal
+            visible={galleryOpen}
+            animationType="fade"
+            presentationStyle="pageSheet"
+            onRequestClose={() => setGalleryOpen(false)}
+          >
+            <Page footer={<Button label="关闭图片" onPress={() => setGalleryOpen(false)} />}>
+              <Text style={styles.text}>{item.name}</Text>
+              <ImageGallery
+                key={item.id}
+                ids={item.imageIds}
+                name={item.name}
+                background={item.colorHex}
+              />
+            </Page>
+          </Modal>
         </>
       )}
     </Page>
@@ -120,8 +190,16 @@ const styles = StyleSheet.create({
     gap: 12,
     backgroundColor: colors.secondary,
   },
-  title: { fontSize: 28, fontWeight: "800", color: colors.ink },
-  metadata: { fontSize: 17, lineHeight: 26, color: colors.muted },
+  content: { gap: 24 },
+  overview: { flexDirection: "row", alignItems: "center", gap: 16 },
+  stacked: { flexDirection: "column", alignItems: "flex-start" },
+  preview: { width: 112, borderRadius: 16, overflow: "hidden", backgroundColor: colors.secondary },
+  imageHint: { padding: 6, textAlign: "center", color: colors.primary, fontSize: 12 },
+  title: { flexShrink: 1, fontSize: 24, fontWeight: "800", color: colors.ink },
+  attributes: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 16 },
+  field: { gap: 6 },
+  label: { fontSize: 13, color: colors.muted },
+  value: { fontSize: 16, lineHeight: 24, color: colors.ink },
   note: { ...outline, backgroundColor: colors.white, padding: 20, gap: 12 },
   text: { fontSize: 18, fontWeight: "700", color: colors.ink },
   description: { fontSize: 16, lineHeight: 27, color: colors.muted },

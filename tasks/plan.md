@@ -1,9 +1,11 @@
 # 衣物详情紧凑布局
 
-用户确认：仅Web/PWA，桌面与手机；保留米白/绿色/深色描边。照片与名称概览，短字段两列，场景/备注整行，极窄或大字号降单列。隐藏空可选字段，但未知价格明确“未填写”，0元仍显示金额。所有现有操作按钮直接可见，不收进菜单；关联穿搭与清理记录在下方。
+用户确认：Web/PWA 与原生 Expo App，桌面与手机；保留米白/绿色/深色描边。照片与名称概览，短字段两列，场景/备注整行，极窄或大字号降单列。隐藏空可选字段，但未知价格明确“未填写”，0元仍显示金额。所有现有操作按钮直接可见，不收进菜单；关联穿搭与清理记录在下方。
 
-归属 apps/web/src/features/wardrobe 的详情及专用样式；navigation 的衣物详情占位同步布局，避免加载跳变。消费者Web/PWA，不修改Expo、API、数据库、业务规则。验证入口 tests/e2e/item-detail-layout.spec.ts、stable-dialogs、responsive-dialogs、真实API衣橱流程与pnpm check。
+归属 apps/web/src/features/wardrobe 的详情及专用样式；navigation 的衣物详情占位同步布局，避免加载跳变。消费者Web/PWA；原生布局由 apps/mobile/src/features/wardrobe 拥有，复用现有图片浏览器与生命周期确认入口，不修改API、数据库、业务规则。验证入口 tests/e2e/item-detail-layout.spec.ts、stable-dialogs、responsive-dialogs、真实API衣橱流程与pnpm check。
 
 1. 新增缺失字段/零价格、多列与长内容、手机图文概览、操作直达回归，先红后绿。
 2. 使用现有CSS和语义结构调整信息层级与容器适配；占位与真实内容一致，保持稳定外框与原有图片切换/返回/确认流程。
 3. 验证320/375px及桌面、长文本与大字号，条件变异、独立双轴审查；PR最终CI通过后安全合并，核验Cloudflare和线上只读详情。
+
+4. 用户追加原生范围：小图与名称概览、两列短属性、空值精简；图片可打开完整浏览器，操作入口直接可见。极窄/大字体单列，正文滚动，保留确认与错误恢复。验证移动端展示模型测试、类型/双平台导出、iOS模拟器及最终CI。
