@@ -11,7 +11,7 @@ export function AppShell() {
       </a>
       <header className="app-header">
         <Link to="/" className="brand">
-          <img className="brand-icon" src="/icon.svg" alt="" width="40" height="40" />
+          <img className="brand-icon" src="/icon.svg?v=2" alt="" width="40" height="40" />
           <span>
             Palette 衣谱<small>YOUR PERSONAL WARDROBE</small>
           </span>

@@ -525,3 +525,15 @@
 - pnpm check 成功（78项Worker测试、类型/架构/lint/build/dry-run）；pnpm check:mobile 成功（29项原生测试、类型、iOS/Android导出）。日志 /tmp/palette-tags-check.log、/tmp/palette-tags-mobile.log。
 - 开发模式E2E的既有 /api/ mock误拦共享模块，切回默认构建预览后详情/稳定弹窗10项全部通过，包括320px大字号无溢出、独立季节标签、纯名称/纯色码/白色色块边框和编辑入口。日志 /tmp/palette-tags-e2e-preview.log；已目视检查桌面和375px截图。开发模式失败不计为通过证据。
 - 独立初审0有效问题；iOS Release构建与PR后最终双轴审查/CI/发布继续执行。
+- PR #30 固定07b3fb7→34c717e，PR后全新上下文Standards/Spec均0有效问题；最终CI41341118806运行中。iOS Release编译成功（0错误3上游警告），模拟器实际界面仍待确认。
+- iPhone Duo / iOS27.1模拟器Release已只读验收生产演示账号：白色边框色块、类型/季节/品牌/场景独立标签、价格日期文字、编辑打开和返回正常；未保存业务数据。截图 /tmp/palette-tags-native-duo.png。原生实体设备/Android UI及原生大字号运行未验收（列数模型测试覆盖）。
+- 补充iPhone18Pro/iOS27.0 Release只读验收：个人账号真实衣物长品牌、三个季节和两个场景标签正常；只有颜色名称的旧记录不猜色，长备注完整保留。截图/tmp/palette-tags-native-pro.png；制品位于ignored apps/mobile/dist/delivery/detail-tags-20261102/。
+- 最终CI41341118806 quality和android全部成功：78项Worker、29项原生、54项浏览器回归通过；Android构建24m7s。PR #30守卫34c717e合并为c4b8022；APK下载并校验ZIP完整性，哈希与制品说明保存于ignored交付目录。Cloudflare自动发布待核验。
+- Cloudflare自动构建3d4f2d99-672d-4218-80f4-204b1638c08e成功2m36s，对应c4b8022；新版本989a700a-5450-4178-ba07-a7140ec09946承接100%流量。生产真实衣物桌面/375px标签与名称回退正常，无横向溢出，编辑打开/返回正常，控制台warn/error为空；未修改个人业务数据。生产样本无色码，色块已由本地浏览器与原生演示验收覆盖。
+- 证据/tmp/palette-tags-deploy-after.json、/tmp/palette-tags-cloudflare-build.txt、/tmp/palette-tags-production-mobile.png。main同步c4b8022；最终发布补记保留本地，未修改两份原有未跟踪研究文档。
+
+## 衣架品牌图标（2026-11-04）
+- 用户选A简洁衣架，确认绿底满版、去白边/深框，同步网站/PWA/Expo。单一SVG源与本地生成脚本，不新增生产依赖。
+- 白边回归先红：旧Apple/普通PWA/Expo像素失败，Android尚无adaptive配置；实现后6项通过。恢复旧Apple图的条件变异如期失败，恢复新素材后通过。日志 /tmp/palette-icons-red.log、/tmp/palette-icons-mutation.log。
+- pnpm check通过（78项Worker、类型/lint/架构/构建/部署dry-run）；PWA桌面和375px浏览器6项通过。日志 /tmp/palette-icons-check.log、/tmp/palette-icons-e2e.log。源/产物一致性与安全圆已验证。
+- 独立初审0有效问题，另解码ICO的16/32/48三帧长度偏移正确。Expo iOS prebuild成功；Release编译和CI原生构建尚在进行，未声称真机安装验收。

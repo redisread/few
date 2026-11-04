@@ -31,6 +31,33 @@ test("安装配置与PNG图标可直接读取，身份和启动入口固定", as
     expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
     expect(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`).toBe(icon.sizes);
   }
+  const favicon = await page.locator('link[rel="icon"][href*="favicon.ico"]').getAttribute("href");
+  expect(favicon).toBeTruthy();
+  const ico = await request.get(favicon ?? "");
+  expect(ico.ok()).toBeTruthy();
+  const icoBytes = await ico.body();
+  expect(icoBytes.readUInt16LE(2)).toBe(1);
+  expect(icoBytes.readUInt16LE(4)).toBe(3);
+  // 解码实际下载的Apple素材，避免文件尺寸正确却仍带白边。
+  const edges = await page.evaluate(async (src) => {
+    const image = new Image();
+    image.src = src ?? "";
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 180;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable");
+    context.drawImage(image, 0, 0);
+    return (
+      [
+        [0, 0],
+        [179, 0],
+        [0, 179],
+        [179, 179],
+      ] as const
+    ).map(([x, y]) => [...context.getImageData(x, y, 1, 1).data]);
+  }, apple);
+  expect(edges).toEqual(Array(4).fill([18, 138, 118, 255]));
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
     "content",
     /viewport-fit=cover/,
