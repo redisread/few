@@ -7,7 +7,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     <div className="auth-page">
       <header className="auth-header">
         <Link to="/" className="brand">
-          <img className="brand-icon" src="/icon.svg" alt="" width="44" height="44" />
+          <img className="brand-icon" src="/icon.svg?v=2" alt="" width="44" height="44" />
           <span>
             Palette <span className="brand-cn">衣谱</span>
           </span>
