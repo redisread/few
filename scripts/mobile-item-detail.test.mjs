@@ -86,3 +86,24 @@ test("颜色保留名称和色码的兼容，季节逐个标签而价格仍为�
     false,
   );
 });
+
+test("清理确认仅在有关联穿搭时说明失效数量和名称", async () => {
+  const { clearanceConfirmation } = await import(
+    "../apps/mobile/src/features/lifecycle/confirmation.ts"
+  );
+  assert.equal(clearanceConfirmation([]), "移出当前衣橱，保留清理记录，可随时恢复。");
+  const message = clearanceConfirmation([{ name: "通勤组合" }, { name: "周末组合" }]);
+  assert.match(message, /以下 2 套关联穿搭将失效，组合仍保留/);
+  assert.match(message, /通勤组合、周末组合/);
+});
+
+test("恢复确认保留历史并按关联数量说明穿搭影响", async () => {
+  const { restoreConfirmation } = await import(
+    "../apps/mobile/src/features/lifecycle/confirmation.ts"
+  );
+  assert.equal(restoreConfirmation([]), "衣物恢复为在用，清理记录仍保留。");
+  assert.match(
+    restoreConfirmation([{ name: "通勤组合" }]),
+    /以下 1 套关联穿搭将重新判断状态。\n通勤组合/,
+  );
+});

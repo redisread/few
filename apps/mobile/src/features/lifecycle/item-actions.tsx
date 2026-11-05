@@ -8,6 +8,7 @@ import { Card, Choice, Field, LoadState, Page, Section, ui } from "../../compone
 import { useOperation } from "../../data/use-operation";
 import { useResource } from "../../data/use-resource";
 import { useWardrobeAccess } from "../wardrobe/access";
+import { clearanceConfirmation, restoreConfirmation } from "./confirmation";
 export default function ItemActions() {
   const { id, action: selectedAction } = useLocalSearchParams<{ id: string; action?: string }>();
   const { api } = useWardrobeAccess();
@@ -38,14 +39,10 @@ export default function ItemActions() {
       Alert.alert("检查清理信息", input.error.issues[0]?.message);
       return;
     }
-    Alert.alert(
-      "确认清理",
-      `将使以下 ${data.outfits.length} 套穿搭失效：\n${data.outfits.map((o) => o.name).join("、") || "无关联穿搭"}\n衣物将进入清理历史。`,
-      [
-        { text: "取消", style: "cancel" },
-        { text: "确认清理", onPress: () => void action(`/api/items/${id}/clearance`, input.data) },
-      ],
-    );
+    Alert.alert("确认清理", clearanceConfirmation(data.outfits), [
+      { text: "取消", style: "cancel" },
+      { text: "确认清理", onPress: () => void action(`/api/items/${id}/clearance`, input.data) },
+    ]);
   }
   function remove(cascade: boolean) {
     if (!data) return;
@@ -69,14 +66,16 @@ export default function ItemActions() {
       {data && (
         <>
           <Text style={ui.title}>{data.item.name}</Text>
-          <Card>
-            <Text style={ui.text}>关联穿搭 {data.outfits.length} 套</Text>
-            {data.outfits.map((o) => (
-              <Text key={o.id} style={ui.muted}>
-                {o.name} · {o.summary}
-              </Text>
-            ))}
-          </Card>
+          {data.outfits.length > 0 && (
+            <Card>
+              <Text style={ui.text}>关联穿搭 {data.outfits.length} 套</Text>
+              {data.outfits.map((o) => (
+                <Text key={o.id} style={ui.muted}>
+                  {o.name} · {o.summary}
+                </Text>
+              ))}
+            </Card>
+          )}
           {(!selectedAction || selectedAction === "copy") && (
             <Button
               label="复制为新衣物"
@@ -106,7 +105,7 @@ export default function ItemActions() {
                   label="恢复到衣橱"
                   disabled={op.busy}
                   onPress={() =>
-                    Alert.alert("恢复衣物", "恢复为在用，并重新判断相关穿搭状态。", [
+                    Alert.alert("恢复衣物", restoreConfirmation(data.outfits), [
                       { text: "取消", style: "cancel" },
                       {
                         text: "恢复",
@@ -125,6 +124,7 @@ export default function ItemActions() {
                 expanded={clearing}
                 onToggle={() => setClearing((value) => !value)}
               >
+                <Text style={ui.muted}>移出当前衣橱，保留清理记录，可随时恢复。</Text>
                 <Field
                   label="清理日期（YYYY-MM-DD）"
                   value={date}
@@ -161,7 +161,12 @@ export default function ItemActions() {
             ))}
           {(!selectedAction || selectedAction === "delete") && (
             <Card>
-              <Text style={ui.text}>删除与清理不同，删除后进入回收站。</Text>
+              <Text style={ui.text}>移入回收站，可随时恢复。</Text>
+              {data.outfits.length > 0 && (
+                <Text style={ui.muted}>
+                  仅删除衣物需先从这些穿搭中移除或替换它。其他衣物不受影响。
+                </Text>
+              )}
               <Button
                 variant="danger"
                 label="仅删除衣物"

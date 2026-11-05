@@ -42,6 +42,9 @@ export function ItemActions({ id, revision }: { id: string; revision: number }) 
         </Button>
       </div>
       <ItemLifecycle id={id} />
+      <p className="w-full text-sm leading-relaxed text-muted-foreground">
+        不再穿的衣物可清理，重复或误录可移入回收站
+      </p>
       {error && (
         <>
           <p role="alert" className="feedback-error">
