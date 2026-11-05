@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { Button } from "../../components/ui/button";
-import { LoadState, Page } from "../../components/ui/layout";
+import { LoadState, Page, ui } from "../../components/ui/layout";
 import { useResource } from "../../data/use-resource";
 import { colors, outline } from "../../theme/tokens";
 import { useWardrobeAccess } from "./access";
@@ -158,6 +158,7 @@ export default function ItemScreen() {
                 </View>
               ))}
             </View>
+            <Text style={ui.muted}>不再穿的衣物可清理，重复或误录可移入回收站</Text>
             <ItemRelated key={item.id} id={item.id} />
           </View>
           <Modal

@@ -103,24 +103,35 @@ export function ItemLifecycle({ id, restoreOnly = false }: { id: string; restore
           <div className="prototype-dialog-body space-y-4">
             <DialogDescription>
               {mode === "delete"
-                ? "删除后可从回收站恢复。其他衣物不受影响。"
-                : "清理保留历史，恢复后会重新判断相关穿搭状态。"}
+                ? "移入回收站，可随时恢复。"
+                : impact?.clearance || restoreOnly
+                  ? "衣物恢复为在用，清理记录仍保留。"
+                  : "移出当前衣橱，保留清理记录，可随时恢复。"}
             </DialogDescription>
             {pending && !impact && <p role="status">正在读取影响清单…</p>}
             {impact && (
               <>
                 <p className="font-semibold">{impact.item.name}</p>
-                <p>
-                  {mode === "delete"
-                    ? `关联 ${impact.outfits.length} 套穿搭`
-                    : `${impact.outfits.length} 套关联穿搭将重新判断状态`}
-                </p>
                 {impact.outfits.length > 0 && (
-                  <ul className="max-h-40 overflow-y-auto list-disc pl-5">
-                    {impact.outfits.map((outfit) => (
-                      <li key={outfit.id}>{outfit.name}</li>
-                    ))}
-                  </ul>
+                  <div className="space-y-2">
+                    <p>
+                      {mode === "delete"
+                        ? `将同时移入回收站的关联穿搭（${impact.outfits.length} 套）`
+                        : impact.clearance
+                          ? `以下 ${impact.outfits.length} 套关联穿搭将重新判断状态。`
+                          : `以下 ${impact.outfits.length} 套关联穿搭将失效，组合仍保留。`}
+                    </p>
+                    <ul className="max-h-40 overflow-y-auto list-disc pl-5">
+                      {impact.outfits.map((outfit) => (
+                        <li key={outfit.id}>{outfit.name}</li>
+                      ))}
+                    </ul>
+                    {mode === "delete" && (
+                      <p className="text-sm text-muted-foreground">
+                        仅删除衣物需先从这些穿搭中移除或替换它。其他衣物不受影响。
+                      </p>
+                    )}
+                  </div>
                 )}
                 {mode === "clear" && !impact.clearance && (
                   <form
@@ -131,7 +142,6 @@ export function ItemLifecycle({ id, restoreOnly = false }: { id: string; restore
                       void submit();
                     }}
                   >
-                    <p>确认后，这些关联穿搭将显示为失效。</p>
                     <label htmlFor="clearance-date" className="block space-y-2">
                       清理日期
                       <Input

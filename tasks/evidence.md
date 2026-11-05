@@ -537,3 +537,17 @@
 - 白边回归先红：旧Apple/普通PWA/Expo像素失败，Android尚无adaptive配置；实现后6项通过。恢复旧Apple图的条件变异如期失败，恢复新素材后通过。日志 /tmp/palette-icons-red.log、/tmp/palette-icons-mutation.log。
 - pnpm check通过（78项Worker、类型/lint/架构/构建/部署dry-run）；PWA桌面和375px浏览器6项通过。日志 /tmp/palette-icons-check.log、/tmp/palette-icons-e2e.log。源/产物一致性与安全圆已验证。
 - 独立初审0有效问题，另解码ICO的16/32/48三帧长度偏移正确。Expo iOS prebuild成功；Release编译和CI原生构建尚在进行，未声称真机安装验收。
+- PR #31 固定c4b8022→8263652，PR后两路全新上下文Standards/Spec均0有效问题。CI41856848352运行中。
+- iOS Release构建成功（0错误3上游警告），已安装到iPhone18Pro/iOS27.0模拟器，衣橱正常打开；应用资源库实见新版满版绿色衣架，与旁边旧PWA的外白边形成对照。截图/tmp/palette-icons-native.png；新模拟器制品保存ignored apps/mobile/dist/delivery/brand-icons-20261104/Palette.app。Expo生成的iOS安装资源为RGB无alpha；不代表实体iPhone签名或Android视觉验收。
+- 补充真实Safari流程（iPhone18Pro模拟器，本地构建5175）：登录品牌正常，分享→添加到主屏幕预览显示满版绿色新衣架，无外围白底。截图/tmp/palette-icons-pwa-preview.png；仅查看后退出，未新建本地PWA入口。此证据不是生产安装验收。
+- 最终CI41856848352全部成功：quality9m54s，Android24m1s；78项Worker、29项移动端、54项浏览器回归单轮通过。PR #31以预期8263652守卫合并为c41ec1d，main同步；Android内部APK已下载并校验ZIP完整性，SHA256及说明在ignored交付目录。
+- Cloudflare自动构建b795dde8-b80a-4199-bb80-59c1ba31fe95成功3m34s，对应c41ec1d；生产版本ca40d542-a924-4833-bc63-100996607f2b承接100%流量。线上7个图标/manifest文件逐字节匹配审查制品，HTML版本声明通过，记录/tmp/palette-icons-production.json、/tmp/palette-icons-deploy-after.json、/tmp/palette-icons-cloudflare-build.txt。
+- 生产iPhone18Pro模拟器Safari登录品牌及“添加到主屏幕”预览确认新版满版绿底无白边，截图/tmp/palette-icons-production-pwa.png；未改生产业务数据，未新增重复PWA入口。原生iOS安装已验收，Android完成构建/完整性检查但未做设备桌面视觉验收；不声称实体iPhone验收。
+- 本地预览服务器已停止，模拟器键盘捕获恢复关闭。最终发布补记留本地，未改两份原有未跟踪研究文档。
+
+## 清理与删除用途提示（2026-11-06）
+- 用户确认两端低强调用途说明，保留直接按钮，确认仅在有关联时显示具体穿搭影响。归属和范围见tasks/plan.md。
+- 原生新增清理/恢复文案测试，零关联条件变异两项按预期失败，恢复后31项原生测试通过。日志/tmp/palette-hints-mutation.log、/tmp/palette-hints-mobile-final.log。
+- 浏览器新增夹具最初缺列表响应，后续切换关联场景未重载导致命中现有缓存，已修正夹具与场景切换。最终桌面/375px用途提示、详情布局和真实清理恢复联动删除6项单轮通过（43.2s），截图已目视核验。日志/tmp/palette-hints-e2e-pass.log；早期失败不作为行为回归先红证据。
+- pnpm check通过78项Worker测试、类型/lint/架构/构建/dry-run；check:mobile通过31项测试、类型及双平台导出。最终lint通过。原生设备界面本轮尚未实测。
+- 初审指出原生恢复提示缺少关联影响，已添加按数量分支的restoreConfirmation与回归测试，复核0剩余有效问题。PR后双轴复审与最终CI待执行。
