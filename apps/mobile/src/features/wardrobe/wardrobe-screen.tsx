@@ -8,10 +8,11 @@ import {
 import { bootstrapSchema } from "@palette/api/item-contracts";
 import { router } from "expo-router";
 import { Search, SlidersHorizontal } from "lucide-react-native";
-import { useState } from "react";
+import { useReducer, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -24,14 +25,17 @@ import { Card, Choice, ui } from "../../components/ui/layout";
 import { useResource } from "../../data/use-resource";
 import { colors, outline } from "../../theme/tokens";
 import { PrivateImage } from "./private-image";
+import { QuickTypeFilters } from "./quick-type-filters";
+import { reduceTypeFilter } from "./type-filter-state";
 import { useItemList } from "./use-item-list";
 
 export default function WardrobeScreen() {
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
-  const [category, setCategory] = useState("");
-  const [typeId, setTypeId] = useState("");
+  const [typeFilter, selectTypeFilter] = useReducer(reduceTypeFilter, { category: "", typeId: "" });
+  const { category, typeId } = typeFilter;
+  const quickFilters = Platform.OS === "ios";
   const [season, setSeason] = useState<string[]>([]);
   const [sceneId, setSceneId] = useState("");
   const scenes = useResource("/api/scenes", bootstrapSchema);
@@ -50,6 +54,7 @@ export default function WardrobeScreen() {
         // 非透明导航栏已处理安全区，列表从导航栏下方开始。
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
+        keyboardShouldPersistTaps={quickFilters ? "handled" : undefined}
         data={list.data?.items ?? []}
         keyExtractor={(item) => item.id}
         numColumns={2}
@@ -96,35 +101,45 @@ export default function WardrobeScreen() {
                 <SlidersHorizontal size={22} color={colors.primary} />
               </Pressable>
             </View>
+            {quickFilters && (
+              <QuickTypeFilters
+                value={typeFilter}
+                onCategory={(category) => selectTypeFilter({ category })}
+                onType={(typeId) => selectTypeFilter({ typeId })}
+              />
+            )}
             {showFilters && (
               <Card>
-                <Text style={ui.text}>部位与类型</Text>
-                <View style={ui.row}>
-                  {categories.map((c) => (
-                    <Choice
-                      key={c}
-                      label={categoryLabels[c]}
-                      selected={category === c}
-                      onPress={() => {
-                        setCategory(category === c ? "" : c);
-                        setTypeId("");
-                      }}
-                    />
-                  ))}
-                </View>
-                {category && (
-                  <View style={ui.row}>
-                    {garmentTypes
-                      .filter((t) => t.category === category)
-                      .map((t) => (
+                {!quickFilters && (
+                  <>
+                    <Text style={ui.text}>部位与类型</Text>
+                    <View style={ui.row}>
+                      {categories.map((c) => (
                         <Choice
-                          key={t.id}
-                          label={t.name}
-                          selected={typeId === t.id}
-                          onPress={() => setTypeId(typeId === t.id ? "" : t.id)}
+                          key={c}
+                          label={categoryLabels[c]}
+                          selected={category === c}
+                          onPress={() => {
+                            selectTypeFilter({ category: c });
+                          }}
                         />
                       ))}
-                  </View>
+                    </View>
+                    {category && (
+                      <View style={ui.row}>
+                        {garmentTypes
+                          .filter((t) => t.category === category)
+                          .map((t) => (
+                            <Choice
+                              key={t.id}
+                              label={t.name}
+                              selected={typeId === t.id}
+                              onPress={() => selectTypeFilter({ typeId: t.id })}
+                            />
+                          ))}
+                      </View>
+                    )}
+                  </>
                 )}
                 <Text style={ui.text}>季节（可多选）</Text>
                 <View style={ui.row}>
@@ -165,8 +180,7 @@ export default function WardrobeScreen() {
                 <Button
                   label="清空筛选与搜索"
                   onPress={() => {
-                    setCategory("");
-                    setTypeId("");
+                    selectTypeFilter({ category: "" });
                     setSeason([]);
                     setSceneId("");
                     setDraft("");
@@ -200,7 +214,9 @@ export default function WardrobeScreen() {
               </Text>
               <Text style={styles.description}>
                 {filtered
-                  ? "试试其他名称、品牌或颜色。"
+                  ? quickFilters
+                    ? "试试其他部位、类型，或调整搜索和筛选条件。"
+                    : "试试其他名称、品牌或颜色。"
                   : "点击添加衣物，拍照或从相册选择第一件单品。"}
               </Text>
             </View>

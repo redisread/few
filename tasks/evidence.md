@@ -556,3 +556,9 @@
 - 用户确认24件全量、暖米白平铺静物、两端共用和每日重置恢复。内置GPT imagegen逐图生成并目视检查；同尺寸JPEG编码后约4.9MiB，源文件及SHA256清单保存design/demo-images和demo/images.json。
 - 新回归先红（重置图片关联0而非24），实现后demo-reset和asset-gc共7项通过；禁用种子保护条件时两项按预期失败，恢复后完整pnpm check通过79项Worker测试、类型、lint、架构、构建及部署dry-run。日志/tmp/palette-demo-images-{red,green,mutation,check}.log。
 - 24张图片已上传生产palette-images的demo/wardrobe-v1前缀，并逐张回读核对SHA256通过。独立初审发现旧Worker回退后deleted种子无法恢复，修复并新增回归后8项相关测试通过，复核0问题；最终pnpm check通过80项Worker测试。生产尚未初始化，待PR与CI。
+
+## iOS衣橱快速筛选（2026-11-08）
+- 用户确认iOS-only衣橱主页两级横向标签、单选即时、repeat取消、切部位清类型，搜索/季节/场景组合保留。实现归属apps/mobile，Android仍走原展开面板。
+- 新分类状态回归先红，恢复正确实现后8项衣橱测试通过；check:mobile共32项通过并导出两平台，完整pnpm check通过80项Worker测试、类型/lint/架构/构建/dry-run。条件变异保留旧类型时新回归失败，恢复后通过。日志/tmp/palette-quick-filter-{red,green,mutation,mobile,check}.log。
+- iOS Release模拟器构建成功，实测上装6→衬衫1，下装4→长裤2，详情返回保留分类；叠加Gap搜索结果1，冬季筛选结果0，全部部位保留搜索与冬季，全局清空恢复22。筛选面板无重复分类。截图/tmp/palette-quick-filters-native.png。已恢复Device Hub键盘捕获关闭。大字号和VoiceOver未实际验收。
+- 独立初审0有效问题；PR双轴复审、CI与iPhone安装包继续进行。

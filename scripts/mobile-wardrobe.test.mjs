@@ -130,3 +130,21 @@ test("后台加载不拉开列表，只有主动刷新显示下拉状态，旧�
   state = reduceList(state, { type: "failure", id: 3, message: "网络中断" });
   assert.equal(state.refreshing, false);
 });
+
+test("快速分类切换清除旧类型，全部与再次点击取消保持一致", async () => {
+  const { reduceTypeFilter } = await import(
+    "../apps/mobile/src/features/wardrobe/type-filter-state.ts"
+  );
+  let state = { category: "top", typeId: "top_shirt" };
+  state = reduceTypeFilter(state, { category: "bottom" });
+  assert.deepEqual(state, { category: "bottom", typeId: "" });
+  state = reduceTypeFilter(state, { typeId: "bottom_trousers" });
+  assert.deepEqual(state, { category: "bottom", typeId: "bottom_trousers" });
+  state = reduceTypeFilter(state, { typeId: "bottom_trousers" });
+  assert.deepEqual(state, { category: "bottom", typeId: "" });
+  state = reduceTypeFilter(state, { typeId: "bottom_shorts" });
+  state = reduceTypeFilter(state, { typeId: "" });
+  assert.deepEqual(state, { category: "bottom", typeId: "" });
+  assert.deepEqual(reduceTypeFilter(state, { category: "bottom" }), { category: "", typeId: "" });
+  assert.deepEqual(reduceTypeFilter(state, { category: "" }), { category: "", typeId: "" });
+});
