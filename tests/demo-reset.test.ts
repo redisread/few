@@ -5,6 +5,7 @@ import { initializeRevision, RevisionConflict } from "../apps/web/src/server/db/
 import { DEMO_USER_ID } from "../apps/web/src/server/demo/identity";
 import { demoResetBoundary, resetDemoIfDue } from "../apps/web/src/server/demo/reset";
 import { collectAssets } from "../apps/web/src/server/services/asset-gc";
+import { readAsset } from "../apps/web/src/server/services/assets";
 import { createItem } from "../apps/web/src/server/services/items";
 import { readStats } from "../apps/web/src/server/services/stats";
 
@@ -82,4 +83,56 @@ it("凌晨4点边界正确；原稿重建幂等、并发仅一次、隔离其他
     await env.DB.prepare("SELECT * FROM demo_state WHERE user_id=?").bind(DEMO_USER_ID).first(),
   ).toEqual(before);
   expect((await readStats(env.DB, DEMO_USER_ID, {})).current.count).toBe(22);
+});
+
+it("演示24件衣物都有图片，移除后GC保留原图，次日重置恢复关联且禁止跨账号读取", async () => {
+  const now = Date.parse("2026-11-08T00:00:00Z");
+  await resetDemoIfDue(env.DB, now);
+  const images = await env.DB.prepare(
+    "SELECT a.id,a.object_key FROM item_images i JOIN assets a ON a.id=i.asset_id AND a.user_id=i.user_id WHERE i.user_id=?",
+  )
+    .bind(DEMO_USER_ID)
+    .all<{ id: string; object_key: string }>();
+  expect(images.results).toHaveLength(24);
+  for (const image of images.results) await env.BUCKET.put(image.object_key, "demo image");
+  const first = images.results[0];
+  if (!first) throw new Error("缺少演示图片");
+  expect((await readAsset(env, DEMO_USER_ID, first.id)).status).toBe(200);
+  await expect(readAsset(env, crypto.randomUUID(), first.id)).rejects.toThrow("图片不存在");
+  await env.DB.prepare("DELETE FROM item_images WHERE user_id=?").bind(DEMO_USER_ID).run();
+  await env.DB.prepare("UPDATE assets SET updated_at=1 WHERE user_id=?").bind(DEMO_USER_ID).run();
+  await collectAssets(env);
+  for (const image of images.results) {
+    expect(await env.BUCKET.head(image.object_key)).not.toBeNull();
+  }
+  await resetDemoIfDue(env.DB, now + 86_400_000);
+  const restored = await env.DB.prepare("SELECT asset_id FROM item_images WHERE user_id=?")
+    .bind(DEMO_USER_ID)
+    .all<{ asset_id: string }>();
+  expect(restored.results.map((row) => row.asset_id).sort()).toEqual(
+    images.results.map((row) => row.id).sort(),
+  );
+});
+
+it("旧版本回收种子后，重新上传原始对象并上线可恢复演示图片", async () => {
+  const now = Date.parse("2026-11-10T00:00:00Z");
+  await resetDemoIfDue(env.DB, now);
+  const image = await env.DB.prepare(
+    "SELECT id,object_key FROM assets WHERE user_id=? AND status='ready' LIMIT 1",
+  )
+    .bind(DEMO_USER_ID)
+    .first<{ id: string; object_key: string }>();
+  if (!image) throw new Error("缺少演示图片");
+  await env.DB.prepare("DELETE FROM item_images WHERE asset_id=?").bind(image.id).run();
+  await env.DB.prepare("UPDATE assets SET status='deleted' WHERE id=?").bind(image.id).run();
+  await env.BUCKET.put(image.object_key, "reuploaded seed");
+  await collectAssets(env);
+  expect(await env.BUCKET.head(image.object_key)).not.toBeNull();
+  await resetDemoIfDue(env.DB, now + 86_400_000);
+  expect((await readAsset(env, DEMO_USER_ID, image.id)).status).toBe(200);
+  expect(
+    await env.DB.prepare("SELECT COUNT(*) AS count FROM item_images WHERE user_id=?")
+      .bind(DEMO_USER_ID)
+      .first(),
+  ).toEqual({ count: 24 });
 });

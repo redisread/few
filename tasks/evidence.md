@@ -551,3 +551,8 @@
 - 浏览器新增夹具最初缺列表响应，后续切换关联场景未重载导致命中现有缓存，已修正夹具与场景切换。最终桌面/375px用途提示、详情布局和真实清理恢复联动删除6项单轮通过（43.2s），截图已目视核验。日志/tmp/palette-hints-e2e-pass.log；早期失败不作为行为回归先红证据。
 - pnpm check通过78项Worker测试、类型/lint/架构/构建/dry-run；check:mobile通过31项测试、类型及双平台导出。最终lint通过。原生设备界面本轮尚未实测。
 - 初审指出原生恢复提示缺少关联影响，已添加按数量分支的restoreConfirmation与回归测试，复核0剩余有效问题。PR后双轴复审与最终CI待执行。
+
+## 演示衣物样例图（2026-11-08）
+- 用户确认24件全量、暖米白平铺静物、两端共用和每日重置恢复。内置GPT imagegen逐图生成并目视检查；同尺寸JPEG编码后约4.9MiB，源文件及SHA256清单保存design/demo-images和demo/images.json。
+- 新回归先红（重置图片关联0而非24），实现后demo-reset和asset-gc共7项通过；禁用种子保护条件时两项按预期失败，恢复后完整pnpm check通过79项Worker测试、类型、lint、架构、构建及部署dry-run。日志/tmp/palette-demo-images-{red,green,mutation,check}.log。
+- 24张图片已上传生产palette-images的demo/wardrobe-v1前缀，并逐张回读核对SHA256通过。独立初审发现旧Worker回退后deleted种子无法恢复，修复并新增回归后8项相关测试通过，复核0问题；最终pnpm check通过80项Worker测试。生产尚未初始化，待PR与CI。

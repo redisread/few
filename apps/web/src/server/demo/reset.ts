@@ -3,6 +3,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { prepared } from "../db/commit";
 import { demoFixture } from "./fixture";
 import { DEMO_EMAIL, DEMO_USER_ID } from "./identity";
+import { demoImages, isDemoSeedAsset } from "./images";
 
 function requiredId<K>(ids: Map<K, string>, key: K): string {
   const id = ids.get(key);
@@ -51,7 +52,7 @@ export async function resetDemoIfDue(db: D1Database, now = Date.now()) {
   }
   // 留存墓碑供现有 R2 GC 重试；并发上传完成时也不能重新变为 ready。
   statements.push(
-    sql`UPDATE assets SET status='deleting',updated_at=${now} WHERE user_id=${owner} AND status!='deleted' AND ${guard}`,
+    sql`UPDATE assets SET status='deleting',updated_at=${now} WHERE user_id=${owner} AND status!='deleted' AND NOT ${isDemoSeedAsset(sql`assets.user_id`, sql`assets.id`, sql`assets.object_key`)} AND ${guard}`,
   );
   function insertRows(table: string, columns: string[], rows: (string | number | null)[][]) {
     const values = columns.map((_, index) => sql`json_extract(value, ${`$[${index}]`})`);
@@ -103,6 +104,19 @@ export async function resetDemoIfDue(db: D1Database, now = Date.now()) {
       now - index,
       now - index,
     ]),
+  );
+  // 种子对象先部署到 R2，再发布引用它的 Worker；资产和衣物关联一起提交。
+  statements.push(sql`INSERT INTO assets(id,user_id,object_key,status,mime_type,byte_size,width,height,upload_expires_at,created_at,updated_at)
+    SELECT json_extract(value,'$.id'),${owner},json_extract(value,'$.objectKey'),'ready','image/jpeg',
+      json_extract(value,'$.byteSize'),json_extract(value,'$.width'),json_extract(value,'$.height'),0,${now},${now}
+    FROM json_each(${JSON.stringify(demoImages)}) WHERE ${guard}
+    ON CONFLICT(id) DO UPDATE SET status='ready',mime_type=excluded.mime_type,
+      byte_size=excluded.byte_size,width=excluded.width,height=excluded.height,updated_at=excluded.updated_at
+    WHERE assets.user_id=excluded.user_id AND assets.object_key=excluded.object_key`);
+  insertRows(
+    "item_images",
+    ["user_id", "item_id", "asset_id", "position"],
+    demoImages.map((image) => [owner, requiredId(itemIds, image.itemKey), image.id, 0]),
   );
   insertRows(
     "item_seasons",

@@ -1,0 +1,218 @@
+[
+  {
+    "itemKey": "i01",
+    "id": "93f5a7fb-d0c5-597f-943c-5f5a0b72599f",
+    "objectKey": "demo/wardrobe-v1/i01-f49c00a181218060.jpg",
+    "byteSize": 140405,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "f49c00a1812180605cfad77c6c18f668003fbb42df3abf1deb164e94d0af3339"
+  },
+  {
+    "itemKey": "i02",
+    "id": "2ffe24ab-f6dd-5a66-9a0e-fab8dd8dcdd9",
+    "objectKey": "demo/wardrobe-v1/i02-2569848a51ca3645.jpg",
+    "byteSize": 182441,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "2569848a51ca36457634ce7c9f8058111a30700cb6d6162180bf83d93276bb6c"
+  },
+  {
+    "itemKey": "i03",
+    "id": "de5d890c-5497-5651-9116-6fce349f26f2",
+    "objectKey": "demo/wardrobe-v1/i03-1a248465b9273fe9.jpg",
+    "byteSize": 231808,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "1a248465b9273fe99793b0b08a5d7261a4e25c17f7cb3ce8e96ec712335fe251"
+  },
+  {
+    "itemKey": "i04",
+    "id": "7c1a844b-7d97-5938-80d1-e24e4a16afbf",
+    "objectKey": "demo/wardrobe-v1/i04-86f61459767e7e42.jpg",
+    "byteSize": 312313,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "86f61459767e7e421debb89aae342b5a53ee3704a48731dc227d4029bf9c0bd8"
+  },
+  {
+    "itemKey": "i05",
+    "id": "04ffc5e7-af15-51f1-8174-9ebc8660dc96",
+    "objectKey": "demo/wardrobe-v1/i05-2384f86e245369f1.jpg",
+    "byteSize": 186851,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "2384f86e245369f1e0f7de2d2bf8b123df78e765390e4211d1f393f61a6511da"
+  },
+  {
+    "itemKey": "i06",
+    "id": "1c45f99b-04fa-5be1-b408-253ea7941987",
+    "objectKey": "demo/wardrobe-v1/i06-868d4e29535b1bf3.jpg",
+    "byteSize": 246028,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "868d4e29535b1bf338dd832d2ba5cfe0a1d1ffb074015c31beaf5c2f31240159"
+  },
+  {
+    "itemKey": "i07",
+    "id": "fb682d97-a9d4-5aef-adfe-1800e6504471",
+    "objectKey": "demo/wardrobe-v1/i07-1dc68218303b40a7.jpg",
+    "byteSize": 241151,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "1dc68218303b40a75c99f896d63992cec4e479b41efd525c8dd8266b09e28fe7"
+  },
+  {
+    "itemKey": "i08",
+    "id": "e097d1e5-976c-586d-89a9-907c5704f037",
+    "objectKey": "demo/wardrobe-v1/i08-cdc41632e8e0379f.jpg",
+    "byteSize": 175044,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "cdc41632e8e0379f066dbae437bcc8a597ed1e5ff23d0f0e69543033cd7aac53"
+  },
+  {
+    "itemKey": "i09",
+    "id": "595f6c0b-74a4-5424-bcaa-144ab5143319",
+    "objectKey": "demo/wardrobe-v1/i09-991b808960fd07eb.jpg",
+    "byteSize": 192434,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "991b808960fd07ebe633e2dbdc67c3ccdb3b189eef4b973506385ab6a0777fb2"
+  },
+  {
+    "itemKey": "i10",
+    "id": "8a92140a-2e10-549c-94c3-aa065b540441",
+    "objectKey": "demo/wardrobe-v1/i10-eded759f3b8035e1.jpg",
+    "byteSize": 117587,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "eded759f3b8035e18dfe34d35b4b30e8724366e51ab05cd8674f4b3f54a10f83"
+  },
+  {
+    "itemKey": "i11",
+    "id": "734d7207-d961-5107-b94a-d74ad20c45c3",
+    "objectKey": "demo/wardrobe-v1/i11-898d5fa3c13f218a.jpg",
+    "byteSize": 192411,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "898d5fa3c13f218ae8babfca99b2fa5f09af58b23bbd736eeed32672dd8b2ef9"
+  },
+  {
+    "itemKey": "i12",
+    "id": "f5ee4454-7f76-53da-99f8-caa30e159562",
+    "objectKey": "demo/wardrobe-v1/i12-16cbe40aa52dcfe0.jpg",
+    "byteSize": 160489,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "16cbe40aa52dcfe0b6100fbc56937341bcc62781e44c3f3bd5950dd2fe94cbdc"
+  },
+  {
+    "itemKey": "i13",
+    "id": "4730de65-9512-5269-b217-9ba774623408",
+    "objectKey": "demo/wardrobe-v1/i13-112a1a96d68c3a43.jpg",
+    "byteSize": 201869,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "112a1a96d68c3a43de1e30c37173bc596cc844817cae84d1c0b326e50020c9ac"
+  },
+  {
+    "itemKey": "i14",
+    "id": "0359b6b8-a915-5b8b-9e05-f14cdc1477e4",
+    "objectKey": "demo/wardrobe-v1/i14-6ab27ae77d73e979.jpg",
+    "byteSize": 218882,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "6ab27ae77d73e9794c23c3e89990740b497f123cdc8ade5b61b4e09fb147de9a"
+  },
+  {
+    "itemKey": "i15",
+    "id": "b1f5df56-c50c-5229-b651-02130b32c7a9",
+    "objectKey": "demo/wardrobe-v1/i15-c287c16a025dd37d.jpg",
+    "byteSize": 212218,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "c287c16a025dd37dbb708716f72c87f8f9034e67046caddcbe7455990045bec7"
+  },
+  {
+    "itemKey": "i16",
+    "id": "f682826c-4ae9-5e9e-ba3d-1ebc8661cf5e",
+    "objectKey": "demo/wardrobe-v1/i16-a007778887e1dbc2.jpg",
+    "byteSize": 212247,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "a007778887e1dbc2ed82ba18658428a8960004e40a6b46b3d2baa58a64c3f1de"
+  },
+  {
+    "itemKey": "i17",
+    "id": "b239af48-6aea-50db-ac7b-972e1ffcffc9",
+    "objectKey": "demo/wardrobe-v1/i17-5830ad3d88f66555.jpg",
+    "byteSize": 207092,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "5830ad3d88f6655519b2d3048162297fff0b38f2d27a573da45f504f50997219"
+  },
+  {
+    "itemKey": "i18",
+    "id": "3450c6dc-a221-5578-9ff8-d4a9fb7bebef",
+    "objectKey": "demo/wardrobe-v1/i18-4602b49fb180d36f.jpg",
+    "byteSize": 186209,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "4602b49fb180d36f14fb675d53710fe144c84ce132928e0a66869a318e20a044"
+  },
+  {
+    "itemKey": "i19",
+    "id": "7f7b82b2-fd9a-5926-9c61-609c655549b9",
+    "objectKey": "demo/wardrobe-v1/i19-ac8d4ad3639d3438.jpg",
+    "byteSize": 183745,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "ac8d4ad3639d3438ba9d19404d1d8a2f191161dc530c63e5fc7552e2d6e9cc5f"
+  },
+  {
+    "itemKey": "i20",
+    "id": "51605adc-f79c-57ef-94f5-36da13530737",
+    "objectKey": "demo/wardrobe-v1/i20-119e6f5717dd51e0.jpg",
+    "byteSize": 227384,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "119e6f5717dd51e037e7a75b3811938903745b71c4d2d1c6fd35f569267fbe6e"
+  },
+  {
+    "itemKey": "i21",
+    "id": "aa8e2608-4cc2-58eb-88cf-afe9a048b53c",
+    "objectKey": "demo/wardrobe-v1/i21-b8bad4495ef2465f.jpg",
+    "byteSize": 191661,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "b8bad4495ef2465fb203fa02445ce63fcd2e6a8b803c6bfd9b992a92763b9f2a"
+  },
+  {
+    "itemKey": "i22",
+    "id": "644339e5-ab79-5c4b-af01-34dceda809bb",
+    "objectKey": "demo/wardrobe-v1/i22-fc73a249655b417e.jpg",
+    "byteSize": 182257,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "fc73a249655b417e20a8a38247c5616d834a219dc78020f6ee6b43d13a788cc2"
+  },
+  {
+    "itemKey": "i23",
+    "id": "987a9703-d612-56e4-aca3-4723759a0c9a",
+    "objectKey": "demo/wardrobe-v1/i23-66c9de57c1f96fc5.jpg",
+    "byteSize": 328844,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "66c9de57c1f96fc514ff9d60291c3da4639ef6f0788145d3decabb1afe27adf0"
+  },
+  {
+    "itemKey": "i24",
+    "id": "ce89b399-7772-52e4-b435-dda70e93aa06",
+    "objectKey": "demo/wardrobe-v1/i24-ff278c348672627c.jpg",
+    "byteSize": 348396,
+    "width": 1254,
+    "height": 1254,
+    "sha256": "ff278c348672627c6a9a50e177b613bd3af73d7a1059d233c69364d6954a5239"
+  }
+]
