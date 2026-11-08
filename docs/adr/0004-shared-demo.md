@@ -21,3 +21,8 @@ fixture 从 design/prototype.html 的 seedData 转录：24件衣物、6套穿搭
 0007迁移仅新增demo_state，不改现有表。由既有Workers Builds先迁移后发布；进入演示或下一次Cron初始化线上账号与示例。回退Worker可撤掉入口和重置逻辑，表与演示数据可保留，不影响原有账号。
 
 依据：[Better Auth 插件](https://better-auth.com/docs/concepts/plugins)、[D1 batch事务](https://developers.cloudflare.com/d1/worker-api/d1-database/)、[Cron使用UTC](https://developers.cloudflare.com/workers/configuration/cron-triggers/)。实现同时核对已安装Better Auth 1.7.12的匿名会话插件与cookie辅助函数。
+
+## 2026-11-08 演示样例图片补充
+用户确认给全部24件衣物配置AI生成样例图。原稿业务字段与日期保留，图片经现有私有资产链路供Web/PWA与Expo共用。
+持久种子由演示领域清单精确标识owner、asset ID和含内容哈希的R2 key。重置事务保留这些资产并重建关联；GC对无引用种子及墓碑巡检采用同一精确保留条件。访客上传图继续回收。访客移除种子图后当天保持移除，次日恢复。
+发布先上传并校验清单中的全部R2对象，再发布Worker，避免关联指向尚未部署的图。首次上线可仅将演示账号reset_boundary置0，由下一次演示登录或Cron重建。旧Worker回退可能回收种子，因此回退需同步撤下图片关联或再次上线前重新上传素材；不能在新旧Worker混合流量下初始化种子。清单中的资产元数据与内容不可原位修改，新版本必须换asset ID及key。
