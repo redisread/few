@@ -31,7 +31,6 @@ export default function RootLayout() {
             <Stack.Screen name="outfits/new" options={{ title: "创建穿搭" }} />
             <Stack.Screen name="outfits/[id]" options={{ title: "穿搭详情" }} />
             <Stack.Screen name="outfits/[id]/edit" options={{ title: "编辑穿搭" }} />
-            <Stack.Screen name="account" options={{ title: "个人中心" }} />
             <Stack.Screen name="trash" options={{ title: "回收站" }} />
             <Stack.Screen name="clearances" options={{ title: "清理历史" }} />
             <Stack.Screen name="restore" options={{ title: "恢复确认" }} />

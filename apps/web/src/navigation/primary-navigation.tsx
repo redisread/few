@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, Layers, Shirt } from "lucide-react";
+import { ChartNoAxesCombined, Layers, Shirt, UserRound } from "lucide-react";
 import { LayoutGroup, MotionConfig, motion } from "motion/react";
 import { useId } from "react";
 import { Link, matchPath, useLocation, useNavigation } from "react-router";
@@ -7,12 +7,14 @@ const tabs = [
   { path: "/", label: "衣橱", icon: Shirt },
   { path: "/outfits", label: "穿搭", icon: Layers },
   { path: "/stats", label: "统计", icon: ChartNoAxesCombined },
+  { path: "/account", label: "我的", icon: UserRound },
 ] as const;
 
 function section(pathname: string) {
   if (["/", "/items/*", "/clearances"].some((pattern) => matchPath(pattern, pathname))) return "/";
   if (matchPath("/outfits/*", pathname)) return "/outfits";
   if (matchPath("/stats", pathname)) return "/stats";
+  if (["/account", "/trash"].some((pattern) => matchPath(pattern, pathname))) return "/account";
   return null;
 }
 

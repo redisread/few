@@ -121,7 +121,7 @@ test("真实数据库：登录、添加衣物、刷新详情、搜索与窄屏�
       width,
     );
   }
-  await page.getByRole("link", { name: "账户设置", exact: true }).click();
+  await page.getByRole("link", { name: "我的", exact: true }).click();
   await page.getByRole("button", { name: "退出登录" }).click();
   await expect(page.getByRole("heading", { name: "欢迎回到衣谱" })).toBeVisible();
 });

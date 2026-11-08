@@ -562,3 +562,9 @@
 - 新分类状态回归先红，恢复正确实现后8项衣橱测试通过；check:mobile共32项通过并导出两平台，完整pnpm check通过80项Worker测试、类型/lint/架构/构建/dry-run。条件变异保留旧类型时新回归失败，恢复后通过。日志/tmp/palette-quick-filter-{red,green,mutation,mobile,check}.log。
 - iOS Release模拟器构建成功，实测上装6→衬衫1，下装4→长裤2，详情返回保留分类；叠加Gap搜索结果1，冬季筛选结果0，全部部位保留搜索与冬季，全局清空恢复22。筛选面板无重复分类。截图/tmp/palette-quick-filters-native.png。已恢复Device Hub键盘捕获关闭。大字号和VoiceOver未实际验收。
 - 独立初审0有效问题；PR双轴复审、CI与iPhone安装包继续进行。
+
+## Issue #34 我的独立 Tab（2026-11-08）
+- 用户确认两端同步、我的第四项、人物图标、移除重复账户入口和按平台返回。归属 apps/web、apps/mobile，现有账户功能按分组组织。
+- 账户入口回归先红（我的入口不存在），实现后账户保存/回收站返回与响应式/动画6项通过；pnpm check通过80项Worker测试、类型/lint/架构/构建/dry-run，check:mobile通过32项测试及双平台导出。独立初审0有效问题。
+- iOS Release模拟器构建成功并已安装启动；Mac锁屏且自动解锁被暂停，已通知用户，原生界面验收待解锁。完整浏览器回归和实体机签名构建继续运行。日志/tmp/palette-my-tab-{red,e2e,check,mobile,ios}.log。
+- 完整浏览器回归56项通过。将Web回收站栏目归属临时移除后，账户回归在aria-current断言失败，已恢复正确条件。实体机Release签名验证通过，新包已覆盖安装到VH，IPA SHA256 c43cb05154efffca599ca9bbd7d1dff9153b4b9d626640c7e9486922e62c937b，位于ignored apps/mobile/dist/delivery/my-tab-20261108。

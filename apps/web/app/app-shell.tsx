@@ -2,7 +2,7 @@ import { Link, Outlet, useLoaderData, useNavigation } from "react-router";
 import type { appLoader } from "../src/navigation/loaders";
 import { PrimaryNavigation } from "../src/navigation/primary-navigation";
 export function AppShell() {
-  const { user, isDemo } = useLoaderData<typeof appLoader>();
+  const { isDemo } = useLoaderData<typeof appLoader>();
   const navigation = useNavigation();
   return (
     <div className="app-shell">
@@ -17,14 +17,6 @@ export function AppShell() {
           </span>
         </Link>
         <PrimaryNavigation />
-        <div className="header-actions">
-          <Link to="/account" aria-label="账户设置" className="account-entry">
-            <span className="account-avatar" aria-hidden="true">
-              {Array.from(user.name.trim())[0]?.toUpperCase() || "客"}
-            </span>
-            <span className="account-entry-name">{user.name}</span>
-          </Link>
-        </div>
       </header>
       <div className="navigation-feedback" aria-live="polite" aria-atomic="true">
         {navigation.state !== "idle" && <span>正在加载…</span>}

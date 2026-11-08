@@ -20,6 +20,9 @@ export default function Account() {
   return (
     <Page>
       <Card>
+        <Text accessibilityRole="header" style={ui.text}>
+          账号资料
+        </Text>
         <Text style={ui.title}>{session.data?.user.name || "我的衣谱"}</Text>
         <Text style={ui.muted}>{session.data?.user.email}</Text>
         <Text style={ui.muted}>邮箱已验证 · 与网页版共用账号与数据</Text>
@@ -65,6 +68,9 @@ export default function Account() {
         )}
       </Card>
       <Card>
+        <Text accessibilityRole="header" style={ui.text}>
+          衣橱管理
+        </Text>
         <SettingsRow
           label="回收站"
           detail="查看与恢复已删除的内容"
@@ -77,7 +83,9 @@ export default function Account() {
         />
       </Card>
       <Card>
-        <Text style={ui.text}>关于衣谱</Text>
+        <Text accessibilityRole="header" style={ui.text}>
+          应用信息
+        </Text>
         <Text style={ui.muted}>
           留下喜欢，穿得自在。衣物与穿搭默认私密；移动端需要联网，保存后与Web同步。
         </Text>
