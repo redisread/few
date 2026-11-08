@@ -28,7 +28,7 @@ export function Component() {
   return (
     <>
       <Link className="text-link" to="/account">
-        返回账户设置
+        返回我的
       </Link>
       <div className="page-heading mt-6">
         <div>
@@ -83,9 +83,6 @@ export function Component() {
         <div className="wardrobe-empty">
           <h2>回收站为空</h2>
           <p>移入回收站的内容会出现在这里。</p>
-          <Link className="text-link" to="/account">
-            返回账户设置
-          </Link>
         </div>
       )}
       <div className="flex gap-3 justify-center mt-8">

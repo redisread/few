@@ -1,6 +1,6 @@
 import { profileSchema } from "@palette/api/profile";
 import type { WardrobeStats } from "@palette/api/stats";
-import { ArrowLeft, Inbox, LogOut } from "lucide-react";
+import { Inbox, LogOut } from "lucide-react";
 import { useState } from "react";
 import { Link, useLoaderData, useNavigate, useRevalidator } from "react-router";
 import { Button } from "../../components/ui/button";
@@ -44,26 +44,12 @@ export function Component() {
   }
   return (
     <div className="account-page">
-      <div className="page-heading">
-        <div>
-          <h1>
-            <Button variant="outline" size="icon" className="account-back" asChild>
-              <Link to="/" aria-label="返回衣橱">
-                <ArrowLeft aria-hidden="true" />
-              </Link>
-            </Button>
-            账户设置
-          </h1>
-          <p className="account-subtitle">基本资料与数据管理</p>
-        </div>
-      </div>
+      <h1 className="sr-only">我的</h1>
       <section className="account-panel" aria-labelledby="profile-heading">
         <div className="account-panel-heading">
-          <h2 id="profile-heading">基本资料</h2>
+          <h2 id="profile-heading">账号资料</h2>
           <p>
-            {isDemo
-              ? "公开演示账号，资料已锁定；业务数据由所有访客共享。"
-              : "名称会显示在顶栏与欢迎语中"}
+            {isDemo ? "公开演示账号，资料已锁定；业务数据由所有访客共享。" : "设置你的显示名称"}
           </p>
         </div>
         <form
@@ -151,6 +137,11 @@ export function Component() {
             </Button>
           </div>
         )}
+      </section>
+      <section className="account-panel" aria-labelledby="account-management-heading">
+        <div className="account-panel-heading">
+          <h2 id="account-management-heading">衣橱管理</h2>
+        </div>
         <Button className="account-trash" variant="outline" asChild>
           <Link to="/trash">
             <Inbox aria-hidden="true" />

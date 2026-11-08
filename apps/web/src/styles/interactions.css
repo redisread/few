@@ -863,63 +863,7 @@
   margin: 18px 0;
   accent-color: var(--primary);
 }
-/* 账户入口与账户页沿用原稿的胶囊、硬阴影和紧凑面板。 */
-.account-entry {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 4px 12px 4px 4px;
-  min-width: 0;
-  border: 2px solid var(--foreground);
-  border-radius: 999px;
-  background: white;
-  box-shadow: 2px 2px 0 var(--foreground);
-  transition:
-    transform var(--motion-fast) var(--ease),
-    box-shadow var(--motion-fast) var(--ease);
-}
-.account-entry:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 4px;
-}
-.account-entry:active {
-  transform: translate(1px, 1px);
-  box-shadow: none;
-}
-.account-avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border: 2px solid var(--foreground);
-  border-radius: 999px;
-  background: #e4effa;
-  font-size: 13px;
-  font-weight: 800;
-}
-.account-entry-name {
-  max-width: 10rem;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 13px;
-  font-weight: 700;
-}
-.account-page h1 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.account-page .account-back {
-  width: 40px;
-  height: 40px;
-  box-shadow: none;
-}
-.account-subtitle {
-  margin-top: 6px;
-  color: var(--muted-foreground);
-}
+/* 账户页沿用原稿的紧凑面板。 */
 .account-panel {
   padding: 18px 20px 20px;
   margin-bottom: 18px;
@@ -1014,17 +958,8 @@
   background: #c8493d;
 }
 @media (hover: hover) {
-  .account-entry:hover {
-    transform: translate(-1px, -1px);
-    box-shadow: 3px 3px 0 var(--foreground);
-  }
   .account-danger button:hover {
     background: #b4402f;
-  }
-}
-@media (max-width: 767px) {
-  .account-entry-name {
-    display: none;
   }
 }
 @media (max-width: 767px) {
