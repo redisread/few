@@ -1,4 +1,3 @@
-import { categories } from "@palette/api/garment-types";
 import { expectedOwnerHeader } from "@palette/api/http";
 import {
   bootstrapSchema,
@@ -25,8 +24,8 @@ import {
 } from "@palette/api/responses";
 import { type StatsQuery, statsQuerySchema } from "@palette/api/stats";
 import {
-  type TypeChangePlan,
   type TypeResolution,
+  typeChangePlanSchema,
   typeChangeQuerySchema,
   updateItemSchema,
 } from "@palette/api/type-changes";
@@ -42,33 +41,6 @@ const profileResponseSchema = z.object({
   isDemo: z.boolean(),
 });
 const uuid = z.uuid();
-const typeChangePlanSchema = z.object({
-  revision: z.number().int().nonnegative(),
-  itemId: uuid,
-  typeId: typeChangeQuerySchema.shape.typeId,
-  outfits: z.array(
-    z.object({
-      id: uuid,
-      name: z.string(),
-      deleted: z.boolean(),
-      items: z.array(
-        z.object({
-          id: uuid,
-          name: z.string(),
-          category: z.enum(categories),
-          cleared: z.boolean(),
-        }),
-      ),
-      conflicts: z.array(
-        z.object({
-          category: z.enum(categories),
-          limit: z.number().int().positive(),
-          label: z.string(),
-        }),
-      ),
-    }),
-  ),
-}) satisfies z.ZodType<TypeChangePlan>;
 const failureSchema = z.object({ message: z.string(), code: z.string().optional() });
 
 export class ApiError extends Error {

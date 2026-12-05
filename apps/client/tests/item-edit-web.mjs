@@ -48,8 +48,10 @@ async function upload(width, height, background) {
 const firstPhoto = await upload(60, 25, "#345678");
 const secondPhoto = await upload(42, 80, "#876543");
 const initial = await fixture("/api/bootstrap", {});
+const longSceneName = `${"W".repeat(39)}Z`;
+const longScene = await fixture("/api/scenes", { revision: initial.revision, name: longSceneName });
 const top = await fixture("/api/items", {
-  revision: initial.revision,
+  revision: longScene.revision,
   item: {
     name: "原照片衬衫",
     typeId: "top_shirt",
@@ -73,7 +75,7 @@ const browser = await chromium.launch();
 let server;
 try {
   server = await serveWeb(process.argv[2]);
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
   const errors = [];
@@ -105,7 +107,7 @@ try {
       .toBuffer(),
   });
   await expect(page.getByRole("img", { name: "衣物图片 3", exact: true })).toBeVisible();
-  await button("移除图片 3").click();
+  await button("方形裁剪图片 3").click();
   await button("将图片 2 设为主图").click();
   await button("旋转图片 1").click();
   await field("衣物名称").fill("已编辑的衬衫");
@@ -114,6 +116,29 @@ try {
   await field("购买价格（元）").fill("19.99");
   await field("备注").fill("保留输入的备注\n第二行");
   await button("春").click();
+  const longSceneButton = button(longSceneName);
+  await expect(longSceneButton).toBeVisible();
+  const sceneLayout = await longSceneButton.evaluate((element) => {
+    const label = element.querySelector("[aria-label]");
+    if (!label) throw new Error("scene button has no rendered label");
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const text = Array.from(range.getClientRects(), ({ left, right }) => ({ left, right }));
+    const bounds = element.getBoundingClientRect();
+    return { text, left: bounds.left, right: bounds.right, viewport: innerWidth };
+  });
+  assert.ok(
+    sceneLayout.text.length > 0 &&
+      sceneLayout.left >= 0 &&
+      sceneLayout.right <= sceneLayout.viewport &&
+      sceneLayout.text.every(
+        ({ left, right }) => left >= sceneLayout.left && right <= sceneLayout.right,
+      ),
+    `the full scene name fits at 320px: ${JSON.stringify(sceneLayout)}`,
+  );
+  await longSceneButton.click();
+  await expect(longSceneButton).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 390, height: 844 });
   await button("上班").click();
   await button("选择颜色").click();
   await button("黑色").click();
@@ -156,7 +181,10 @@ try {
   assert.equal(firstSave.colorHex, "#252525");
   assert.equal(firstSave.notes, "保留输入的备注\n第二行");
   assert.deepEqual(firstSave.seasons, ["spring"]);
-  assert.deepEqual(firstSave.sceneIds, [initial.scenes.find(({ name }) => name === "上班").id]);
+  assert.deepEqual(
+    firstSave.sceneIds.toSorted(),
+    [initial.scenes.find(({ name }) => name === "上班").id, longScene.id].toSorted(),
+  );
   assert.notEqual(firstSave.imageIds[0], secondPhoto);
   assert.equal(firstSave.imageIds[1], firstPhoto);
   const rotatedReply = await fetch(`${backend}/api/assets/${firstSave.imageIds[0]}/content`, {
@@ -166,15 +194,47 @@ try {
   const rotated = await sharp(Buffer.from(await rotatedReply.arrayBuffer())).metadata();
   assert.equal(rotated.width, 80);
   assert.equal(rotated.height, 42);
+  assert.equal(firstSave.imageIds.length, 3);
+  const addedReply = await fetch(`${backend}/api/assets/${firstSave.imageIds[2]}/content`, {
+    headers: { Cookie: cookie },
+  });
+  assert.ok(addedReply.ok);
+  const cropped = await sharp(Buffer.from(await addedReply.arrayBuffer())).metadata();
+  assert.equal(cropped.width, 20);
+  assert.equal(cropped.height, 20);
 
   await button("编辑衣物").click();
   await expect(field("品牌")).toHaveValue("本地验证品牌");
+  await expect(longSceneButton).toHaveAttribute("aria-pressed", "true");
+  await button("移除图片 3").click();
   await button("移除图片 2").click();
   await button("选择衣物类型").click();
   await button("下装 · 长裤").click();
   await button("保存衣物").click();
   await expect(heading("确认类型变更")).toBeVisible();
   await expect(button("确认类型变更并保存")).toBeDisabled();
+  await button("保留 另一端改名的长裤 · 下装").click();
+  await button("返回编辑").click();
+  await button("返回衣物详情").click();
+  await button("放弃修改并返回").click();
+  await expect(heading("已编辑的衬衫")).toBeVisible();
+  const afterCancel = (await fixture(`/api/items/${top.id}`)).item;
+  assert.equal(afterCancel.typeId, firstSave.typeId);
+  assert.deepEqual(afterCancel.imageIds, firstSave.imageIds);
+  const unchangedOutfit = (await fixture(`/api/outfits/${outfit.id}`)).outfit;
+  assert.deepEqual(
+    unchangedOutfit.items.map(({ id }) => id),
+    [top.id, pants.id, shoes.id],
+  );
+
+  await button("编辑衣物").click();
+  await expect(page.getByRole("img", { name: "衣物图片 2", exact: true })).toBeVisible();
+  await button("移除图片 3").click();
+  await button("移除图片 2").click();
+  await button("选择衣物类型").click();
+  await button("下装 · 长裤").click();
+  await button("保存衣物").click();
+  await expect(heading("确认类型变更")).toBeVisible();
   await button("保留 另一端改名的长裤 · 下装").click();
   await button("确认类型变更并保存").click();
   await expect(heading("已编辑的衬衫")).toBeVisible();

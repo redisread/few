@@ -98,13 +98,15 @@ export function EditItemFields(props: {
         <View class="flex-row flex-wrap gap-2">
           <Each of={props.scenes} key={(scene) => scene.id}>
             {(scene) => (
-              <Action
-                label={scene().name}
-                selected={props.fields.sceneIds.includes(scene().id)}
-                primary={props.fields.sceneIds.includes(scene().id)}
-                disabled={props.disabled}
-                onPress={() => change("sceneIds", toggle(props.fields.sceneIds, scene().id))}
-              />
+              <View style={{ maxWidth: "100%" }}>
+                <Action
+                  label={scene().name}
+                  selected={props.fields.sceneIds.includes(scene().id)}
+                  primary={props.fields.sceneIds.includes(scene().id)}
+                  disabled={props.disabled}
+                  onPress={() => change("sceneIds", toggle(props.fields.sceneIds, scene().id))}
+                />
+              </View>
             )}
           </Each>
         </View>
