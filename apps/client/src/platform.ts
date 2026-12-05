@@ -1,4 +1,11 @@
-import { host, platform } from "nsh";
+import { host, platform, UrlScheme } from "nsh";
+import {
+  announceWebAccountChange,
+  localApiPrefix,
+  localWebOrigin,
+  observeWebAccount,
+  withWebAccountLock,
+} from "./web-account.js";
 import { renderWebPhoto } from "./web-media.js";
 
 const byteString = (bytes: Uint8Array) => {
@@ -10,8 +17,18 @@ const fromBase64 = (value: string) => Uint8Array.from(atob(value), (char) => cha
 
 export const isWeb = platform.os === "web";
 
+export function withAccountLock<T>(operation: () => Promise<T>) {
+  return isWeb ? withWebAccountLock(operation) : operation();
+}
+export function announceAccountChange() {
+  if (isWeb) announceWebAccountChange();
+}
+export function observeAccount(onChange: () => void, onFocus: () => void) {
+  return isWeb ? observeWebAccount(onChange, onFocus) : () => {};
+}
+
 export async function send(path: string, init: RequestInit): Promise<Response> {
-  if (isWeb) return fetch(path, { ...init, credentials: "same-origin" });
+  if (isWeb) return fetch(localApiPrefix + path, { ...init, credentials: "same-origin" });
   init.signal?.throwIfAborted();
   const content = init.body;
   const data = content instanceof Uint8Array ? byteString(content) : content;
@@ -54,7 +71,9 @@ export async function renderPhoto(file: Blob, turns: number, square: boolean): P
 }
 
 export function connectionAvailable() {
-  return isWeb || host.available();
+  if (!isWeb) return host.available();
+  const url = UrlScheme.url();
+  return url !== null && new URL(url).origin === localWebOrigin;
 }
 
 export async function capturePhoto(): Promise<Blob[]> {

@@ -12,7 +12,7 @@ corepack pnpm db:migrate:local
 corepack pnpm dev --port 5191
 ```
 
-Web 调同源 API。iOS 模拟器连接本机 5191，Android 模拟器经 `10.0.2.2:5191` 转到本机。两个移动宿主只允许固定测试地址和所列 API 路径，拒绝跳转。浏览器沿用 HttpOnly Cookie，iOS 用设备专属 Keychain 项，Android 用 Keystore 密钥加密会话。原生桥接不向 TSX 返回 Cookie 或会话 token。私图从鉴权请求读取，无本地磁盘图片缓存。退出时销毁当前衣橱视图和临时图片 URL。
+旧 Web 在 `http://localhost:5191`，NSH Web 通过下方命令绑定 `http://127.0.0.1:5192`。NSH 登录 Cookie 使用单独的名称和代理路径，旧 Web 即使用回环 IP 打开也不会收到 NSH 会话。NSH 会拒绝从其他地址启动，旧 Web 与 NSH 不支持同一主机名并行登录，仅修改端口也不支持。NSH 开发服务把同源 API 请求转给本地 Worker，限制为本切片所用的路由并拒绝跨站请求。iOS 模拟器连接本机 5191，Android 模拟器经 `10.0.2.2:5191` 转到本机。两个移动宿主只允许固定测试地址和所列 API 路径，拒绝跳转。浏览器沿用 HttpOnly Cookie，iOS 用设备专属 Keychain 项，Android 用 Keystore 密钥加密会话。原生桥接不向 TSX 返回 Cookie 或会话 token。私图从鉴权请求读取，无本地磁盘图片缓存。退出时销毁当前衣橱视图和临时图片 URL。
 
 ## Web 回归
 
@@ -26,7 +26,13 @@ nsh package apps/client --target web --out /tmp/palette-nsh-web
 node apps/client/tests/web-smoke.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 ```
 
-回归创建两名本地测试账号，使用程序生成的图片。第一张上传成功、第二张人为断线后，回归断言仅第二张被重发，并检查裁剪和旋转后实际上传 JPEG 的尺寸。保存后刷新恢复原账号及私图，退出后切换账号，确认原图直接读取返回 404。
+手动运行时，使用打包后的目录启动 NSH 本地服务，然后打开 `http://127.0.0.1:5192`。自动回归自行启动和关闭该服务，请单独运行，以免与移动端回归共用本地身份验证限流。
+
+```sh
+node apps/client/scripts/serve-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
+```
+
+回归创建两名本地测试账号，使用程序生成的图片。第一张上传成功后，测试使第二张的上传槽失效并模拟断线。重试仅为缺失的第二张申请新槽，回归同时检查裁剪与旋转后的 JPEG 尺寸。保存后验证详情可后退、前进和刷新，两张私图均可重新打开。另一个标签页换账号后，原标签页清除旧图，两张图的直接请求均返回 404。旧 Web 登录不同账号时，NSH 仍保存到自己当前的衣橱。旧 Web 退出时，NSH 保留正在编辑的草稿。
 
 ## iOS 模拟器
 

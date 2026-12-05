@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
-import { account, origin, password } from "./local-accounts.mjs";
+import { serveWeb } from "../scripts/serve-web.mjs";
+import { localApiPrefix, localWebOrigin as origin } from "../src/web-account.js";
+import { account, origin as legacyOrigin, password } from "./local-accounts.mjs";
 
 const dist = process.argv[2];
 assert.ok(dist, "pass the unpacked directory produced by nsh package --target web");
@@ -12,43 +12,61 @@ const fixture = await sharp({
 })
   .png()
   .toBuffer();
-const mime = {
-  js: "text/javascript",
-  wasm: "application/wasm",
-  css: "text/css",
-  html: "text/html",
-};
-
 const first = await account();
 const second = await account();
 const browser = await chromium.launch();
+let server;
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  server = await serveWeb(dist);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   page.on("pageerror", (error) => console.error(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") console.error(message.text());
   });
-  await page.route(`${origin}/__nsh/**`, async (route) => {
-    const name = new URL(route.request().url()).pathname.slice("/__nsh/".length) || "index.html";
-    const type = name.split(".").at(-1);
-    const body = await readFile(join(dist, name)).catch(() => null);
-    await route.fulfill({
-      status: body ? 200 : 404,
-      body: body ?? "",
-      contentType: mime[type] ?? "application/octet-stream",
-    });
+  const authStatuses = [];
+  context.on("response", (reply) => {
+    const path = new URL(reply.url()).pathname;
+    if (path.includes("/api/auth/")) {
+      authStatuses.push([path, reply.status()]);
+      if (reply.status() === 429) console.error("Authentication rate limit", authStatuses);
+    }
   });
-
-  async function login(email) {
-    await page.locator('input[aria-label="邮箱地址"]').fill(email);
-    await page.locator('input[aria-label="密码"]').fill(password);
-    await page.getByRole("button", { name: "登录", exact: true }).click();
-    await page.getByText("我的衣橱", { exact: true }).waitFor();
+  async function login(email, target = page) {
+    await target.locator('input[aria-label="邮箱地址"]').fill(email, { timeout: 8000 });
+    await target.locator('input[aria-label="密码"]').fill(password);
+    await target.getByRole("button", { name: "登录", exact: true }).click();
+    await target
+      .getByText("我的衣橱", { exact: true })
+      .waitFor({ timeout: 10_000 })
+      .catch((cause) => {
+        throw new Error(
+          `Login did not open wardrobe; auth statuses: ${JSON.stringify(authStatuses)}`,
+          { cause },
+        );
+      });
   }
 
-  await page.goto(`${origin}/__nsh/`);
+  await page.goto(`${origin}/`);
   await login(first);
+  const legacy = await context.newPage();
+  await legacy.goto(legacyOrigin);
+  async function legacyAuth(action, input) {
+    const status = await legacy.evaluate(
+      async ({ action, input }) => {
+        const result = await fetch(`/api/auth/${action}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        });
+        return result.status;
+      },
+      { action, input },
+    );
+    assert.equal(status, 200, action);
+  }
+  await legacyAuth("sign-in/email", { email: second, password });
   await page.getByRole("button", { name: "录入衣物", exact: true }).click();
   const name = "NSH 衣橱验收";
   await page.locator('input[aria-label="衣物名称"]').fill(name);
@@ -68,50 +86,115 @@ try {
   await page.getByRole("button", { name: "旋转 90°", exact: true }).last().click();
   await page.getByRole("button", { name: "保存衣物", exact: true }).waitFor();
 
-  let asset;
+  const assets = new Set();
+  let failedSlotResponse;
   const uploads = [];
   const dimensions = [];
-  await page.route(`${origin}/api/assets/*/content`, async (route) => {
+  await page.route(`${origin}${localApiPrefix}/api/assets/*/content`, async (route) => {
     if (route.request().method() !== "PUT") return route.continue();
     uploads.push(new URL(route.request().url()).pathname);
     const { width, height, format } = await sharp(route.request().postDataBuffer()).metadata();
     dimensions.push([width, height, format]);
-    if (uploads.length === 2) return route.abort("failed");
+    if (uploads.length === 2) {
+      failedSlotResponse = (await route.fetch({ postData: Buffer.from("invalid image") })).status();
+      return route.abort("failed");
+    }
     return route.continue();
   });
   page.on("response", (reply) => {
     if (
       reply.ok() &&
       reply.request().method() === "GET" &&
-      /^\/api\/assets\/[^/]+\/content$/.test(new URL(reply.url()).pathname)
+      /^\/api\/assets\/[^/]+\/content$/.test(
+        new URL(reply.url()).pathname.slice(localApiPrefix.length),
+      )
     ) {
-      asset = new URL(reply.url()).pathname;
+      assets.add(new URL(reply.url()).pathname);
     }
   });
   await page.getByRole("button", { name: "保存衣物", exact: true }).click();
   await page.getByText("操作中断，已确认上传的照片会保留，可重试保存", { exact: true }).waitFor();
   await page.getByRole("button", { name: "保存衣物", exact: true }).click();
   await page.getByRole("heading", { name, exact: true }).waitFor();
-  assert.deepEqual(uploads, [uploads[0], uploads[1], uploads[1]]);
-  assert.notEqual(uploads[0], uploads[1]);
+  assert.ok(failedSlotResponse >= 400 && failedSlotResponse < 500);
+  assert.equal(uploads.length, 4);
+  assert.equal(uploads[1], uploads[2]);
+  assert.equal(new Set(uploads).size, 3);
   assert.deepEqual(dimensions, [
     [24, 24, "jpeg"],
     [24, 48, "jpeg"],
     [24, 48, "jpeg"],
+    [24, 48, "jpeg"],
   ]);
-  await page.getByRole("img", { name, exact: true }).waitFor();
+  const firstImage = page.getByRole("img", { name, exact: true });
+  const secondImage = page.getByRole("img", { name: `${name} · 图片 2`, exact: true });
+  await firstImage.waitFor();
+  await secondImage.waitFor();
+  const detailUrl = page.url();
+  await page.goBack();
+  await page.getByRole("button", { name, exact: true }).waitFor();
+  await page.getByRole("button", { name: "录入衣物", exact: true }).click();
+  await page.locator('input[aria-label="衣物名称"]').fill("不保存的草稿");
+  await page.goForward();
+  await page.getByRole("button", { name: "放弃草稿并返回", exact: true }).click();
+  await secondImage.waitFor();
   await page.reload();
-  await page.getByRole("img", { name, exact: true }).waitFor();
-  assert.ok(asset);
+  await firstImage.waitFor();
+  await secondImage.waitFor();
+  assert.equal(assets.size, 2);
+  assert.deepEqual(assets, new Set([uploads[0], uploads[3]]));
+  for (const asset of assets) {
+    assert.equal(
+      (
+        await legacy.request.get(new URL(asset.slice(localApiPrefix.length), legacyOrigin).href)
+      ).status(),
+      404,
+    );
+  }
+  const overlap = "http://127.0.0.1:5191";
+  for (const asset of assets) {
+    const legacyAsset = new URL(asset.slice(localApiPrefix.length), overlap);
+    assert.notEqual((await legacy.request.get(legacyAsset.href)).status(), 200);
+    assert.equal(
+      (
+        await legacy.request.get(new URL(asset, origin).href, {
+          headers: { "Sec-Fetch-Site": "same-site" },
+        })
+      ).status(),
+      403,
+    );
+  }
+  await legacy.reload();
+  await page.getByRole("button", { name: "返回衣橱", exact: true }).click();
+  await page.getByRole("button", { name: "录入衣物", exact: true }).click();
+  const draft = page.locator('input[aria-label="衣物名称"]');
+  await draft.fill("切换旧网页时保留的草稿");
+  await legacyAuth("sign-out", {});
+  assert.equal(await draft.inputValue(), "切换旧网页时保留的草稿");
+  await page.getByRole("button", { name: "返回衣橱", exact: true }).click();
+  await page.getByRole("button", { name: "放弃草稿并返回", exact: true }).click();
+  await page.getByRole("button", { name, exact: true }).click();
+  await secondImage.waitFor();
 
-  await page.getByRole("button", { name: "退出登录", exact: true }).click();
-  await login(second);
-  await page.getByText("衣橱暂无衣物", { exact: true }).waitFor();
-  assert.equal((await page.request.get(new URL(asset, origin).href)).status(), 404);
-  assert.equal(await page.getByRole("img", { name, exact: true }).count(), 0);
+  const otherTab = await context.newPage();
+  await otherTab.goto(`${origin}/`);
+  await otherTab.getByRole("button", { name: "退出登录", exact: true }).click();
+  await page.getByRole("button", { name: "登录", exact: true }).waitFor();
+  await login(second, otherTab);
+  await otherTab.getByText("衣橱暂无衣物", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "退出登录", exact: true }).waitFor();
+  for (const asset of assets) {
+    assert.equal((await page.request.get(new URL(asset, origin).href)).status(), 404);
+  }
+  assert.equal(await firstImage.count(), 0);
+  assert.equal(await secondImage.count(), 0);
+  await page.goto(detailUrl);
+  await page.getByRole("button", { name: "重新加载详情", exact: true }).waitFor();
+  assert.equal(await firstImage.count(), 0);
   console.log(
-    "NSH Web: login, image editing, save, reload, and private image account isolation passed",
+    "NSH Web: claimed-slot retry, two private images, history, reload and cross-tab account switching passed",
   );
 } finally {
   await browser.close();
+  if (server) await new Promise((resolve) => server.close(resolve));
 }

@@ -2,7 +2,7 @@ import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/g
 import { itemInputSchema } from "@palette/api/item-input";
 import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { ApiError, type Client } from "./api.ts";
-import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
+import { capturePhoto, isWeb, renderPhoto, withAccountLock } from "./platform.ts";
 import { Action, Field, headerRole } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
 
@@ -18,10 +18,17 @@ function deepLink() {
     : "";
 }
 
-export function Wardrobe(props: { api: Client; onLogout: () => void }) {
+class AccountChanged extends Error {}
+
+export function Wardrobe(props: {
+  api: Client;
+  owner: string;
+  onLogout: () => void;
+  onAccountChange: () => void;
+}) {
   const list = signal<ItemList | null>(null);
   const detail = signal<Item | null>(null);
-  const image = signal("");
+  const privatePhotos = signal<{ id: string; url: string }[]>([]);
   const itemId = signal(deepLink());
   const editing = signal(false);
   const confirmDiscard = signal(false);
@@ -35,6 +42,7 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
   const lifetime = new AbortController();
   const urls = new Set<string>();
   let read = new AbortController();
+  let requestedDetail: string | null = null;
 
   function createUrl(blob: Blob) {
     const url = URL.createObjectURL(blob);
@@ -45,10 +53,19 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
     if (urls.delete(url)) URL.revokeObjectURL(url);
   }
 
+  async function withOwner<T>(operation: () => Promise<T>, signal = lifetime.signal) {
+    return withAccountLock(async () => {
+      signal.throwIfAborted();
+      if ((await props.api.session(signal))?.id !== props.owner) throw new AccountChanged();
+      signal.throwIfAborted();
+      return operation();
+    });
+  }
+
   function notify(cause: unknown, fallback: string) {
     if (lifetime.signal.aborted) return;
-    if (cause instanceof ApiError && cause.status === 401) {
-      props.onLogout();
+    if (cause instanceof AccountChanged || (cause instanceof ApiError && cause.status === 401)) {
+      props.onAccountChange();
       return;
     }
     error.set(cause instanceof ApiError ? cause.message : fallback);
@@ -59,7 +76,7 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
     busy.set(true);
     error.set("");
     try {
-      const result = await props.api.list(cursor, lifetime.signal);
+      const result = await withOwner(() => props.api.list(cursor, lifetime.signal));
       lifetime.signal.throwIfAborted();
       if (cursor) {
         const items = list()?.items ?? [];
@@ -80,22 +97,28 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
     read.abort();
     read = new AbortController();
     const { signal } = read;
-    release(image());
-    image.set("");
+    for (const photo of privatePhotos()) release(photo.url);
+    privatePhotos.set([]);
     detail.set(null);
     itemId.set(id);
     error.set("");
-    if (isWeb && updateAddress) UrlScheme.setUrl(id ? `#item=${id}` : "#");
-    if (!id) return;
+    if (isWeb && updateAddress) UrlScheme.setUrl(id ? `#item=${id}` : "#", { history: "push" });
+    if (!id) {
+      await refresh();
+      return;
+    }
     try {
-      const item = await props.api.detail(id, signal);
-      signal.throwIfAborted();
-      detail.set(item);
-      if (item.imageIds[0]) {
-        const blob = await props.api.image(item.imageIds[0], signal);
+      await withOwner(async () => {
+        const item = await props.api.detail(id, signal);
         signal.throwIfAborted();
-        image.set(createUrl(blob));
-      }
+        detail.set(item);
+        for (const imageId of item.imageIds) {
+          const blob = await props.api.image(imageId, signal);
+          signal.throwIfAborted();
+          const url = createUrl(blob);
+          privatePhotos.update((photos) => [...photos, { id: imageId, url }]);
+        }
+      }, signal);
     } catch (cause) {
       if (!signal.aborted) notify(cause, "无法读取衣物或私有图片，可以重新加载");
     }
@@ -109,6 +132,7 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
     saveUnknown.set(false);
     showTypes.set(false);
     confirmDiscard.set(false);
+    requestedDetail = null;
     editing.set(false);
   }
 
@@ -118,7 +142,7 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
   }
 
   async function addPhotos(camera: boolean) {
-    if (busy() || saveUnknown() || photos().length >= MAX_PHOTOS) return;
+    if (busy() || confirmDiscard() || saveUnknown() || photos().length >= MAX_PHOTOS) return;
     busy.set(true);
     error.set("");
     try {
@@ -160,7 +184,7 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
   }
 
   async function editPhoto(photo: Photo, rotate: boolean) {
-    if (busy() || saveUnknown() || photo.slot) return;
+    if (busy() || confirmDiscard() || saveUnknown() || photo.slot) return;
     busy.set(true);
     error.set("");
     try {
@@ -183,6 +207,12 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
     }
   }
 
+  function updateUpload(key: string, patch: Partial<Pick<UploadPhoto, "slot" | "ready">>) {
+    photos.update((all) =>
+      all.map((photo) => (photo.key === key ? { ...photo, ...patch } : photo)),
+    );
+  }
+
   async function save() {
     if (busy() || saveUnknown()) return;
     const input = itemInputSchema.safeParse({ name: name(), typeId: type() });
@@ -194,24 +224,24 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
     error.set("");
     let submitted = false;
     try {
-      const revision = (await props.api.bootstrap(lifetime.signal)).revision;
-      const imageIds = await uploadPhotos(
-        props.api,
-        photos(),
-        (key, patch) => {
-          photos.update((all) =>
-            all.map((photo) => (photo.key === key ? { ...photo, ...patch } : photo)),
-          );
-        },
-        lifetime.signal,
-      );
-      lifetime.signal.throwIfAborted();
-      submitted = true;
-      const result = await props.api.createItem(
-        revision,
-        { ...input.data, imageIds },
-        lifetime.signal,
-      );
+      const result = await withOwner(async () => {
+        const revision = (await props.api.bootstrap(lifetime.signal)).revision;
+        const imageIds = await uploadPhotos(props.api, photos(), updateUpload, lifetime.signal);
+        lifetime.signal.throwIfAborted();
+        submitted = true;
+        try {
+          return await props.api.createItem(revision, { ...input.data, imageIds }, lifetime.signal);
+        } catch (cause) {
+          if (!(cause instanceof ApiError) || cause.status !== 409) throw cause;
+          submitted = false;
+          for (const photo of photos()) {
+            if (photo.ready && !(await props.api.hasAsset(photo.ready, lifetime.signal))) {
+              updateUpload(photo.key, { slot: undefined, ready: undefined });
+            }
+          }
+          throw cause;
+        }
+      });
       lifetime.signal.throwIfAborted();
       resetDraft();
       await open(result.id);
@@ -233,7 +263,26 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
       const id = itemId();
       if (id) void open(id, false);
     });
+    const stopNavigation = isWeb
+      ? UrlScheme.on("change", () => {
+          if (editing()) {
+            const id = deepLink();
+            if (busy()) {
+              UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
+            } else if (name() || photos().length || type()) {
+              requestedDetail = id;
+              confirmDiscard.set(true);
+            } else {
+              resetDraft();
+              void open(id, false);
+            }
+          } else {
+            void open(deepLink(), false);
+          }
+        })
+      : () => {};
     return () => {
+      stopNavigation();
       lifetime.abort();
       read.abort();
       for (const url of urls) URL.revokeObjectURL(url);
@@ -264,7 +313,7 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
             limit={100}
             value={name()}
             onChange={name.set}
-            disabled={busy() || saveUnknown()}
+            disabled={busy() || confirmDiscard() || saveUnknown()}
           />
           <Action
             label={
@@ -273,7 +322,7 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
                 : "选择衣物类型"
             }
             onPress={() => showTypes.update((value) => !value)}
-            disabled={busy() || saveUnknown()}
+            disabled={busy() || confirmDiscard() || saveUnknown()}
           />
           {showTypes() ? (
             <View class="flex-row flex-wrap gap-2">
@@ -281,6 +330,7 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
                 {(entry) => (
                   <Action
                     label={`${categoryLabels[entry().category]} · ${entry().name}`}
+                    disabled={busy() || confirmDiscard() || saveUnknown()}
                     onPress={() => {
                       type.set(entry().id);
                       showTypes.set(false);
@@ -294,13 +344,17 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
             <Action
               label="从相册选图"
               onPress={() => addPhotos(false)}
-              disabled={busy() || saveUnknown() || photos().length >= MAX_PHOTOS}
+              disabled={
+                busy() || confirmDiscard() || saveUnknown() || photos().length >= MAX_PHOTOS
+              }
             />
             {!isWeb ? (
               <Action
                 label="拍照"
                 onPress={() => addPhotos(true)}
-                disabled={busy() || saveUnknown() || photos().length >= MAX_PHOTOS}
+                disabled={
+                  busy() || confirmDiscard() || saveUnknown() || photos().length >= MAX_PHOTOS
+                }
               />
             ) : null}
           </View>
@@ -318,12 +372,12 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
                   <Action
                     label="旋转 90°"
                     onPress={() => editPhoto(photo(), true)}
-                    disabled={busy() || saveUnknown() || !!photo().slot}
+                    disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
                   />
                   <Action
                     label={photo().square ? "恢复原比例" : "裁成正方形"}
                     onPress={() => editPhoto(photo(), false)}
-                    disabled={busy() || saveUnknown() || !!photo().slot}
+                    disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
                   />
                   <Action
                     label="移除图片"
@@ -331,7 +385,7 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
                       release(photo().url);
                       photos.update((all) => all.filter(({ key }) => key !== photo().key));
                     }}
-                    disabled={busy() || saveUnknown()}
+                    disabled={busy() || confirmDiscard() || saveUnknown()}
                   />
                 </View>
                 {photo().ready ? <Text>已上传</Text> : null}
@@ -346,19 +400,31 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
               <Text>离开会丢弃此录入草稿。</Text>
               <Action
                 label="放弃草稿并返回"
+                disabled={busy()}
                 onPress={() => {
+                  const destination = requestedDetail;
                   resetDraft();
-                  void refresh();
+                  if (destination === null) void refresh();
+                  else void open(destination, false);
                 }}
               />
-              <Action label="继续编辑" onPress={() => confirmDiscard.set(false)} />
+              <Action
+                label="继续编辑"
+                onPress={() => {
+                  if (requestedDetail !== null && isWeb) {
+                    UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
+                  }
+                  requestedDetail = null;
+                  confirmDiscard.set(false);
+                }}
+              />
             </View>
           ) : (
             <View class="flex-row flex-wrap gap-2">
               <Action
                 label={busy() ? "处理中…" : "保存衣物"}
                 onPress={save}
-                disabled={busy() || saveUnknown()}
+                disabled={busy() || confirmDiscard() || saveUnknown()}
                 primary
               />
               <Action label="返回衣橱" onPress={closeEditor} disabled={busy()} />
@@ -367,27 +433,25 @@ export function Wardrobe(props: { api: Client; onLogout: () => void }) {
         </View>
       ) : itemId() ? (
         <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
-          <Action
-            label="返回衣橱"
-            onPress={() => {
-              void open("");
-              void refresh();
-            }}
-          />
+          <Action label="返回衣橱" onPress={() => open("")} />
           {detail() ? (
             <Text role={headerRole} class="text-xl font-semibold">
               {detail()?.name}
             </Text>
           ) : null}
-          {image() ? (
-            <Image
-              role="image"
-              src={image()}
-              accessibilityLabel={detail()?.name}
-              class="w-full h-64"
-              style={{ objectFit: "contain" }}
-            />
-          ) : null}
+          <Each of={privatePhotos()} key={(photo) => photo.id}>
+            {(photo, index) => (
+              <Image
+                role="image"
+                src={photo().url}
+                accessibilityLabel={
+                  index() === 0 ? detail()?.name : `${detail()?.name} · 图片 ${index() + 1}`
+                }
+                class="w-full h-64"
+                style={{ objectFit: "contain" }}
+              />
+            )}
+          </Each>
           {error() ? <Action label="重新加载详情" onPress={() => open(itemId(), false)} /> : null}
         </View>
       ) : (

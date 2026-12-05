@@ -1,6 +1,13 @@
 import { effect, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
 import { ApiError, createClient } from "./src/api.ts";
-import { connectionAvailable, isWeb, send } from "./src/platform.ts";
+import {
+  announceAccountChange,
+  connectionAvailable,
+  isWeb,
+  observeAccount,
+  send,
+  withAccountLock,
+} from "./src/platform.ts";
 import { Action, Field, headerRole } from "./src/ui.tsx";
 import { Wardrobe } from "./src/wardrobe.tsx";
 
@@ -9,11 +16,13 @@ type State = "loading" | "signed-out" | "signed-in" | "locked" | "unavailable";
 
 function App() {
   const state = signal<State>("loading");
+  const owner = signal<string | null>(null);
   const email = signal("");
   const password = signal("");
   const working = signal(false);
   const error = signal("");
   const operation = new AbortController();
+  let restorePending = false;
 
   async function restore() {
     if (!connectionAvailable()) {
@@ -23,13 +32,28 @@ function App() {
     working.set(true);
     error.set("");
     try {
-      state.set((await api.session(operation.signal)) ? "signed-in" : "signed-out");
+      await withAccountLock(async () => {
+        operation.signal.throwIfAborted();
+        const session = await api.session(operation.signal);
+        operation.signal.throwIfAborted();
+        if (restorePending) return;
+        owner.set(session?.id ?? null);
+        state.set(session ? "signed-in" : "signed-out");
+      });
     } catch (cause) {
       if (operation.signal.aborted) return;
       state.set("locked");
       error.set(cause instanceof ApiError ? cause.message : "无法确认当前会话，请检查网络后重试");
     } finally {
-      working.set(false);
+      finishOperation();
+    }
+  }
+
+  function finishOperation() {
+    working.set(false);
+    if (restorePending && !operation.signal.aborted) {
+      restorePending = false;
+      void restore();
     }
   }
 
@@ -44,12 +68,16 @@ function App() {
     const secret = password();
     password.set("");
     try {
-      await api.signIn(email(), secret, operation.signal);
+      await withAccountLock(async () => {
+        operation.signal.throwIfAborted();
+        await api.signIn(email(), secret, operation.signal);
+        announceAccountChange();
+      });
     } catch (cause) {
       if (operation.signal.aborted) return;
       error.set(cause instanceof ApiError ? cause.message : "登录结果未知，请检查会话");
       if (!(cause instanceof ApiError) || cause.status >= 500) state.set("locked");
-      working.set(false);
+      finishOperation();
       return;
     }
     await restore();
@@ -59,24 +87,44 @@ function App() {
     if (working()) return;
     if (isWeb) UrlScheme.setUrl("#");
     state.set("locked");
+    owner.set(null);
     working.set(true);
     email.set("");
     password.set("");
     error.set("");
     try {
-      await api.signOut(operation.signal);
-      if (await api.session(operation.signal)) throw new Error("会话尚未关闭");
+      await withAccountLock(async () => {
+        operation.signal.throwIfAborted();
+        await api.signOut(operation.signal);
+        if (await api.session(operation.signal)) throw new Error("会话尚未关闭");
+        announceAccountChange();
+      });
       state.set("signed-out");
     } catch {
       if (!operation.signal.aborted) error.set("退出尚未确认，衣橱已隐藏。请重新退出后再切换账号");
     } finally {
-      working.set(false);
+      finishOperation();
     }
   }
 
+  function accountChanged() {
+    owner.set(null);
+    state.set("loading");
+    if (working()) restorePending = true;
+    else void restore();
+  }
+
   effect(() => {
+    const stop = connectionAvailable()
+      ? observeAccount(accountChanged, () => {
+          if (!working() && state() === "signed-in") void restore();
+        })
+      : () => {};
     void restore();
-    return () => operation.abort();
+    return () => {
+      stop();
+      operation.abort();
+    };
   });
 
   return (
@@ -85,12 +133,20 @@ function App() {
         <View class="gap-1 pt-6">
           <Text class="text-lg font-semibold text-[#234547]">Palette 衣谱</Text>
         </View>
-        {state() === "signed-in" ? <Wardrobe api={api} onLogout={logout} /> : null}
+        <Each of={state() === "signed-in" && owner() ? [owner() ?? ""] : []}>
+          {(id) => (
+            <Wardrobe api={api} owner={id()} onLogout={logout} onAccountChange={accountChanged} />
+          )}
+        </Each>
         {state() === "loading" || (working() && state() === "locked") ? (
           <Text accessibilityLiveRegion="polite">正在确认会话…</Text>
         ) : null}
         {state() === "unavailable" ? (
-          <Text role="alert">当前原生运行环境缺少安全连接，请从已配置的宿主启动。</Text>
+          <Text role="alert">
+            {isWeb
+              ? "请从独立的 NSH 本地地址打开衣橱。此版本不能和旧网页共用登录域。"
+              : "当前原生运行环境缺少安全连接，请从已配置的宿主启动。"}
+          </Text>
         ) : null}
         {state() === "signed-out" ? (
           <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-5">
