@@ -74,6 +74,7 @@ const copyName = `${name}（副本）`;
 const copyFromCard = `复制穿搭，${name}`;
 const pendingResponse = Promise.withResolvers();
 const droppedResponse = Promise.withResolvers();
+const accountSwitchResponse = Promise.withResolvers();
 
 const server = await serveWeb(dist);
 const browser = await chromium.launch();
@@ -243,43 +244,70 @@ try {
   await expect(button(copyFromCard)).toBeEnabled();
   assert.equal(copyPosts, 3, "acknowledgement does not submit a copy");
 
-  const stored = Promise.withResolvers();
-  const lateResponse = Promise.withResolvers();
-  await page.route(
-    copyURL,
-    async (route) => {
-      try {
-        const committed = await route.fetch({ maxRetries: 0 });
-        assert.equal(committed.status(), 201);
-        stored.resolve((await committed.json()).id);
-        await pendingResponse.promise;
-        await route.fulfill({ response: committed }).catch(() => {});
-      } catch (cause) {
-        stored.reject(cause);
-      } finally {
-        lateResponse.resolve();
-      }
-    },
-    { times: 1 },
-  );
+  async function holdNextCopy(gate) {
+    const stored = Promise.withResolvers();
+    const released = Promise.withResolvers();
+    await page.route(
+      copyURL,
+      async (route) => {
+        try {
+          const committed = await route.fetch({ maxRetries: 0 });
+          assert.equal(committed.status(), 201);
+          stored.resolve((await committed.json()).id);
+          await gate;
+          // Both scenarios intentionally let the browser cancel delivery.
+          await route.fulfill({ response: committed }).catch(() => {});
+        } catch (cause) {
+          stored.reject(cause);
+        } finally {
+          released.resolve();
+        }
+      },
+      { times: 1 },
+    );
+    return { stored: stored.promise, released: released.promise };
+  }
+
+  const leaving = await holdNextCopy(pendingResponse.promise);
   await button("衣橱").click();
   await heading("我的衣橱").waitFor();
   const wardrobeAddress = page.url();
   await button("穿搭").click();
-  const [, lateId] = await Promise.all([button(copyFromCard).click(), stored.promise]);
+  const [, lateId] = await Promise.all([button(copyFromCard).click(), leaving.stored]);
   await page.goBack();
   await expect(page).toHaveURL(wardrobeAddress);
   await expect(heading("我的衣橱")).toBeVisible();
   await page.goForward();
   await expect(button(copyFromCard)).toBeDisabled();
-  const otherTab = await context.newPage();
-  const otherButton = (label) => otherTab.getByRole("button", { name: label, exact: true });
-  await otherTab.goto(origin);
-  await otherButton("我的").click();
-  await otherButton("退出登录").click();
-  await login(second, otherTab);
   pendingResponse.resolve();
-  await lateResponse.promise;
+  await leaving.released;
+  await expect(button("全部 4")).toBeVisible();
+  await button("已核对副本").click();
+  await button(name).click();
+  await expect(heading(name)).toBeVisible();
+
+  const switching = await holdNextCopy(accountSwitchResponse.promise);
+  const [, switchedId] = await Promise.all([button("复制穿搭").click(), switching.stored]);
+  await expect(heading(name)).toBeVisible();
+  assert.equal(new URL(page.url()).hash, `#outfit=${source.id}`);
+  const canceled = page.waitForEvent(
+    "requestfailed",
+    (request) => request.url() === copyURL && request.method() === "POST",
+  );
+  const [canceledWrite] = await Promise.all([
+    canceled,
+    (async () => {
+      const otherTab = await context.newPage();
+      const otherButton = (label) => otherTab.getByRole("button", { name: label, exact: true });
+      await otherTab.goto(origin);
+      await otherButton("我的").click();
+      await otherButton("退出登录").click();
+      await login(second, otherTab);
+    })(),
+  ]);
+  assert.match(canceledWrite.failure()?.errorText ?? "", /ERR_ABORTED/);
+  accountSwitchResponse.resolve();
+  await switching.released;
   await expect(heading("我的衣橱")).toBeVisible();
   await button("穿搭").click();
   await expect(button("全部 0")).toBeVisible();
@@ -294,13 +322,16 @@ try {
     data: { revision: original.revision },
   });
   assert.equal(wrongOwner.status(), 401);
-  assert.equal(copyPosts, 4);
+  assert.equal(copyPosts, 5);
   await checkCopy(lateId);
-  assert.equal((await api("/api/outfits")).counts.total, 4);
+  await checkCopy(switchedId);
+  assert.notEqual(lateId, switchedId);
+  assert.equal((await api("/api/outfits")).counts.total, 5);
   console.log("320px 收藏筛选、并发版本、复制顺序与私图、双击、回执丢失及换号隔离通过");
 } finally {
   droppedResponse.resolve();
   pendingResponse.resolve();
+  accountSwitchResponse.resolve();
   await browser.close();
   await new Promise((resolve) => server.close(resolve));
 }
