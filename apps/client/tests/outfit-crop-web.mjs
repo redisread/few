@@ -15,15 +15,18 @@ const jpeg = await sharp(await pattern(240, 160, [35, 40]))
   .toBuffer();
 const { first, second, api, readPhoto, source, itemIds, imageId } = await seedOutfit(name, jpeg);
 const sharedName = "共用原图的另一套穿搭";
+const [firstTop, secondTop, ...otherItems] = itemIds;
+const sharedItemIds = [secondTop, firstTop, ...otherItems];
 const { revision } = await api("/api/bootstrap", {});
 const shared = await api("/api/outfits", {
   revision,
-  outfit: { name: sharedName, itemIds, imageId },
+  outfit: { name: sharedName, itemIds: sharedItemIds, imageId },
 });
 const server = await serveWeb(dist);
-const browser = await chromium.launch();
+let browser;
 
 try {
+  browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 320, height: 760 } });
   const page = await context.newPage();
   page.setDefaultTimeout(8_000);
@@ -46,7 +49,11 @@ try {
     await target.goto(origin);
     await target.getByRole("textbox", { name: "邮箱地址" }).fill(email);
     await target.locator('input[aria-label="密码"]').fill(password);
+    const result = target.waitForResponse((response) =>
+      response.url().endsWith("/api/auth/sign-in/email"),
+    );
     await button("登录", target).click();
+    assert.equal((await result).status(), 204);
     await target.getByRole("heading", { name: "我的衣橱", exact: true }).waitFor();
   }
 
@@ -164,19 +171,24 @@ try {
       const stored = await route.fetch({ maxRetries: 0 });
       assert.equal(stored.status(), 200);
       workerUpdates += 1;
-      await route.fulfill({ status: 503 });
+      await route.abort("connectionclosed");
     },
     { times: 1 },
   );
   const uploaded = page.waitForResponse(
     (response) => response.request().method() === "PUT" && response.url().endsWith("/content"),
   );
-  const lost = page.waitForResponse(
-    (response) => response.url().endsWith(outfitPath) && response.request().method() === "PATCH",
+  const lost = page.waitForEvent(
+    "requestfailed",
+    (request) => request.url() === updateURL && request.method() === "PATCH",
   );
   await button("保存穿搭").click();
-  assert.equal((await uploaded).status(), 200);
-  assert.equal((await lost).status(), 503);
+  const upload = await uploaded;
+  assert.equal(upload.status(), 200);
+  const uploadedId = new URL(upload.url()).pathname.split("/").at(-2);
+  const disconnected = await lost;
+  assert.equal(disconnected.failure()?.errorText, "net::ERR_CONNECTION_CLOSED");
+  assert.equal(disconnected.postDataJSON().outfit.imageId, uploadedId);
   await expect(page.getByRole("alert")).toContainText("保存结果未知");
   await expect(button("保存穿搭")).toBeDisabled();
   assert.deepEqual(await picture(image("待保存的穿搭效果图")), final);
@@ -191,9 +203,9 @@ try {
   assert.equal(otherOutfit.imageId, imageId);
   assert.deepEqual(
     otherOutfit.items.map((item) => item.id),
-    itemIds,
+    sharedItemIds,
   );
-  assert.ok(outfit.imageId);
+  assert.equal(outfit.imageId, uploadedId);
   assert.notEqual(outfit.imageId, imageId);
   const [original, savedBytes] = await Promise.all([
     readPhoto(otherOutfit.imageId),
@@ -215,6 +227,6 @@ try {
   }
   console.log("320px 效果图裁剪、共用原图保留、上传一次、保存回执丢失无重放及私图隔离通过");
 } finally {
-  await browser.close();
+  await browser?.close();
   await server.close();
 }
