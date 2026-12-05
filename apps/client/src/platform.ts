@@ -3,8 +3,7 @@ import { host, platform, UrlScheme } from "nsh";
 import { type CropSettings, defaultCrop } from "./photo-crop.ts";
 import {
   announceWebAccountChange,
-  localApiPrefix,
-  localWebOrigin,
+  currentWebApiPrefix,
   observeWebAccount,
   withWebAccountLock,
 } from "./web-account.js";
@@ -23,14 +22,24 @@ export function withAccountLock<T>(operation: () => Promise<T>) {
   return isWeb ? withWebAccountLock(operation) : operation();
 }
 export function announceAccountChange() {
-  if (isWeb) announceWebAccountChange();
+  if (isWeb) announceWebAccountChange(webPrefix() === "");
 }
 export function observeAccount(onChange: () => void, onFocus: () => void) {
-  return isWeb ? observeWebAccount(onChange, onFocus) : () => {};
+  return isWeb ? observeWebAccount(onChange, onFocus, webPrefix() === "") : () => {};
+}
+
+function webPrefix() {
+  return currentWebApiPrefix(UrlScheme.url() ?? null);
 }
 
 export async function send(path: string, init: RequestInit): Promise<Response> {
-  if (isWeb) return fetch(localApiPrefix + path, { ...init, credentials: "same-origin" });
+  if (isWeb) {
+    const prefix = webPrefix();
+    if (prefix === null) throw new Error("当前网页没有配置衣橱连接");
+    const headers = new Headers(init.headers);
+    if (!prefix) headers.set("X-Palette-Web-Client", "nsh");
+    return fetch(prefix + path, { ...init, headers, credentials: "same-origin" });
+  }
   init.signal?.throwIfAborted();
   const content = init.body;
   const data = content instanceof Uint8Array ? byteString(content) : content;
@@ -82,8 +91,7 @@ export function renderPhoto(file: Blob, settings: CropSettings = defaultCrop) {
 
 export function connectionAvailable() {
   if (!isWeb) return host.available();
-  const url = UrlScheme.url();
-  return url !== null && new URL(url).origin === localWebOrigin;
+  return webPrefix() !== null;
 }
 
 export async function capturePhoto(): Promise<Blob[]> {

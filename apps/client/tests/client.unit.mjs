@@ -628,3 +628,29 @@ test("moves an outfit to trash with the preview revision and account condition",
   await assert.rejects(async () => api.deleteOutfit(id, -1));
   assert.deepEqual(calls, [[`/api/outfits/${id}/delete`, "POST", { revision: 7 }, id]]);
 });
+
+test("only the fixed local proxy or an explicit secure same-origin page can start NSH Web", async () => {
+  const { webApiPrefix } = await import("../src/web-account.js");
+  assert.equal(
+    webApiPrefix("http://palette-nsh.localhost:5192", false, false),
+    "/__palette_nsh_api",
+  );
+  assert.equal(webApiPrefix("https://example.test", true, true), "");
+  assert.equal(webApiPrefix("https://example.test", true, false), null);
+  assert.equal(webApiPrefix("http://example.test", true, true), null);
+  assert.equal(webApiPrefix("https://example.test", false, true), null);
+  assert.equal(webApiPrefix(null, true, true), null);
+});
+
+test("HTTPS candidate maps known bookmarks and leaves old filters and reset links intact", async () => {
+  const { candidateAddress, candidateOrigin } = await import("../scripts/https-candidate.mjs");
+  const route = (path) => candidateAddress(new URL(path, candidateOrigin));
+  assert.equal(route("/"), "shell");
+  assert.equal(route("/login?verified=1&error=invalid"), "shell");
+  assert.equal(route(`/items/${id}`), `/#item=${id}`);
+  assert.equal(route(`/outfits/${id}`), `/#outfit=${id}`);
+  assert.equal(route("/?q=coat"), null);
+  assert.equal(route("/reset-password?token=fixture"), null);
+  assert.equal(route("/login?returnTo=%2Fstats"), null);
+  assert.equal(route(`/items/${id}/edit`), null);
+});

@@ -16,6 +16,36 @@ corepack pnpm dev --port 5191
 
 旧 Web 在 `http://localhost:5191`，NSH Web 通过下方命令绑定 `http://palette-nsh.localhost:5192`。NSH 登录 Cookie 使用单独的名称和代理路径，旧 Web 即使用回环 IP 打开也不会收到 NSH 会话。NSH 会拒绝从其他地址启动，旧 Web 与 NSH 不支持同一主机名并行登录，仅修改端口也不支持。NSH 开发服务把同源 API 请求转给本地 Worker，限制为本切片所用的路由并拒绝跨站请求。iOS 模拟器连接本机 5191，Android 模拟器经 `10.0.2.2:5191` 转到本机。两个移动宿主只允许固定测试地址和所列 API 路径，拒绝跳转。浏览器沿用 HttpOnly Cookie，iOS 用设备专属 Keychain 项，Android 用 Keystore 密钥加密会话。NSH 的 Web 代理和原生桥接都不会在响应正文提供会话 token。私图从鉴权请求读取，无本地磁盘图片缓存。退出时销毁当前衣橱或穿搭视图和临时图片 URL。穿搭读取与写入携带可选的 `X-Palette-Expected-Owner`，由 Worker 比对实际会话。账号不符时返回 401，资源归属始终取实际会话。旧 Web 和 Expo 仍可按原有接口请求。
 
+## HTTPS Web 候选验收
+
+从仓库根目录运行。候选仅监听 `https://127.0.0.1:5193`，提供 NSH 首页和同源 Worker API。每次启动新建临时 D1/R2 和内存测试邮箱。测试用合成邮箱，验证码邮件只进入本地收件箱。公开 Vite 构建仍使用 `apps/web`。
+
+```sh
+corepack pnpm install --frozen-lockfile
+corepack pnpm exec playwright install chromium
+candidate_dir="$(mktemp -d)"
+export PALETTE_REGISTRATION_TEST_SECRET="$(openssl rand -hex 32)"
+openssl req -x509 -newkey rsa:2048 -noenc -days 2 \
+  -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 \
+  -keyout "$candidate_dir/key.pem" -out "$candidate_dir/cert.pem"
+nsh package apps/client --target web --out "$candidate_dir/web"
+node apps/client/tests/run-registration-worker.mjs --https-candidate \
+  "$candidate_dir/web/Palette 衣谱" "$candidate_dir"
+```
+
+另开终端，沿用同一个目录和临时环境变量，运行：
+
+```sh
+NODE_EXTRA_CA_CERTS="$candidate_dir/cert.pem" \
+  node apps/client/tests/https-candidate-web.mjs "$candidate_dir"
+```
+
+若需要另一个终端共享临时设置，可在启动前用 `umask 077` 把临时值写入候选目录内文件，在两个终端读取后导出。Chromium 使用本次证书的公钥指纹及临时浏览器资料目录。重新运行整套回归前请停止并重启候选 Worker，避免前一轮触发既有登录限流。停止 Worker 时自动释放临时数据，证书目录由启动者清理。
+
+候选沿用 `/manifest.webmanifest` 的 `id=/`、`start_url=/`、`scope=/` 和图标。使用安装后启动测试可在命令末尾加 `--install`，用桌面 Chromium 开发者协议安装，在临时浏览器配置中选择独立窗口，确认启动地址和登录后卸载。候选域名独立，真实用户已有的主屏幕图标升级、Safari 及手机真机安装尚未验收。
+
+无查询参数的衣物和穿搭详情书签会转到 NSH 内相同记录。含筛选参数的首页、尚未映射的旧路径和重置令牌页仍由同一候选域的旧 Web 处理。验证成功后的登录页与重置成功后的登录页回到 NSH。候选测试入口只为标记为 NSH 的成功会话读写裁减认证响应，沿用 Worker 校验、Secure HttpOnly Cookie 和账号归属检查。现有本地 HTTP NSH 代理仍按自己的 Cookie 作用域工作。
+
 ## 邮箱注册、验证和找回密码
 
 从登录页选择「注册账号」，填写邮箱与 10–128 个字符的密码。打开验证邮件中的链接后，回到 NSH 登录。未验证的账号尝试登录会进入验证页，可重新发送邮件。链接继续由 Better Auth 验证并打开现有 Web 的登录页。

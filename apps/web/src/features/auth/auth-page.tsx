@@ -73,7 +73,10 @@ export function AuthPage({ mode }: { mode: Mode }) {
           setError(authError(response.error));
           return;
         }
-        navigate("/login?reset=1", { replace: true });
+        if (import.meta.env.MODE === "nsh-candidate") {
+          announceSessionChange();
+          window.location.replace("/login?reset=1");
+        } else navigate("/login?reset=1", { replace: true });
       }
     } catch {
       setError("网络连接暂时中断，已保留你的输入，请重试。");
