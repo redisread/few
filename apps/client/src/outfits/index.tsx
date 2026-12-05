@@ -32,7 +32,12 @@ type OutfitScreen =
   | { kind: "detail"; id: string }
   | { kind: "edit"; outfit: Detail | null };
 
-export function Outfits(props: OwnerProps & { navigation: Navigation }) {
+export function Outfits(
+  props: OwnerProps & {
+    navigation: Navigation;
+    copyNeedsReview: { (): boolean; set(value: boolean): void };
+  },
+) {
   const lifetime = new AbortController();
   let activeRead = new AbortController();
   const screen = signal<OutfitScreen>({ kind: "list" });
@@ -43,7 +48,7 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
   const error = signal("");
   const mutating = signal(false);
   const mutationNotice = signal("");
-  const copyNeedsReview = signal(false);
+  const copyNeedsReview = props.copyNeedsReview;
   const disabled = () => busy() || mutating();
 
   async function read<T>(operation: (abort: AbortSignal) => Promise<T>, apply: (data: T) => void) {

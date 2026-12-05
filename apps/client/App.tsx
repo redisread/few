@@ -57,6 +57,7 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
   const createReturn = signal<{ filter: StatsQuery; canGoBack: boolean } | null>(null);
   const statsFilter = signal<StatsQuery>({});
   const ownerApi = createClient(send, props.owner);
+  const outfitCopyNeedsReview = signal(false);
 
   function show(next: Page) {
     availability.set("available");
@@ -123,7 +124,12 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
           navigation={navigation}
         />
       ) : page() === "outfits" ? (
-        <Outfits api={ownerApi} onAccountChange={props.onAccountChange} navigation={navigation} />
+        <Outfits
+          api={ownerApi}
+          onAccountChange={props.onAccountChange}
+          navigation={navigation}
+          copyNeedsReview={outfitCopyNeedsReview}
+        />
       ) : page() === "stats" ? (
         <Stats
           api={ownerApi}

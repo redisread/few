@@ -218,6 +218,11 @@ try {
   await expect(button("复制穿搭")).toBeDisabled();
   assert.equal(copyPosts, 3, "no retry after the real copy response was dropped");
   await button("返回穿搭列表").click();
+  await button("衣橱").click();
+  await heading("我的衣橱").waitFor();
+  await button("穿搭").click();
+  await expect(button("全部 3")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(copyFromCard)).toBeDisabled();
   await button("已核对副本").click();
   await expect(button(copyFromCard)).toBeEnabled();
   assert.equal(copyPosts, 3, "acknowledgement does not submit a copy");
