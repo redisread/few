@@ -1,3 +1,4 @@
+import { mutationConflictCodes } from "@palette/api/http";
 import { effect, signal, Text, untracked, View } from "nsh";
 import { observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client, type OutfitFilter } from "../api.ts";
@@ -24,12 +25,15 @@ const filters = [
 ] as const;
 
 type List = Awaited<ReturnType<Client["outfits"]>>;
+type OutfitAction = "favorite" | "copy";
+type OutfitRow = Pick<Detail, "id" | "isFavorite" | "name">;
 type OutfitScreen =
   | { kind: "list" }
   | { kind: "detail"; id: string }
   | { kind: "edit"; outfit: Detail | null };
 
 export function Outfits(props: OwnerProps & { navigation: Navigation }) {
+  const lifetime = new AbortController();
   let activeRead = new AbortController();
   const screen = signal<OutfitScreen>({ kind: "list" });
   const list = signal<List | null>(null);
@@ -37,6 +41,10 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
   const detail = signal<Detail | null>(null);
   const busy = signal(false);
   const error = signal("");
+  const mutating = signal(false);
+  const mutationNotice = signal("");
+  const copyNeedsReview = signal(false);
+  const disabled = () => busy() || mutating();
 
   async function read<T>(operation: (abort: AbortSignal) => Promise<T>, apply: (data: T) => void) {
     activeRead.abort();
@@ -79,14 +87,60 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
     detail.set(null);
     screen.set({ kind: "detail", id });
     if (updateAddress && outfitLocation()?.id !== id) setOutfitLocation(id);
-    void read((abort) => props.api.outfit(id, abort), detail.set);
+    return read((abort) => props.api.outfit(id, abort), detail.set);
   }
 
-  function showList(updateAddress = true) {
+  function showList(updateAddress = true, nextFilter = filter()) {
     screen.set({ kind: "list" });
     if (updateAddress && outfitLocation()?.id) setOutfitLocation(null);
     detail.set(null);
-    void load();
+    return load(nextFilter);
+  }
+
+  function refreshActionView() {
+    const view = screen();
+    if (view.kind === "detail") return open(view.id, false);
+    list.set(null);
+    return load();
+  }
+
+  async function act(kind: OutfitAction, outfit: OutfitRow, revision: number) {
+    if (disabled() || (kind === "copy" && copyNeedsReview())) return;
+    mutating.set(true);
+    mutationNotice.set("");
+    error.set("");
+    const abort = lifetime.signal;
+    try {
+      if (kind === "copy") {
+        const result = await props.api.copyOutfit(outfit.id, revision, abort);
+        abort.throwIfAborted();
+        if (result.id === outfit.id) throw new ApiError(502, "副本编号无法确认");
+        await open(result.id);
+      } else {
+        await props.api.setOutfitFavorite(outfit.id, revision, !outfit.isFavorite, abort);
+        abort.throwIfAborted();
+        await refreshActionView();
+      }
+    } catch (cause) {
+      if (abort.aborted) return;
+      if (isAccountError(cause)) {
+        props.onAccountChange();
+      } else if (cause instanceof ApiError && cause.code === mutationConflictCodes.revision) {
+        mutationNotice.set("衣橱已有更新，请核对最新穿搭后再操作。");
+        await refreshActionView();
+      } else if (!(cause instanceof ApiError) || cause.status >= 500) {
+        if (kind === "copy") {
+          copyNeedsReview.set(true);
+          list.set(null);
+          await showList(true, "all");
+        } else {
+          mutationNotice.set("收藏操作的结果未确认，请核对当前收藏状态。");
+          await refreshActionView();
+        }
+      } else error.set(cause.message);
+    } finally {
+      if (!abort.aborted) mutating.set(false);
+    }
   }
 
   function detailRows() {
@@ -108,7 +162,10 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
     const off = observeWebAddress(() => {
       const view = screen();
       const destination = outfitLocation();
-      if (view.kind === "edit") {
+      if (mutating()) {
+        const id = view.kind === "detail" ? view.id : null;
+        if (!destination || destination.id !== id) setOutfitLocation(id, "replace");
+      } else if (view.kind === "edit") {
         const id = view.outfit?.id ?? null;
         if (destination === null || destination.id !== id) setOutfitLocation(id);
       } else if (!destination) {
@@ -118,6 +175,7 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
       } else if (view.kind !== "list") showList(false);
     });
     const stopBack = observeAndroidBack(() => {
+      if (mutating()) return true;
       if (screen().kind !== "detail") return false;
       showList();
       return true;
@@ -125,12 +183,16 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
     return () => {
       off();
       stopBack();
+      lifetime.abort();
       activeRead.abort();
     };
   });
 
   effect(() => {
-    props.navigation.setAvailability("outfits", screen().kind === "edit" ? "hidden" : "available");
+    props.navigation.setAvailability(
+      "outfits",
+      screen().kind === "edit" ? "hidden" : mutating() ? "disabled" : "available",
+    );
   });
 
   return (
@@ -143,6 +205,11 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
           {error()}
         </Text>
       ) : null}
+      {mutationNotice() ? <Text role="alert">{mutationNotice()}</Text> : null}
+      {copyNeedsReview() ? (
+        <Text role="alert">复制结果未确认。请先在「全部」穿搭核对是否已出现副本。</Text>
+      ) : null}
+      {mutating() ? <Text accessibilityLiveRegion="polite">正在更新穿搭…</Text> : null}
       {screen().kind === "edit" ? (
         <OutfitEditor
           api={props.api}
@@ -157,7 +224,7 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
         />
       ) : screen().kind === "detail" ? (
         <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-4">
-          <Action label="返回穿搭列表" onPress={() => showList()} disabled={busy()} />
+          <Action label="返回穿搭列表" onPress={() => showList()} disabled={disabled()} />
           {detail() ? (
             <Each of={detailRows()} key={(entry) => entry.id}>
               {(entry) => (
@@ -165,6 +232,9 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
                   api={props.api}
                   onAccountChange={props.onAccountChange}
                   outfit={entry()}
+                  disabled={disabled()}
+                  copyNeedsReview={copyNeedsReview()}
+                  onAction={(kind, outfit) => act(kind, outfit, outfit.revision)}
                   onEdit={(current) => screen.set({ kind: "edit", outfit: current })}
                 />
               )}
@@ -174,6 +244,7 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
           ) : (
             <Action
               label="重新读取穿搭"
+              disabled={disabled()}
               onPress={() => {
                 const view = screen();
                 if (view.kind === "detail") open(view.id);
@@ -186,14 +257,21 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
           <View class="flex-row flex-wrap gap-2">
             <Action
               label="新建穿搭"
-              disabled={busy()}
+              disabled={disabled()}
               primary
               onPress={() => {
                 error.set("");
                 screen.set({ kind: "edit", outfit: null });
               }}
             />
-            <Action label="刷新穿搭" onPress={() => load()} disabled={busy()} />
+            <Action label="刷新穿搭" onPress={() => load()} disabled={disabled()} />
+            {copyNeedsReview() && filter() === "all" && list() && !error() ? (
+              <Action
+                label="已核对副本"
+                onPress={() => copyNeedsReview.set(false)}
+                disabled={disabled()}
+              />
+            ) : null}
           </View>
           <View class="flex-row flex-wrap gap-2">
             <Each of={filters} key={(entry) => entry.value}>
@@ -209,7 +287,7 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
                     selected={selected()}
                     primary={selected()}
                     onPress={() => load(entry().value)}
-                    disabled={busy()}
+                    disabled={disabled()}
                   />
                 );
               }}
@@ -220,7 +298,11 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
           <Each of={list()?.outfits} key={(outfit) => outfit.id}>
             {(outfit) => (
               <View class="gap-2 rounded-2xl bg-[#FFFEF9] p-4">
-                <Action label={outfit().name} onPress={() => open(outfit().id)} disabled={busy()} />
+                <Action
+                  label={outfit().name}
+                  onPress={() => open(outfit().id)}
+                  disabled={disabled()}
+                />
                 <OutfitStatusText
                   status={outfit().status}
                   missingGroups={outfit().missingGroups}
@@ -239,6 +321,16 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
                 ) : (
                   <Text>尚未加入衣物</Text>
                 )}
+                <OutfitActions
+                  outfit={outfit()}
+                  disabled={disabled()}
+                  copyNeedsReview={copyNeedsReview()}
+                  identifyOutfit
+                  onAction={(kind) => {
+                    const revision = list()?.revision;
+                    if (revision !== undefined) void act(kind, outfit(), revision);
+                  }}
+                />
               </View>
             )}
           </Each>
@@ -246,7 +338,7 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
             <Action
               label="加载更多穿搭"
               onPress={() => load(filter(), list()?.nextCursor)}
-              disabled={busy()}
+              disabled={disabled()}
             />
           ) : null}
         </View>
@@ -255,7 +347,43 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
   );
 }
 
-function DetailView(props: OwnerProps & { outfit: Detail; onEdit: (outfit: Detail) => void }) {
+function OutfitActions(props: {
+  outfit: OutfitRow;
+  disabled: boolean;
+  copyNeedsReview: boolean;
+  identifyOutfit?: boolean;
+  onAction: (kind: OutfitAction) => void;
+}) {
+  const favoriteLabel = () => (props.outfit.isFavorite ? "取消收藏" : "收藏穿搭");
+  const accessibleLabel = (label: string) =>
+    props.identifyOutfit ? `${label}，${props.outfit.name}` : label;
+  return (
+    <View class="flex-row flex-wrap gap-2">
+      <Action
+        label={favoriteLabel()}
+        accessibilityLabel={accessibleLabel(favoriteLabel())}
+        disabled={props.disabled}
+        onPress={() => props.onAction("favorite")}
+      />
+      <Action
+        label="复制穿搭"
+        accessibilityLabel={accessibleLabel("复制穿搭")}
+        disabled={props.disabled || props.copyNeedsReview}
+        onPress={() => props.onAction("copy")}
+      />
+    </View>
+  );
+}
+
+function DetailView(
+  props: OwnerProps & {
+    outfit: Detail;
+    disabled: boolean;
+    copyNeedsReview: boolean;
+    onAction: (kind: OutfitAction, outfit: Detail) => void;
+    onEdit: (outfit: Detail) => void;
+  },
+) {
   return (
     <View class="gap-3">
       <Text role={headerRole} class="text-xl font-semibold">
@@ -277,7 +405,18 @@ function DetailView(props: OwnerProps & { outfit: Detail; onEdit: (outfit: Detai
         items={props.outfit.items}
       />
       <OutfitMembers items={props.outfit.items} />
-      <Action label="编辑穿搭" onPress={() => props.onEdit(props.outfit)} primary />
+      <OutfitActions
+        outfit={props.outfit}
+        disabled={props.disabled}
+        copyNeedsReview={props.copyNeedsReview}
+        onAction={(kind) => props.onAction(kind, props.outfit)}
+      />
+      <Action
+        label="编辑穿搭"
+        onPress={() => props.onEdit(props.outfit)}
+        disabled={props.disabled}
+        primary
+      />
     </View>
   );
 }

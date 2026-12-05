@@ -8,6 +8,6 @@ export function outfitLocation() {
   return match ? { id: match[1] ?? null } : null;
 }
 
-export function setOutfitLocation(id: string | null) {
-  if (isWeb) UrlScheme.setUrl(id ? `#outfit=${id}` : "#outfit", { history: "push" });
+export function setOutfitLocation(id: string | null, history: "push" | "replace" = "push") {
+  if (isWeb) UrlScheme.setUrl(id ? `#outfit=${id}` : "#outfit", { history });
 }
