@@ -199,7 +199,7 @@ export function createItemScenes(props: {
     name,
     readError,
     error: () =>
-      selectionLimit()
+      selectionLimit() && props.selected().length >= MAX_ITEM_SCENES
         ? `一件衣物最多可选 ${MAX_ITEM_SCENES} 个场景，请先取消一个已选场景。`
         : error(),
     notice,
