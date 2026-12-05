@@ -11,7 +11,8 @@ assert.ok(dist, "pass the unpacked NSH Web bundle");
 const { api, first, second } = await seedOutfit("筛选测试穿搭");
 let { revision } = await api("/api/bootstrap", {});
 const scene = await api("/api/scenes", { revision, name: "合成排练" });
-revision = scene.revision;
+const longSceneName = "W".repeat(40);
+({ revision } = await api("/api/scenes", { revision: scene.revision, name: longSceneName }));
 
 async function create(item) {
   ({ revision } = await api("/api/items", { revision, item }));
@@ -135,6 +136,13 @@ try {
   await expect(button("场景外衬衫")).toBeVisible();
 
   await button("筛选").click();
+  const longScene = button(longSceneName);
+  await expect(longScene).toBeVisible();
+  const longSceneBox = await longScene.boundingBox();
+  assert.ok(
+    longSceneBox && longSceneBox.x + longSceneBox.width <= 320,
+    "long scene fits the viewport",
+  );
   await button("合成排练").click();
   await expect(button("合成排练")).toHaveAttribute("aria-pressed", "true");
   assert.ok(
@@ -226,7 +234,10 @@ try {
   await expect(page.getByRole("heading", { name: "筛选衣物" })).toHaveCount(0);
   await button("筛选").click();
   await expect(button("全部大类")).toHaveAttribute("aria-pressed", "true");
-  await button("取消筛选").click();
+  await button("取消筛选").focus();
+  await page.keyboard.press("Enter");
+  await expect(button("筛选")).toBeFocused();
+  await expect(button("筛选")).toHaveAttribute("aria-expanded", "false");
   await expect(searchBox).toHaveValue("");
   await expect(button("场景外衬衫")).toBeVisible();
 

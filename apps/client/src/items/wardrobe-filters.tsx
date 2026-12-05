@@ -8,7 +8,8 @@ import {
   seasons,
 } from "@palette/api/garment-types";
 import type { Scene } from "@palette/api/item-contracts";
-import { signal, Text, View } from "nsh";
+import { signal, Text, View, type ViewRef } from "nsh";
+import { isWeb } from "../platform.ts";
 import { Action, headerRole } from "../ui.tsx";
 
 type Season = (typeof seasons)[number];
@@ -27,6 +28,7 @@ function FilterChoice(props: { label: string; selected: boolean; onPress: () => 
       accessibilityLabel={props.label}
       selected={props.selected}
       primary={props.selected}
+      wrapLabel
       onPress={props.onPress}
     />
   );
@@ -43,6 +45,12 @@ export function WardrobeFilters(props: {
   onClear: () => void;
 }) {
   const open = signal(false);
+  let trigger: ViewRef | undefined;
+
+  function close() {
+    open.set(false);
+    if (isWeb) trigger?.focus();
+  }
   const draft = signal<Filters>({ seasons: [] });
   const types = () =>
     garmentTypes.filter((type) => {
@@ -64,9 +72,13 @@ export function WardrobeFilters(props: {
       <Action
         label="筛选"
         disabled={props.disabled}
+        expanded={open()}
+        viewRef={(view) => {
+          trigger = view;
+        }}
         onPress={() => {
           if (open()) {
-            open.set(false);
+            close();
           } else {
             draft.set(props.value);
             open.set(true);
@@ -79,7 +91,7 @@ export function WardrobeFilters(props: {
           label="清除筛选"
           disabled={props.disabled}
           onPress={() => {
-            open.set(false);
+            close();
             props.onClear();
           }}
         />
@@ -187,14 +199,14 @@ export function WardrobeFilters(props: {
           ) : null}
           <View class="flex-row flex-wrap gap-2">
             <Action label="重置筛选" onPress={() => draft.set({ seasons: [] })} />
-            <Action label="取消筛选" onPress={() => open.set(false)} />
+            <Action label="取消筛选" onPress={close} />
             <Action
               label="应用筛选"
               primary
               disabled={props.disabled}
               onPress={() => {
                 props.onApply(draft());
-                open.set(false);
+                close();
               }}
             />
           </View>

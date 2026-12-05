@@ -1,4 +1,4 @@
-import { type AccessibilityRole, signal, Text, View } from "nsh";
+import { type AccessibilityRole, signal, Text, View, type ViewRef } from "nsh";
 
 // NSH maps its native header role to heading semantics on the Web.
 export const headerRole: AccessibilityRole = "header";
@@ -15,13 +15,21 @@ export function Action(props: {
   disabled?: boolean;
   primary?: boolean;
   selected?: boolean;
+  expanded?: boolean;
+  wrapLabel?: boolean;
+  viewRef?: (view: ViewRef) => void;
 }) {
   const focused = signal(false);
   return (
     <View
       role="button"
+      ref={props.viewRef}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
-      accessibilityState={{ disabled: props.disabled ?? false, pressed: props.selected }}
+      accessibilityState={{
+        disabled: props.disabled ?? false,
+        pressed: props.selected,
+        expanded: props.expanded,
+      }}
       onPress={() => {
         if (!props.disabled) props.onPress();
       }}
@@ -34,10 +42,14 @@ export function Action(props: {
       onBlur={() => focused.set(false)}
       style={{
         opacity: props.disabled ? 0.5 : 1,
+        maxWidth: props.wrapLabel ? "100%" : undefined,
         borderColor: focused() ? focusColor : props.primary ? "transparent" : "#CBCBC1",
       }}
     >
-      <Text class={props.primary ? "font-semibold text-white" : "font-semibold text-[#234547]"}>
+      <Text
+        class={props.primary ? "font-semibold text-white" : "font-semibold text-[#234547]"}
+        style={props.wrapLabel ? { numberOfLines: 2, textOverflow: "ellipsis-middle" } : undefined}
+      >
         {props.label}
       </Text>
     </View>
