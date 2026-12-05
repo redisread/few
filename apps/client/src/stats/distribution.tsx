@@ -22,8 +22,19 @@ function percent(count: number, total: number) {
   return total ? Math.round((count / total) * 100) : 0;
 }
 
-export function Distribution(props: { title: string; rows: CountGroup[]; total: number }) {
-  const table = signal(false);
+export function Distribution(props: {
+  title: string;
+  rows: CountGroup[];
+  total: number;
+  pending?: boolean;
+  mode?: { table: () => boolean; setTable: (show: boolean) => void };
+}) {
+  const internalTable = signal(false);
+  const table = () => props.mode?.table() ?? internalTable();
+  function setTable(show: boolean) {
+    if (props.mode) props.mode.setTable(show);
+    else internalTable.set(show);
+  }
   return (
     <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
       <View class="flex-row flex-wrap items-center justify-between gap-2">
@@ -35,17 +46,17 @@ export function Distribution(props: { title: string; rows: CountGroup[]; total: 
             label={`${props.title}图表`}
             selected={!table()}
             primary={!table()}
-            onPress={() => table.set(false)}
+            onPress={() => setTable(false)}
           />
           <Action
             label={`${props.title}表格`}
             selected={table()}
             primary={table()}
-            onPress={() => table.set(true)}
+            onPress={() => setTable(true)}
           />
         </View>
       </View>
-      {!props.rows.length ? (
+      {props.pending ? null : !props.rows.length ? (
         <Text class="text-[#526161]">暂无数据</Text>
       ) : table() ? (
         <View role="table" accessibilityLabel={props.title} class="gap-2">

@@ -1,5 +1,5 @@
 import { Scroll, Text, View } from "nsh";
-import type { Navigation, Page } from "./navigation.ts";
+import type { Navigation, NavigationAvailability, Page } from "./navigation.ts";
 import { isWeb } from "./platform.ts";
 
 const sections = [
@@ -13,7 +13,7 @@ export function Screen(props: {
   children: Parameters<typeof View>[0]["children"];
   page: Page;
   navigation: Navigation;
-  hideNavigation?: boolean;
+  availability: NavigationAvailability;
 }) {
   return (
     <View class="flex-1 bg-[#F6F5EE] pt-[env(safe-area-inset-top)]">
@@ -21,7 +21,7 @@ export function Screen(props: {
         <Text class="text-lg font-semibold text-[#234547]">Palette 衣谱</Text>
       </View>
       <View class={isWeb ? "flex-1 flex-col-reverse md:flex-col" : "flex-1 flex-col-reverse"}>
-        {!props.hideNavigation ? (
+        {props.availability !== "hidden" ? (
           <View
             role={isWeb ? "navigation" : undefined}
             accessibilityLabel={isWeb ? "主要导航" : undefined}
@@ -33,7 +33,10 @@ export function Screen(props: {
                   <View
                     role="button"
                     accessibilityLabel={section().label}
-                    accessibilityState={{ pressed: props.page === section().page }}
+                    accessibilityState={{
+                      pressed: props.page === section().page,
+                      disabled: props.availability === "disabled",
+                    }}
                     class={
                       props.page === section().page
                         ? "min-h-12 flex-1 items-center justify-center rounded-xl bg-[#234547]"
@@ -56,9 +59,15 @@ export function Screen(props: {
             </View>
           </View>
         ) : null}
-        <Scroll class="flex-1">
-          <View class="w-full max-w-2xl self-center gap-5 px-5 pb-10 pt-4">{props.children}</View>
-        </Scroll>
+        <Each of={[props.page]} key={(page) => page}>
+          {() => (
+            <Scroll class="flex-1">
+              <View class="w-full max-w-2xl self-center gap-5 px-5 pb-10 pt-4">
+                {props.children}
+              </View>
+            </Scroll>
+          )}
+        </Each>
       </View>
     </View>
   );

@@ -98,6 +98,7 @@ try {
   await page.keyboard.press("Enter");
   await expect(heading("衣橱统计")).toBeVisible();
   await expect(button("统计")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("统计")).toBeFocused();
   await expect(page).toHaveURL(/#stats$/);
   await expect(text("已录入价格总额 ¥0.00")).toBeVisible();
   await expect(text("价格填写覆盖率 50%")).toBeVisible();
@@ -110,6 +111,8 @@ try {
     page.getByRole("table", { name: "季节分布" }).getByRole("cell", { name: "春", exact: true }),
   ).toBeVisible();
 
+  await button("清理类型表格").click();
+  await expect(page.getByRole("table", { name: "清理类型" })).toBeVisible();
   await button("自定义清理日期").click();
   await field("清理开始日期（YYYY-MM-DD）").fill("2026-11-20");
   await field("清理结束日期（YYYY-MM-DD）").fill("2026-11-10");
@@ -125,6 +128,7 @@ try {
   await expect(text("已录入价格总额 ¥0.00")).toBeVisible();
   await page.goBack();
   await expect(text("范围内已清理 1 件")).toBeVisible();
+  await expect(page.getByRole("table", { name: "清理类型" })).toBeVisible();
   await page.goForward();
   await expect(text("范围内已清理 0 件")).toBeVisible();
   await page.reload();
@@ -178,12 +182,21 @@ try {
 
   await button("我的").click();
   await expect(heading("我的")).toBeVisible();
+  await button("回收站").click();
+  await expect(
+    page.locator('[role="navigation"] [role="button"][aria-label="我的"]'),
+  ).toHaveAttribute("aria-pressed", "true");
+  await button("返回我的").click();
   await button("退出登录").click();
   await login(second);
   await button("统计").click();
   await expect(text("暂无在用衣物。")).toBeVisible();
+  await expect(page.getByText("0 件 · 0%", { exact: true })).toHaveCount(0);
   await expect(text("已录入价格总额 ¥0.00")).toHaveCount(0);
   await expect(text("范围内已清理 0 件")).toBeVisible();
+  await button("去添加衣物").click();
+  await button("返回统计").click();
+  await expect(heading("衣橱统计")).toBeVisible();
   await button("去添加衣物").click();
   await expect(heading("录入衣物")).toBeVisible();
   await field("衣物名称").fill("退出前保留的草稿");

@@ -12,7 +12,6 @@ import { observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client } from "../api.ts";
 import { type Navigation, setStatsLocation, statsLocation } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
-import { Screen } from "../screen.tsx";
 import { Action, Field, headerRole } from "../ui.tsx";
 import { Distribution } from "./distribution.tsx";
 
@@ -67,15 +66,19 @@ function WardrobeSummary(props: { data: WardrobeStats; onAddItem: () => void }) 
       ) : null}
       <Distribution
         title="大类构成"
-        rows={categories.map((category) => ({
-          id: category,
-          name: categoryLabels[category],
-          count: data()
-            .current.byType.filter(
-              (row) => garmentTypes.find((type) => type.id === row.id)?.category === category,
-            )
-            .reduce((sum, row) => sum + row.count, 0),
-        }))}
+        rows={
+          data().current.count
+            ? categories.map((category) => ({
+                id: category,
+                name: categoryLabels[category],
+                count: data()
+                  .current.byType.filter(
+                    (row) => garmentTypes.find((type) => type.id === row.id)?.category === category,
+                  )
+                  .reduce((sum, row) => sum + row.count, 0),
+              }))
+            : []
+        }
         total={data().current.count}
       />
       <Distribution
@@ -125,7 +128,8 @@ export function Stats(props: {
   api: Client;
   navigation: Navigation;
   onAccountChange: () => void;
-  onAddItem: () => void;
+  onAddItem: (filter: StatsQuery) => void;
+  initialFilter: StatsQuery;
 }) {
   const result = signal<WardrobeStats | null>(null);
   const query = signal<StatsQuery>({});
@@ -135,6 +139,10 @@ export function Stats(props: {
   const error = signal("");
   const dateError = signal("");
   const custom = signal(false);
+  const clearanceTypeTable = signal(false);
+  const clearanceDispositionTable = signal(false);
+  const clearances = () => result()?.clearances;
+  const clearancesPending = () => busy() || error() !== "";
   let activeRequest: AbortController | undefined;
 
   async function load(filter: StatsQuery) {
@@ -206,7 +214,11 @@ export function Stats(props: {
   }
 
   effect(() => {
-    untracked(() => readLocation(statsLocation() ?? new URLSearchParams()));
+    untracked(() => {
+      const address = statsLocation();
+      if (address) readLocation(address);
+      else apply(props.initialFilter, false);
+    });
     const off = observeWebAddress(() => {
       const address = statsLocation();
       if (address) readLocation(address);
@@ -219,104 +231,103 @@ export function Stats(props: {
   });
 
   return (
-    <Screen page="stats" navigation={props.navigation}>
-      <View class="gap-5">
-        <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
-          衣橱统计
+    <>
+      <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
+        衣橱统计
+      </Text>
+      {!result() && busy() ? <Text accessibilityLiveRegion="polite">正在读取统计…</Text> : null}
+      <Each of={valueRows(result())} key={() => "overview"}>
+        {(data) => <WardrobeSummary data={data()} onAddItem={() => props.onAddItem(query())} />}
+      </Each>
+      <View class="gap-3">
+        <Text role={headerRole} class="text-xl font-semibold">
+          清理回顾
         </Text>
-        {!result() && busy() ? <Text accessibilityLiveRegion="polite">正在读取统计…</Text> : null}
-        <Each of={valueRows(result())}>
-          {(data) => <WardrobeSummary data={data()} onAddItem={props.onAddItem} />}
-        </Each>
-        <View class="gap-3">
-          <Text role={headerRole} class="text-xl font-semibold">
-            清理回顾
-          </Text>
-          <Text class="text-[#526161]">统计当前已清理且未删除的衣物，恢复后会退出此统计。</Text>
-          <View class="flex-row flex-wrap gap-2">
-            <Each of={presets} key={(preset) => preset.days}>
-              {(preset) => (
-                <Action
-                  label={preset().label}
-                  selected={presetSelected(preset().days)}
-                  primary={presetSelected(preset().days)}
-                  onPress={() =>
-                    apply(preset().days ? { from: rangeStart(preset().days) } : {}, true)
-                  }
-                />
-              )}
-            </Each>
-          </View>
-          <Action
-            label="自定义清理日期"
-            selected={custom()}
-            onPress={() => custom.update((value) => !value)}
-          />
-          {custom() ? (
-            <View class="gap-3">
-              <Field
-                label="清理开始日期（YYYY-MM-DD）"
-                value={from()}
-                onChange={from.set}
-                limit={10}
+        <Text class="text-[#526161]">统计当前已清理且未删除的衣物，恢复后会退出此统计。</Text>
+        <View class="flex-row flex-wrap gap-2">
+          <Each of={presets} key={(preset) => preset.days}>
+            {(preset) => (
+              <Action
+                label={preset().label}
+                selected={presetSelected(preset().days)}
+                primary={presetSelected(preset().days)}
+                onPress={() =>
+                  apply(preset().days ? { from: rangeStart(preset().days) } : {}, true)
+                }
               />
-              <Field label="清理结束日期（YYYY-MM-DD）" value={to()} onChange={to.set} limit={10} />
-              <Action label="筛选清理日期" onPress={submit} />
-            </View>
-          ) : null}
-          {dateError() ? <Text role="alert">{dateError()}</Text> : null}
-          {error() ? (
-            <View class="gap-2">
-              <Text role="alert">{error()}</Text>
-              <Action label="重试统计" onPress={() => load(query())} />
-            </View>
-          ) : null}
-          {result() && busy() ? (
-            <Text accessibilityLiveRegion="polite">正在更新清理统计…</Text>
-          ) : null}
-          <Each of={valueRows(busy() || error() ? null : result())}>
-            {(data) => (
-              <View class="gap-3">
-                <Text accessibilityLiveRegion="polite">
-                  范围内已清理 {data().clearances.count} 件
-                </Text>
-                <Distribution
-                  title="清理类型"
-                  rows={data().clearances.byType}
-                  total={data().clearances.count}
-                />
-                <Distribution
-                  title="清理去向"
-                  rows={data().clearances.byDisposition.map((row) => {
-                    const disposition = dispositions.find((value) => value === row.id);
-                    return {
-                      ...row,
-                      name: disposition ? dispositionLabels[disposition] : row.name,
-                    };
-                  })}
-                  total={data().clearances.count}
-                />
-              </View>
             )}
           </Each>
         </View>
-        <Each of={valueRows(result())}>
-          {(data) => (
-            <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
-              <Text role={headerRole} class="text-lg font-semibold">
-                穿搭概览
-              </Text>
-              <View class="flex-row flex-wrap gap-3">
-                <Text>有效 {data().outfits.valid} 套</Text>
-                <Text>失效 {data().outfits.invalid} 套</Text>
-                <Text>草稿 {data().outfits.draft} 套</Text>
-                <Text>收藏 {data().outfits.favorite} 套</Text>
-              </View>
-              <Text class="text-sm text-[#526161]">收藏包含失效穿搭，已删除内容不计入。</Text>
-            </View>
-          )}
-        </Each>
+        <Action
+          label="自定义清理日期"
+          selected={custom()}
+          onPress={() => custom.update((value) => !value)}
+        />
+        {custom() ? (
+          <View class="gap-3">
+            <Field
+              label="清理开始日期（YYYY-MM-DD）"
+              value={from()}
+              onChange={from.set}
+              limit={10}
+            />
+            <Field label="清理结束日期（YYYY-MM-DD）" value={to()} onChange={to.set} limit={10} />
+            <Action label="筛选清理日期" onPress={submit} />
+          </View>
+        ) : null}
+        {dateError() ? <Text role="alert">{dateError()}</Text> : null}
+        {error() ? (
+          <View class="gap-2">
+            <Text role="alert">{error()}</Text>
+            <Action label="重试统计" onPress={() => load(query())} />
+          </View>
+        ) : null}
+        {result() && busy() ? (
+          <Text accessibilityLiveRegion="polite">正在更新清理统计…</Text>
+        ) : null}
+        {clearances() ? (
+          <View class="gap-3">
+            {!clearancesPending() ? (
+              <Text accessibilityLiveRegion="polite">范围内已清理 {clearances()?.count} 件</Text>
+            ) : null}
+            <Distribution
+              title="清理类型"
+              mode={{ table: clearanceTypeTable, setTable: clearanceTypeTable.set }}
+              rows={clearances()?.byType ?? []}
+              total={clearances()?.count ?? 0}
+              pending={clearancesPending()}
+            />
+            <Distribution
+              title="清理去向"
+              mode={{ table: clearanceDispositionTable, setTable: clearanceDispositionTable.set }}
+              rows={
+                clearances()?.byDisposition.map((row) => {
+                  const disposition = dispositions.find((value) => value === row.id);
+                  return { ...row, name: disposition ? dispositionLabels[disposition] : row.name };
+                }) ?? []
+              }
+              total={clearances()?.count ?? 0}
+              pending={clearancesPending()}
+            />
+          </View>
+        ) : null}
       </View>
-    </Screen>
+      <Each of={valueRows(result())} key={() => "outfits"}>
+        {(data) => (
+          <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+            <Text role={headerRole} class="text-lg font-semibold">
+              穿搭概览
+            </Text>
+            <View class="flex-row flex-wrap gap-3">
+              <Text>有效 {data().outfits.valid} 套</Text>
+              <Text>失效 {data().outfits.invalid} 套</Text>
+              <Text>草稿 {data().outfits.draft} 套</Text>
+              <Text>收藏 {data().outfits.favorite} 套</Text>
+            </View>
+            <Text class="text-sm text-[#526161]">收藏包含失效穿搭，已删除内容不计入。</Text>
+          </View>
+        )}
+      </Each>
+    </>
   );
 }

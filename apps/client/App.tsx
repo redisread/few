@@ -1,7 +1,15 @@
+import type { StatsQuery } from "@palette/api/stats";
 import { effect, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
 import { Account } from "./src/account.tsx";
 import { ApiError, createClient } from "./src/api.ts";
-import { currentPage, type Navigation, setPageLocation } from "./src/navigation.ts";
+import {
+  currentPage,
+  type Navigation,
+  type NavigationAvailability,
+  type Page,
+  setPageLocation,
+  setStatsLocation,
+} from "./src/navigation.ts";
 import { Outfits } from "./src/outfits/index.tsx";
 import {
   announceAccountChange,
@@ -11,6 +19,7 @@ import {
   send,
   withAccountLock,
 } from "./src/platform.ts";
+import { Screen } from "./src/screen.tsx";
 import { Stats } from "./src/stats/index.tsx";
 import { Action, Field, headerRole } from "./src/ui.tsx";
 import { Wardrobe } from "./src/wardrobe.tsx";
@@ -21,25 +30,53 @@ const unconfirmedLogoutMessage = "退出尚未确认，衣橱已隐藏。请重�
 
 function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange: () => void }) {
   const page = signal(currentPage());
-  const createItem = signal(false);
+  const availability = signal<NavigationAvailability>("available");
+  const createReturn = signal<StatsQuery | null>(null);
+  const statsFilter = signal<StatsQuery>({});
   const ownerApi = createClient(send, props.owner);
+
+  function show(next: Page) {
+    availability.set("available");
+    page.set(next);
+  }
   const navigation: Navigation = {
     go(next) {
-      if (next === page()) return;
-      createItem.set(false);
+      if (next === page() || availability() !== "available") return;
+      createReturn.set(null);
+      statsFilter.set({});
       setPageLocation(next);
-      page.set(next);
+      show(next);
     },
     followAddress() {
       const next = currentPage();
       if (next === page()) return;
-      createItem.set(false);
-      page.set(next);
+      createReturn.set(null);
+      statsFilter.set({});
+      show(next);
+    },
+    setAvailability(section, mode) {
+      if (section === page()) availability.set(mode);
     },
   };
 
+  function addFromStats(filter: StatsQuery) {
+    createReturn.set(filter);
+    setPageLocation("wardrobe");
+    show("wardrobe");
+  }
+  function finishCreation(saved: boolean) {
+    const filter = createReturn();
+    if (!filter) return;
+    createReturn.set(null);
+    if (!saved) {
+      statsFilter.set(filter);
+      setStatsLocation(filter, "replace");
+      show("stats");
+    }
+  }
+
   return (
-    <>
+    <Screen page={page()} navigation={navigation} availability={availability()}>
       {page() === "account" ? (
         <Account
           api={ownerApi}
@@ -54,11 +91,8 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
           api={ownerApi}
           navigation={navigation}
           onAccountChange={props.onAccountChange}
-          onAddItem={() => {
-            setPageLocation("wardrobe");
-            createItem.set(true);
-            page.set("wardrobe");
-          }}
+          onAddItem={addFromStats}
+          initialFilter={statsFilter()}
         />
       ) : (
         <Wardrobe
@@ -67,10 +101,11 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
           owner={props.owner}
           navigation={navigation}
           onAccountChange={props.onAccountChange}
-          startCreating={createItem()}
+          fromStats={createReturn() !== null}
+          onFinishCreation={finishCreation}
         />
       )}
-    </>
+    </Screen>
   );
 }
 

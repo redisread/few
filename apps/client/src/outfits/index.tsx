@@ -1,9 +1,8 @@
 import { effect, signal, Text, untracked, View } from "nsh";
 import { observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client, type OutfitFilter } from "../api.ts";
-import type { Navigation } from "../navigation.ts";
+import { type Navigation, observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
-import { Screen } from "../screen.tsx";
 import { Action, headerRole } from "../ui.tsx";
 import { OutfitEditor } from "./editor.tsx";
 import {
@@ -118,14 +117,24 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
         if (view.kind !== "detail" || view.id !== destination.id) open(destination.id, false);
       } else if (view.kind !== "list") showList(false);
     });
+    const stopBack = observeAndroidBack(() => {
+      if (screen().kind !== "detail") return false;
+      showList();
+      return true;
+    });
     return () => {
       off();
+      stopBack();
       activeRead.abort();
     };
   });
 
+  effect(() => {
+    props.navigation.setAvailability("outfits", screen().kind === "edit" ? "hidden" : "available");
+  });
+
   return (
-    <Screen page="outfits" navigation={props.navigation} hideNavigation={screen().kind === "edit"}>
+    <>
       <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
         穿搭
       </Text>
@@ -242,7 +251,7 @@ export function Outfits(props: OwnerProps & { navigation: Navigation }) {
           ) : null}
         </View>
       )}
-    </Screen>
+    </>
   );
 }
 

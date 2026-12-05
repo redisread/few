@@ -5,6 +5,7 @@ import { type OutfitItem, outfitInputSchema } from "@palette/api/outfit-contract
 import { inspectOutfit, outfitLimits } from "@palette/domain/outfit-rules";
 import { effect, Image, Picker, signal, Text, View } from "nsh";
 import { ApiError } from "../api.ts";
+import { observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "../platform.ts";
 import { Action, Field, headerRole } from "../ui.tsx";
@@ -314,6 +315,14 @@ export function OutfitEditor(
       busy.set(false);
     }
   }
+
+  effect(() =>
+    observeAndroidBack(() => {
+      if (confirm()) confirm.set(false);
+      else close();
+      return true;
+    }),
+  );
 
   return (
     <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-4">

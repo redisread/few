@@ -5,9 +5,8 @@ import { ApiError, type Client } from "./api.ts";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { lifecycleRequest } from "./lifecycle/request.ts";
 import { Trash } from "./lifecycle/trash.tsx";
-import type { Navigation } from "./navigation.ts";
+import { type Navigation, observeAndroidBack } from "./navigation.ts";
 import { isAccountError } from "./owner.ts";
-import { Screen } from "./screen.tsx";
 import { Action, Field, headerRole } from "./ui.tsx";
 
 type Profile = Awaited<ReturnType<Client["profile"]>>;
@@ -104,14 +103,20 @@ export function Account(props: {
         trash.set(next === "trash");
       }
     });
+    const stopBack = observeAndroidBack(() => saving() || trash());
     return () => {
       off();
+      stopBack();
       lifetime.abort();
     };
   });
 
+  effect(() => {
+    props.navigation.setAvailability("account", saving() || trash() ? "disabled" : "available");
+  });
+
   return (
-    <Screen page="account" navigation={props.navigation} hideNavigation={saving() || trash()}>
+    <>
       <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
         我的
       </Text>
@@ -207,6 +212,6 @@ export function Account(props: {
           />
         </LifecycleDialog>
       ) : null}
-    </Screen>
+    </>
   );
 }

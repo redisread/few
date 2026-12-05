@@ -6,10 +6,9 @@ import { ApiError, type Client } from "./api.ts";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { ClearanceHistory } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
-import { currentPage, type Navigation } from "./navigation.ts";
+import { currentPage, type Navigation, observeAndroidBack } from "./navigation.ts";
 import { isAccountError, withOwner } from "./owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
-import { Screen } from "./screen.tsx";
 import { Action, Field, headerRole } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
 
@@ -31,14 +30,15 @@ export function Wardrobe(props: {
   lifecycleApi: Client;
   owner: string;
   navigation: Navigation;
-  startCreating: boolean;
+  fromStats: boolean;
+  onFinishCreation: (saved: boolean) => void;
   onAccountChange: () => void;
 }) {
   const list = signal<ItemList | null>(null);
   const detail = signal<Item | null>(null);
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
   const itemId = signal(deepLink());
-  const editing = signal(props.startCreating);
+  const editing = signal(props.fromStats);
   const lifecycle = signal<ItemAction | "history" | null>(null);
   const lifecycleBusy = signal(false);
   const confirmDiscard = signal(false);
@@ -154,8 +154,12 @@ export function Wardrobe(props: {
   }
 
   function closeEditor() {
+    if (busy()) return;
     if (name() || photos().length || type()) confirmDiscard.set(true);
-    else resetDraft();
+    else {
+      resetDraft();
+      props.onFinishCreation(false);
+    }
   }
 
   async function addPhotos(camera: boolean) {
@@ -261,6 +265,7 @@ export function Wardrobe(props: {
       });
       lifetime.signal.throwIfAborted();
       resetDraft();
+      props.onFinishCreation(true);
       await open(result.id);
     } catch (cause) {
       if (submitted && (!(cause instanceof ApiError) || cause.status >= 500)) {
@@ -299,8 +304,20 @@ export function Wardrobe(props: {
         navigate(destination);
       }
     });
+    const stopBack = observeAndroidBack(() => {
+      if (lifecycle()) return true;
+      if (editing()) {
+        if (confirmDiscard()) confirmDiscard.set(false);
+        else closeEditor();
+        return true;
+      }
+      if (!itemId()) return false;
+      void open("");
+      return true;
+    });
     return () => {
       stopNavigation();
+      stopBack();
       lifetime.abort();
       read.abort();
       for (const url of urls) URL.revokeObjectURL(url);
@@ -308,12 +325,15 @@ export function Wardrobe(props: {
     };
   });
 
+  effect(() => {
+    props.navigation.setAvailability(
+      "wardrobe",
+      editing() ? "hidden" : lifecycle() ? "disabled" : "available",
+    );
+  });
+
   return (
-    <Screen
-      page="wardrobe"
-      navigation={props.navigation}
-      hideNavigation={editing() || lifecycle() !== null}
-    >
+    <>
       <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
         我的衣橱
       </Text>
@@ -423,8 +443,9 @@ export function Wardrobe(props: {
                 onPress={() => {
                   const destination = requestedDestination;
                   resetDraft();
-                  if (destination === null) void refresh();
-                  else navigate(destination);
+                  if (destination !== null) navigate(destination);
+                  else if (props.fromStats) props.onFinishCreation(false);
+                  else void refresh();
                 }}
               />
               <Action
@@ -446,7 +467,11 @@ export function Wardrobe(props: {
                 disabled={busy() || confirmDiscard() || saveUnknown()}
                 primary
               />
-              <Action label="返回衣橱" onPress={closeEditor} disabled={busy()} />
+              <Action
+                label={props.fromStats ? "返回统计" : "返回衣橱"}
+                onPress={closeEditor}
+                disabled={busy()}
+              />
             </View>
           )}
         </View>
@@ -541,6 +566,6 @@ export function Wardrobe(props: {
           ) : null}
         </LifecycleDialog>
       ) : null}
-    </Screen>
+    </>
   );
 }

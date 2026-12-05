@@ -1,11 +1,22 @@
 import type { StatsQuery } from "@palette/api/stats";
-import { UrlScheme } from "nsh";
+import { platform, UrlScheme } from "nsh";
+import { BackHandler } from "nsh/mobile";
 import { accountLocation, setAccountLocation } from "./account-route.ts";
 import { outfitLocation, setOutfitLocation } from "./outfits/route.ts";
 import { isWeb } from "./platform.ts";
 
 export type Page = "wardrobe" | "outfits" | "stats" | "account";
-export type Navigation = { go: (page: Page) => void; followAddress: () => void };
+export type NavigationAvailability = "available" | "disabled" | "hidden";
+export type Navigation = {
+  go: (page: Page) => void;
+  followAddress: () => void;
+  setAvailability: (page: Page, availability: NavigationAvailability) => void;
+};
+
+export function observeAndroidBack(onBack: () => boolean) {
+  if (platform.os !== "android") return () => {};
+  return BackHandler.on("press", onBack);
+}
 
 export function statsLocation() {
   if (!isWeb) return null;
@@ -14,12 +25,12 @@ export function statsLocation() {
   return hash.startsWith("#stats?") ? new URLSearchParams(hash.slice(7)) : null;
 }
 
-export function setStatsLocation(filter: StatsQuery) {
+export function setStatsLocation(filter: StatsQuery, history: "push" | "replace" = "push") {
   if (!isWeb) return;
   const query = new URLSearchParams();
   if (filter.from) query.set("from", filter.from);
   if (filter.to) query.set("to", filter.to);
-  UrlScheme.setUrl(query.size ? `#stats?${query}` : "#stats", { history: "push" });
+  UrlScheme.setUrl(query.size ? `#stats?${query}` : "#stats", { history });
 }
 
 export function currentPage(): Page {
