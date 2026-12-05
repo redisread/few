@@ -184,7 +184,8 @@ final class PaletteTransport {
              ("GET", "/api/auth/get-session"), ("GET", "/api/items"),
              ("POST", "/api/bootstrap"), ("POST", "/api/items"), ("POST", "/api/assets"),
              ("GET", "/api/outfits"), ("POST", "/api/outfits"),
-             ("GET", "/api/clearances"), ("GET", "/api/trash/batches"), ("GET", "/api/scenes"):
+             ("GET", "/api/clearances"), ("GET", "/api/trash/batches"),
+             ("GET", "/api/scenes"), ("POST", "/api/scenes"):
             return true
         default:
             let parts = path.split(separator: "/")

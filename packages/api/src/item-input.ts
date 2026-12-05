@@ -15,6 +15,7 @@ const calendarDate = z.iso
   .transform((value) => value ?? null);
 const unique = <T>(values: T[]) => [...new Set(values)];
 export const revisionSchema = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+export const MAX_ITEM_SCENES = 30;
 export const itemInputSchema = z.strictObject({
   imageIds: z
     .array(z.uuid())
@@ -40,6 +41,6 @@ export const itemInputSchema = z.strictObject({
     .transform((value) => value ?? null),
   notes: optionalText(2000),
   seasons: z.array(z.enum(seasons)).max(16).default([]).transform(unique),
-  sceneIds: z.array(z.uuid()).max(30).default([]).transform(unique),
+  sceneIds: z.array(z.uuid()).max(MAX_ITEM_SCENES).default([]).transform(unique),
 });
 export type ItemInput = z.infer<typeof itemInputSchema>;

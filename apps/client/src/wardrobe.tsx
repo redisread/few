@@ -7,6 +7,8 @@ import { ApiError, type Client } from "./api.ts";
 import { ItemEditor } from "./items/edit.tsx";
 import { itemFields } from "./items/edit-input.ts";
 import { ItemFacts } from "./items/review-fields.tsx";
+import { ItemSceneFields } from "./items/scene-fields.tsx";
+import { createItemScenes } from "./items/scenes.ts";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { ClearanceHistory } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
@@ -59,6 +61,7 @@ export function Wardrobe(props: {
   const lifecycleBusy = signal(false);
   const confirmDiscard = signal(false);
   const showTypes = signal(false);
+  const sceneIds = signal<string[]>([]);
   const name = signal("");
   const type = signal<GarmentTypeId | null>(null);
   const photos = signal<Photo[]>([]);
@@ -72,6 +75,18 @@ export function Wardrobe(props: {
   let requestedDestination: Destination | null = null;
   let itemEditDestination: Destination | null = null;
   let itemEditFollowsDetail = false;
+
+  const sceneDraft = createItemScenes({
+    api: props.lifecycleApi,
+    abort: lifetime.signal,
+    initialize: true,
+    selected: sceneIds,
+    onSelect: sceneIds.set,
+    onBusy: busy.set,
+    onAccountChange: props.onAccountChange,
+  });
+  const hasCreationDraft = () =>
+    Boolean(name() || photos().length || type() || sceneIds().length || sceneDraft.name().trim());
 
   function createUrl(blob: Blob) {
     const url = URL.createObjectURL(blob);
@@ -226,6 +241,8 @@ export function Wardrobe(props: {
     photos.set([]);
     name.set("");
     type.set(null);
+    sceneIds.set([]);
+    sceneDraft.reset();
     saveUnknown.set(false);
     showTypes.set(false);
     confirmDiscard.set(false);
@@ -235,7 +252,7 @@ export function Wardrobe(props: {
 
   function closeEditor() {
     if (busy()) return;
-    if (name() || photos().length || type()) confirmDiscard.set(true);
+    if (hasCreationDraft()) confirmDiscard.set(true);
     else {
       resetDraft();
       props.onFinishCreation(true);
@@ -315,8 +332,8 @@ export function Wardrobe(props: {
   }
 
   async function save() {
-    if (busy() || saveUnknown()) return;
-    const input = itemInputSchema.safeParse({ name: name(), typeId: type() });
+    if (busy() || saveUnknown() || sceneDraft.uncertain()) return;
+    const input = itemInputSchema.safeParse({ name: name(), typeId: type(), sceneIds: sceneIds() });
     if (!input.success) {
       error.set(!name().trim() ? "请填写衣物名称" : "请选择衣物类型");
       return;
@@ -380,7 +397,7 @@ export function Wardrobe(props: {
       } else if (editing()) {
         if (busy()) {
           restoreEditorAddress();
-        } else if (name() || photos().length || type()) {
+        } else if (hasCreationDraft()) {
           requestedDestination = destination;
           confirmDiscard.set(true);
         } else {
@@ -410,6 +427,10 @@ export function Wardrobe(props: {
       for (const url of urls) URL.revokeObjectURL(url);
       urls.clear();
     };
+  });
+
+  effect(() => {
+    if (editing()) untracked(() => void sceneDraft.read());
   });
 
   effect(() => {
@@ -520,6 +541,11 @@ export function Wardrobe(props: {
                   </View>
                 )}
               </Each>
+              <ItemSceneFields
+                draft={sceneDraft}
+                selected={sceneIds()}
+                disabled={busy() || confirmDiscard() || saveUnknown()}
+              />
               {saveUnknown() ? (
                 <Text role="alert">请确认衣橱里是否已有该衣物，再决定是否重新录入。</Text>
               ) : null}
@@ -557,7 +583,9 @@ export function Wardrobe(props: {
                   <Action
                     label={busy() ? "处理中…" : "保存衣物"}
                     onPress={save}
-                    disabled={busy() || confirmDiscard() || saveUnknown()}
+                    disabled={
+                      busy() || confirmDiscard() || saveUnknown() || !!sceneDraft.uncertain()
+                    }
                     primary
                   />
                   <Action

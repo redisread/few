@@ -22,10 +22,10 @@ const apiPath =
   /^\/api\/(?:auth\/(?:get-session|sign-in\/email|sign-out)|bootstrap|items(?:\/[0-9a-f-]{36})?|assets(?:\/[0-9a-f-]{36}\/content)?)$/i;
 const updateProfilePath = "/api/auth/update-user";
 const matchedMethods = new Map([
-  ["/api/me", "GET"],
-  ["/api/stats", "GET"],
-  ["/api/scenes", "GET"],
-  [updateProfilePath, "POST"],
+  ["/api/me", ["GET"]],
+  ["/api/stats", ["GET"]],
+  ["/api/scenes", ["GET", "POST"]],
+  [updateProfilePath, ["POST"]],
 ]);
 
 const itemDetailPath = /^\/api\/items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -38,8 +38,8 @@ const lifecycleWrite =
   /^\/api\/(?:items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(?:clearance(?:\/restore)?|delete)|trash\/(?:item|outfit|batch)\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/restore)$/i;
 
 function allowedMethod(method, path) {
-  const expectedMethod = matchedMethods.get(path);
-  if (expectedMethod) return method === expectedMethod;
+  const methods = matchedMethods.get(path);
+  if (methods) return methods.includes(method);
   if (itemDetailPath.test(path)) return method === "GET" || method === "PATCH";
   if (lifecycleRead.test(path)) return method === "GET";
   if (lifecycleWrite.test(path)) return method === "POST";

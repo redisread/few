@@ -6,6 +6,7 @@ import {
   itemListSchema,
   outfitCandidateResponseSchema,
   revisionInputSchema,
+  sceneInputSchema,
 } from "@palette/api/item-contracts";
 import { type ClearanceInput, clearanceSchema, deleteItemSchema } from "@palette/api/lifecycle";
 import { type outfitQuerySchema, saveOutfitSchema } from "@palette/api/outfit-contracts";
@@ -178,6 +179,10 @@ export function createClient(send: Send, expectedOwner?: string) {
     },
     scenes(signal?: AbortSignal) {
       return json("/api/scenes", bootstrapSchema, { signal });
+    },
+    async createScene(revision: number, name: string, signal?: AbortSignal) {
+      const input = sceneInputSchema.parse({ revision, name });
+      return json("/api/scenes", createdSchema, post(input, signal));
     },
     async previewItemType(id: string, typeId: string, signal?: AbortSignal) {
       const filter = typeChangeQuerySchema.parse({ typeId });

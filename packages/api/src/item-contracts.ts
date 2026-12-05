@@ -4,6 +4,8 @@ import { z } from "zod";
 
 export const createItemSchema = z.strictObject({ revision: revisionSchema, item: itemInputSchema });
 export const revisionInputSchema = z.strictObject({ revision: revisionSchema });
+export const sceneNameKey = (name: string) =>
+  name.normalize("NFKC").trim().toLocaleLowerCase("en-US");
 export const sceneInputSchema = z.strictObject({
   revision: revisionSchema,
   name: z.string().trim().min(1).max(40),

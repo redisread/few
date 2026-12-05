@@ -110,7 +110,7 @@ final class PaletteTransport {
                 || path.matches("/api/items/" + UUID + "/(impact|type-change)")
                 || path.matches("/api/trash/(item|outfit|batch)/" + UUID + "/preview");
             case "POST" -> Arrays.asList("/api/auth/sign-in/email", "/api/auth/sign-out", "/api/auth/update-user",
-                "/api/bootstrap", "/api/items", "/api/assets", "/api/outfits").contains(path)
+                "/api/bootstrap", "/api/items", "/api/assets", "/api/outfits", "/api/scenes").contains(path)
                 || path.matches("/api/items/" + UUID + "/(clearance(/restore)?|delete)")
                 || path.matches("/api/trash/(item|outfit|batch)/" + UUID + "/restore");
             case "PATCH" -> path.matches("/api/(outfits|items)/" + UUID);

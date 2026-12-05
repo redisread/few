@@ -445,3 +445,21 @@ test("reports a rejected type-change contract as not submitted", async () => {
   );
   assert.equal(called, false);
 });
+
+test("creates a scene with the current owner and the observed wardrobe version", async () => {
+  const calls = [];
+  const api = createClient(async (path, init) => {
+    calls.push({
+      path,
+      method: init.method,
+      owner: init.headers.get("X-Palette-Expected-Owner"),
+      input: JSON.parse(init.body),
+    });
+    return Response.json({ id, revision: 8 });
+  }, secondId);
+  assert.deepEqual(await api.createScene(7, "  旅行  "), { id, revision: 8 });
+  await assert.rejects(api.createScene(8, "   "));
+  assert.deepEqual(calls, [
+    { path: "/api/scenes", method: "POST", owner: secondId, input: { revision: 7, name: "旅行" } },
+  ]);
+});

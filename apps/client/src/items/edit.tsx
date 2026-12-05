@@ -1,5 +1,5 @@
 import { mutationConflictCodes } from "@palette/api/http";
-import type { ItemDetail, Scene } from "@palette/api/item-contracts";
+import type { ItemDetail } from "@palette/api/item-contracts";
 import type { TypeChangePlan, TypeResolution } from "@palette/api/type-changes";
 import { effect, signal, Text, untracked, View } from "nsh";
 import { ApiError, type Client } from "../api.ts";
@@ -11,6 +11,7 @@ import { itemFields, parseItemFields } from "./edit-input.ts";
 import { createEditPhotos, EditPhotos, photoPreview } from "./edit-photos.tsx";
 import { type ConflictChoice, type FieldChoices, mergeItemFields } from "./edit-review.ts";
 import { ReviewItemChanges } from "./review-fields.tsx";
+import { createItemScenes } from "./scenes.ts";
 import { choicesForPlan, type TypeChoices, type TypeReviewDraft } from "./type-choices.ts";
 import { TypeImpact } from "./type-impact.tsx";
 
@@ -34,9 +35,6 @@ export function ItemEditor(props: {
   const baseline = signal(item);
   const fields = signal(itemFields(item));
   const revision = signal(item.revision);
-  const scenes = signal<Scene[] | null>(null);
-  const scenesError = signal("");
-  const scenesLoading = signal(false);
   const busy = signal(false);
   const confirmDiscard = signal(false);
   const typePlan = signal<TypeChangePlan | null>(null);
@@ -73,7 +71,11 @@ export function ItemEditor(props: {
       return;
     }
     if (confirmDiscard()) return;
-    if (photos.changed() || JSON.stringify(fields()) !== JSON.stringify(itemFields(baseline()))) {
+    if (
+      sceneDraft.name().trim() ||
+      photos.changed() ||
+      JSON.stringify(fields()) !== JSON.stringify(itemFields(baseline()))
+    ) {
       confirmDiscard.set(true);
     } else props.onExit(false);
   }
@@ -83,22 +85,19 @@ export function ItemEditor(props: {
     props.onContinue();
   }
 
-  async function readScenes() {
-    if (scenesLoading()) return;
-    scenesLoading.set(true);
-    scenesError.set("");
-    try {
-      const payload = await props.api.scenes(abort);
-      abort.throwIfAborted();
-      scenes.set(payload.scenes);
-    } catch (cause) {
-      if (abort.aborted) return;
-      if (isAccountError(cause)) props.onAccountChange();
-      else scenesError.set("暂时无法读取场景，已选场景会保留。");
-    } finally {
-      if (!abort.aborted) scenesLoading.set(false);
-    }
-  }
+  const sceneDraft = createItemScenes({
+    api: props.api,
+    abort,
+    selected: () => fields().sceneIds,
+    onSelect: (sceneIds) => fields.update((current) => ({ ...current, sceneIds })),
+    onRevision: (before, after) => {
+      // Scene creation only advances an item baseline when it accounts for the entire revision change.
+      if (revision() === before) revision.set(after);
+    },
+    onBusy: setBusy,
+    onAccountChange: props.onAccountChange,
+  });
+  const scenes = () => sceneDraft.catalog()?.scenes ?? [];
 
   async function refreshVersion() {
     if (busy()) return;
@@ -118,10 +117,10 @@ export function ItemEditor(props: {
         remote.set(latest);
         if (
           [...latest.sceneIds, ...fields().sceneIds].some(
-            (id) => !scenes()?.some((scene) => scene.id === id),
+            (id) => !scenes().some((scene) => scene.id === id),
           )
         ) {
-          void readScenes();
+          void sceneDraft.read();
         }
         void loadPreviews(latest.imageIds);
       } else {
@@ -170,7 +169,7 @@ export function ItemEditor(props: {
     const sceneNamesMissing =
       changes.some(({ field }) => field === "sceneIds") &&
       [...latest.sceneIds, ...fields().sceneIds].some(
-        (id) => !scenes()?.some((scene) => scene.id === id),
+        (id) => !scenes().some((scene) => scene.id === id),
       );
     const ready =
       !sceneNamesMissing &&
@@ -204,7 +203,8 @@ export function ItemEditor(props: {
   }
 
   async function save(resolutions?: TypeResolution[]) {
-    if (busy() || saveState() !== "ready" || photos.hasUnavailable()) return;
+    if (busy() || saveState() !== "ready" || photos.hasUnavailable() || sceneDraft.uncertain())
+      return;
     const validation = parseItemFields(fields(), []);
     if (!validation.item) {
       error.set(validation.error);
@@ -274,7 +274,7 @@ export function ItemEditor(props: {
   }
 
   effect(() => {
-    untracked(() => void readScenes());
+    untracked(() => void sceneDraft.read());
     const stopBack = observeAndroidBack(() => {
       if (confirmDiscard()) keepEditing();
       else requestClose();
@@ -331,14 +331,14 @@ export function ItemEditor(props: {
               draft={fields()}
               latest={current().latestFields}
               changes={current().changes}
-              scenes={scenes() ?? []}
+              scenes={scenes()}
               choices={fieldChoices()}
               onChoose={(field, choice) =>
                 fieldChoices.update((all) => ({ ...all, [field]: choice }))
               }
               sceneNamesMissing={current().sceneNamesMissing}
-              scenesLoading={scenesLoading()}
-              retryScenes={() => void readScenes()}
+              scenesLoading={sceneDraft.loading()}
+              retryScenes={() => void sceneDraft.read()}
               photo={
                 current().photosChanged
                   ? {
@@ -402,9 +402,7 @@ export function ItemEditor(props: {
               if (next.typeId !== fields().typeId) previousTypeReview = null;
               fields.set(next);
             }}
-            scenes={scenes()}
-            scenesError={scenesError()}
-            onRetryScenes={() => void readScenes()}
+            scenes={sceneDraft}
             disabled={editDisabled()}
           />
           {error() ? (
@@ -419,7 +417,7 @@ export function ItemEditor(props: {
               <Action
                 label={busy() ? "处理中…" : "保存衣物"}
                 onPress={() => save()}
-                disabled={busy() || photos.hasUnavailable()}
+                disabled={busy() || photos.hasUnavailable() || !!sceneDraft.uncertain()}
                 primary
               />
             ) : null}
