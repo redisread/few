@@ -148,6 +148,7 @@ export function EditItemFields(props: {
       />
       <Field
         label="备注"
+        testID="palette-input-item-notes"
         value={props.fields.notes}
         limit={2000}
         disabled={props.disabled}

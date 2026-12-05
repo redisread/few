@@ -7,6 +7,7 @@ final class SessionSmokeTests: XCTestCase {
         let password: String
         let privateItem: String
         let editableItem: String
+        let clearedItem: String?
     }
 
     @MainActor
@@ -241,6 +242,57 @@ final class SessionSmokeTests: XCTestCase {
         tapButton(item, in: app)
         XCTAssertTrue(app.staticTexts[first].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts[second].waitForExistence(timeout: 15))
+    }
+
+    @MainActor
+    func testEditsClearedItemAndReopensHistoryDetail() throws {
+        continueAfterFailure = false
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
+        guard let item = accounts.clearedItem else {
+            throw XCTSkip("Generate the optional history fixture using local-accounts.mjs --history.")
+        }
+        let app = XCUIApplication()
+        app.launch()
+        if app.buttons["我的"].waitForExistence(timeout: 2) {
+            signOut(app)
+        }
+        try login(app, email: accounts.first, password: accounts.password)
+        tapButton("清理历史", in: app)
+        tapButton("查看 " + item, in: app)
+        XCTAssertTrue(app.staticTexts["2026-04-16 · 捐赠"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.images[item + " · 图片 2"].waitForExistence(timeout: 15))
+        tapButton("编辑衣物", in: app, scrollDown: false)
+        tapButton("将图片 2 设为主图", in: app)
+        let notes = app.descendants(matching: .any)["palette-input-item-notes"].firstMatch
+        for _ in 0..<8 where !notes.exists || !notes.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(notes.isHittable)
+        let value = "History iOS " + String(UUID().uuidString.prefix(4))
+        notes.tap()
+        if let previous = app.textViews.firstMatch.value as? String, !previous.isEmpty {
+            notes.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count))
+        }
+        notes.typeText(value)
+        XCTAssertEqual(app.textViews.firstMatch.value as? String, value)
+        let price = try XCTUnwrap(app.textFields.allElementsBoundByIndex.last)
+        XCTAssertTrue(price.isHittable)
+        price.tap()
+        price.typeText("\n")
+        let save = app.buttons["保存衣物"]
+        for _ in 0..<6 where !save.exists || !save.isHittable {
+            app.swipeUp()
+        }
+        tapButton("保存衣物", in: app)
+        XCTAssertTrue(app.staticTexts[value].waitForExistence(timeout: 15))
+        tapButton("返回清理历史", in: app, scrollDown: false)
+        tapButton("查看 " + item, in: app)
+        XCTAssertTrue(app.staticTexts[value].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["2026-04-16 · 捐赠"].exists)
+        tapButton("返回清理历史", in: app, scrollDown: false)
+        tapButton("返回衣橱", in: app, scrollDown: false)
+        XCTAssertFalse(app.buttons[item].exists)
     }
 
     @MainActor

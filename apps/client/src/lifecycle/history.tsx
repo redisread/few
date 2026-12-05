@@ -1,17 +1,21 @@
 import { type ClearanceEntry, dispositionLabels, type HistoryPage } from "@palette/api/lifecycle";
-import { signal, Text, View } from "nsh";
+import { effect, keymap, signal, Text, View } from "nsh";
+import { isWeb } from "../platform.ts";
 import { Action, headerRole } from "../ui.tsx";
 import { LifecycleDialog } from "./dialog.tsx";
 import { type ItemAction, ItemActionPanel } from "./item-action.tsx";
 import { type LifecycleOwner, lifecycleRequest } from "./request.ts";
 
-export function ClearanceHistory(
+function ClearanceHistory(
   props: LifecycleOwner & {
     onBack: () => void;
+    onOpen: (entry: ClearanceEntry) => void;
+    scope: "current" | "all";
+    onScopeChange: (scope: "current" | "all") => void;
     mutationPending: boolean;
   },
 ) {
-  const scope = signal<"current" | "all">("current");
+  const scope = () => props.scope;
   const page = signal<HistoryPage<ClearanceEntry> | null>(null);
   const target = signal<{ id: string; clearanceId: string; action: ItemAction } | null>(null);
   const request = lifecycleRequest(props);
@@ -19,7 +23,7 @@ export function ClearanceHistory(
   function load(nextScope = scope(), cursor: string | null = null) {
     if (request.busy()) return;
     if (nextScope !== scope()) page.set(null);
-    scope.set(nextScope);
+    props.onScopeChange(nextScope);
     return request.run(
       async (abort) => {
         const result = await props.api.clearances(nextScope, cursor, abort);
@@ -34,6 +38,9 @@ export function ClearanceHistory(
     );
   }
   request.start(() => void load());
+  effect(() => {
+    if (isWeb && !target()) return keymap.bind("escape", () => props.onBack());
+  });
 
   function closeAction() {
     target.set(null);
@@ -87,7 +94,15 @@ export function ClearanceHistory(
           <Each of={page()?.entries} key={(entry) => entry.id}>
             {(entry) => (
               <View class="gap-2 rounded-2xl bg-[#FFFEF9] p-4">
-                <Text class="font-semibold">{entry().name}</Text>
+                {entry().restoredAt === null ? (
+                  <Action
+                    label={`查看 ${entry().name}`}
+                    disabled={request.busy()}
+                    onPress={() => props.onOpen(entry())}
+                  />
+                ) : (
+                  <Text class="font-semibold">{entry().name}</Text>
+                )}
                 <Text>
                   {entry().clearedOn} · {dispositionLabels[entry().disposition]}
                 </Text>
@@ -140,5 +155,15 @@ export function ClearanceHistory(
         </View>
       ) : null}
     </View>
+  );
+}
+
+export function ClearanceHistoryScreen(props: Parameters<typeof ClearanceHistory>[0]) {
+  return isWeb ? (
+    <ClearanceHistory {...props} />
+  ) : (
+    <LifecycleDialog title="清理历史" busy={props.mutationPending} onClose={props.onBack}>
+      <ClearanceHistory {...props} />
+    </LifecycleDialog>
   );
 }

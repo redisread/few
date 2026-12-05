@@ -25,6 +25,7 @@ export function ItemEditor(props: {
   api: Client;
   item: ItemDetail & { cleared: boolean };
   initialPreviews: { id: string; url: string }[];
+  clearanceId?: string;
   exitRequest: number;
   onBusy: (active: boolean) => void;
   onExit: (readBack: boolean) => void;
@@ -32,6 +33,7 @@ export function ItemEditor(props: {
   onAccountChange: () => void;
 }) {
   const item = props.item;
+  const clearanceId = props.clearanceId;
   const baseline = signal(item);
   const fields = signal(itemFields(item));
   const revision = signal(item.revision);
@@ -99,16 +101,44 @@ export function ItemEditor(props: {
   });
   const scenes = () => sceneDraft.catalog()?.scenes ?? [];
 
+  function markItemMissing() {
+    saveState.set("changed");
+    error.set(
+      clearanceId
+        ? "该衣物已不在清理历史中，可能已移入回收站。当前输入已保留，请返回详情核对。"
+        : "该衣物已移出当前衣橱。当前输入已保留，请返回详情核对。",
+    );
+  }
+
   async function refreshVersion() {
     if (busy() || sceneDraft.uncertain()) return;
     setBusy(true);
     try {
       const latest = await props.api.detail(item.id, abort);
       abort.throwIfAborted();
-      if (latest.cleared) {
+      if (latest.cleared !== baseline().cleared) {
         saveState.set("changed");
-        error.set("该衣物已清理，当前输入已保留。请返回详情核对。");
-      } else if (
+        error.set(
+          latest.cleared
+            ? "该衣物已清理，当前输入已保留。请返回详情核对。"
+            : "该衣物已恢复为在用，当前输入已保留。请返回详情核对。",
+        );
+        return;
+      }
+      if (clearanceId) {
+        const current = await props.api.currentClearance(item.id, abort);
+        abort.throwIfAborted();
+        if (current.revision !== latest.revision) {
+          error.set("衣橱版本已变化，当前输入已保留。请重新核对。");
+          return;
+        }
+        if (!current.entries.some((record) => record.id === clearanceId)) {
+          saveState.set("changed");
+          error.set("清理记录已变化，当前输入已保留。请返回详情核对。");
+          return;
+        }
+      }
+      if (
         !sameImages(baseline().imageIds, latest.imageIds) ||
         mergeItemFields(itemFields(baseline()), fields(), itemFields(latest)).changes.length
       ) {
@@ -129,7 +159,10 @@ export function ItemEditor(props: {
         error.set("已刷新衣橱版本，当前输入已保留。请再次保存。");
       }
     } catch (cause) {
-      showError(cause, "无法核对最新版本，请重试。");
+      if (abort.aborted) return;
+      if (cause instanceof ApiError && cause.status === 404) {
+        markItemMissing();
+      } else showError(cause, "无法核对最新版本，请重试。");
     } finally {
       if (!abort.aborted) setBusy(false);
     }
@@ -251,8 +284,7 @@ export function ItemEditor(props: {
         }
       } else if (cause instanceof ApiError && cause.status === 404 && stage !== "upload") {
         typePlan.set(null);
-        saveState.set("changed");
-        error.set("该衣物已移出当前衣橱。当前输入已保留，请返回详情核对。");
+        markItemMissing();
       } else if (
         cause instanceof ApiError &&
         cause.status === 409 &&
@@ -308,7 +340,8 @@ export function ItemEditor(props: {
     const plan = typePlan();
     return plan ? [plan] : [];
   };
-  const editDisabled = () => busy() || confirmDiscard() || saveState() === "unknown";
+  const editDisabled = () =>
+    busy() || confirmDiscard() || saveState() === "unknown" || saveState() === "changed";
 
   return (
     <View class="gap-4">

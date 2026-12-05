@@ -1,6 +1,7 @@
 import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/garment-types";
 import type { Scene } from "@palette/api/item-contracts";
 import { itemInputSchema } from "@palette/api/item-input";
+import { type ClearanceEntry, dispositionLabels } from "@palette/api/lifecycle";
 import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
@@ -10,7 +11,7 @@ import { ItemFacts } from "./items/review-fields.tsx";
 import { ItemSceneFields } from "./items/scene-fields.tsx";
 import { createItemScenes } from "./items/scenes.ts";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
-import { ClearanceHistory } from "./lifecycle/history.tsx";
+import { ClearanceHistoryScreen } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
 import {
   currentPage,
@@ -26,15 +27,39 @@ import { returnToPreviousWebPage } from "./web-navigation.js";
 
 type ItemList = Awaited<ReturnType<Client["list"]>>;
 type Item = Awaited<ReturnType<Client["detail"]>>;
-type Destination = { id: string } | "other-section";
+type ItemLocation = { id: string; clearanceId?: string; temporary?: boolean; visit?: string };
+type HistoryLocation = { history: true; visit?: string };
+type WardrobeLocation = ItemLocation | HistoryLocation;
+type Destination = WardrobeLocation | "other-section";
 type Photo = UploadPhoto & { url: string; file: Blob; turns: number; square: boolean };
 
-function deepLink() {
-  return isWeb
-    ? (/#item=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(
-        UrlScheme.url() ?? "",
-      )?.[1] ?? "")
-    : "";
+const itemUuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const itemLink = new RegExp(`^#item=(${itemUuid})$`, "i");
+const clearanceLink = new RegExp(`^#clearance=(${itemUuid}):(${itemUuid})$`, "i");
+const clearanceEditorLink = new RegExp(
+  `^#edit-clearance=(${itemUuid}):(${itemUuid}):${itemUuid}$`,
+  "i",
+);
+
+function wardrobeLocation(): WardrobeLocation {
+  const address = isWeb ? (UrlScheme.url() ?? "") : "";
+  const fragment = address.indexOf("#");
+  const [hash, visit] = (fragment < 0 ? "" : address.slice(fragment)).split("?visit=", 2);
+  if (hash === "#clearances") return { history: true, visit };
+  const clearance = clearanceLink.exec(hash);
+  if (clearance) return { id: clearance[1], clearanceId: clearance[2], visit };
+  const editor = clearanceEditorLink.exec(hash);
+  if (editor) return { id: editor[1], clearanceId: editor[2], temporary: true, visit };
+  return { id: itemLink.exec(hash)?.[1] ?? "" };
+}
+
+function visitHash(hash: string, visit?: string) {
+  return visit ? `${hash}?visit=${visit}` : hash;
+}
+
+function itemHash(id: string, clearanceId?: string) {
+  if (clearanceId) return `#clearance=${id}:${clearanceId}`;
+  return id ? `#item=${id}` : "#";
 }
 
 export function Wardrobe(props: {
@@ -47,12 +72,19 @@ export function Wardrobe(props: {
   onRestoreCreationAddress: () => void;
   onAccountChange: () => void;
 }) {
+  const initialLocation = wardrobeLocation();
   const list = signal<ItemList | null>(null);
   const detail = signal<Item | null>(null);
   const detailScenes = signal<Scene[]>([]);
   const detailScenesLoading = signal(false);
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
-  const itemId = signal(deepLink());
+  const itemId = signal("history" in initialLocation ? "" : initialLocation.id);
+  const historyRecord = signal(
+    "history" in initialLocation ? undefined : initialLocation.clearanceId,
+  );
+  const historyEntry = signal<ClearanceEntry | null>(null);
+  const historyNotice = signal("");
+  const historyScope = signal<"current" | "all">("current");
   const editing = signal(props.fromStats);
   const editingItem = signal<Item | null>(null);
   const itemEditBusy = signal(false);
@@ -71,10 +103,13 @@ export function Wardrobe(props: {
   const returnsToStats = () => props.fromStats && !saveUnknown();
   const lifetime = new AbortController();
   const urls = new Set<string>();
+  const historyVisits = new Set<string>();
   let read = new AbortController();
   let requestedDestination: Destination | null = null;
   let itemEditDestination: Destination | null = null;
   let itemEditFollowsDetail = false;
+  let itemEditVisit: string | undefined;
+  let historyListVisit: string | undefined;
 
   const sceneDraft = createItemScenes({
     api: props.lifecycleApi,
@@ -145,8 +180,11 @@ export function Wardrobe(props: {
     }
   }
 
-  async function open(id: string, updateAddress = true) {
+  async function open(id: string, updateAddress = true, clearanceId?: string) {
     lifecycle.set(null);
+    historyRecord.set(clearanceId);
+    historyEntry.set(null);
+    historyNotice.set("");
     read.abort();
     read = new AbortController();
     detailScenesLoading.set(false);
@@ -156,7 +194,11 @@ export function Wardrobe(props: {
     detail.set(null);
     itemId.set(id);
     error.set("");
-    if (isWeb && updateAddress) UrlScheme.setUrl(id ? `#item=${id}` : "#", { history: "push" });
+    if (isWeb && updateAddress) {
+      const hash = itemHash(id, clearanceId);
+      if (clearanceId) pushHistoryVisit(hash);
+      else UrlScheme.setUrl(hash, { history: "push" });
+    }
     if (!id) {
       await refresh();
       return;
@@ -165,6 +207,24 @@ export function Wardrobe(props: {
       await forOwner(async () => {
         const item = await props.api.detail(id, signal);
         signal.throwIfAborted();
+        if (clearanceId) {
+          if (!item.cleared) {
+            historyNotice.set("该衣物已恢复为在用。");
+            return;
+          }
+          const current = await props.lifecycleApi.currentClearance(id, signal);
+          signal.throwIfAborted();
+          if (current.revision !== item.revision) {
+            error.set("衣橱版本已变化，请重新加载详情。");
+            return;
+          }
+          const entry = current.entries.find((value) => value.id === clearanceId);
+          if (!entry) {
+            historyNotice.set("清理记录已变化，请从清理历史重新选择。");
+            return;
+          }
+          historyEntry.set(entry);
+        }
         detail.set(item);
         for (const imageId of item.imageIds) {
           const blob = await props.api.image(imageId, signal);
@@ -175,27 +235,43 @@ export function Wardrobe(props: {
         if (item.sceneIds.length) await readDetailScenes(signal);
       }, signal);
     } catch (cause) {
-      if (!signal.aborted) notify(cause, "无法读取衣物或私有图片，可以重新加载");
+      if (signal.aborted) return;
+      if (clearanceId && cause instanceof ApiError && cause.status === 404 && !detail()) {
+        historyNotice.set("衣物已不在清理历史中，可能已移入回收站。");
+      } else notify(cause, "无法读取衣物或私有图片，可以重新加载");
     }
   }
 
-  function pushItemEditor(item: Item) {
-    if (isWeb) {
-      itemEditFollowsDetail = deepLink() === item.id;
-      // Distinguish this temporary screen from the preceding detail in browser history.
-      UrlScheme.setUrl(`#edit-item=${crypto.randomUUID()}`, { history: "push" });
+  function showItemEditor(item: Item, opening = false) {
+    if (!isWeb) return;
+    const location = wardrobeLocation();
+    const clearanceId = historyRecord();
+    const draftId = crypto.randomUUID();
+    if (clearanceId) {
+      if (opening) itemEditVisit = location.visit;
+      else if (!("history" in location)) itemEditVisit = undefined;
+      // Keep one browser entry for the historical item, including on editor reload.
+      UrlScheme.setUrl(
+        visitHash(`#edit-clearance=${item.id}:${clearanceId}:${draftId}`, itemEditVisit),
+        {
+          history: opening ? "replace" : "push",
+        },
+      );
+      return;
     }
+    itemEditFollowsDetail = !("history" in location) && location.id === item.id;
+    UrlScheme.setUrl(`#edit-item=${draftId}`, { history: "push" });
   }
 
   function startItemEditor(item: Item) {
     itemEditDestination = null;
-    pushItemEditor(item);
+    showItemEditor(item, true);
     editingItem.set(item);
   }
 
   function resumeItemEditor() {
     const item = editingItem();
-    if (item && itemEditDestination !== null) pushItemEditor(item);
+    if (item && itemEditDestination !== null) showItemEditor(item);
     itemEditDestination = null;
   }
 
@@ -206,27 +282,79 @@ export function Wardrobe(props: {
     itemEditDestination = null;
     editingItem.set(null);
     itemEditBusy.set(false);
-    if (!readBack && destination !== null) {
+    const clearanceId = historyRecord();
+    if (clearanceId && isWeb && "history" in wardrobeLocation()) {
+      void open(item.id, true, clearanceId);
+    } else if (!readBack && destination !== null) {
       navigate(destination);
-    } else if (isWeb && itemEditFollowsDetail && destination === null) {
+    } else if (isWeb && !clearanceId && itemEditFollowsDetail && destination === null) {
       returnToPreviousWebPage();
     } else {
-      if (isWeb && deepLink() !== item.id)
-        UrlScheme.setUrl(`#item=${item.id}`, { history: "replace" });
-      void open(item.id, false);
+      if (isWeb)
+        UrlScheme.setUrl(visitHash(itemHash(item.id, clearanceId), itemEditVisit), {
+          history: "replace",
+        });
+      void open(item.id, false, clearanceId);
     }
+    itemEditVisit = undefined;
+  }
+
+  function showHistory(visit?: string) {
+    if (itemId()) void open("", false);
+    historyListVisit = visit;
+    lifecycle.set("history");
+  }
+
+  function pushHistoryVisit(hash: string) {
+    const visit = crypto.randomUUID();
+    historyVisits.add(visit);
+    UrlScheme.setUrl(visitHash(hash, visit), { history: "push" });
+    return visit;
+  }
+
+  function returnToHistoryParent(fallback: string) {
+    const { visit } = wardrobeLocation();
+    if (visit && historyVisits.has(visit)) {
+      returnToPreviousWebPage();
+      return true;
+    }
+    UrlScheme.setUrl(fallback, { history: "replace" });
+    return false;
+  }
+
+  function startHistory() {
+    historyScope.set("current");
+    showHistory(isWeb ? pushHistoryVisit("#clearances") : undefined);
+  }
+
+  function returnToHistory() {
+    if (isWeb && returnToHistoryParent("#clearances")) return;
+    showHistory();
   }
 
   function closeLifecycle() {
     if (lifecycleBusy()) return;
-    if (!itemId()) void open("", false);
-    else lifecycle.set(null);
+    if (lifecycle() === "history") {
+      if (isWeb && returnToHistoryParent("#")) return;
+      void open("", false);
+    } else lifecycle.set(null);
+  }
+
+  function openLocation(location: WardrobeLocation) {
+    if ("history" in location) showHistory(location.visit);
+    else {
+      if (isWeb && location.temporary)
+        UrlScheme.setUrl(visitHash(itemHash(location.id, location.clearanceId), location.visit), {
+          history: "replace",
+        });
+      void open(location.id, false, location.clearanceId);
+    }
   }
 
   function navigate(destination: Destination) {
     props.onFinishCreation(false);
     if (destination === "other-section") props.navigation.followAddress();
-    else void open(destination.id, false);
+    else openLocation(destination);
   }
 
   function restoreEditorAddress() {
@@ -379,21 +507,24 @@ export function Wardrobe(props: {
   effect(() => {
     untracked(() => {
       if (!props.fromStats) void refresh();
-      const id = itemId();
-      if (id) void open(id, false);
+      if ("history" in initialLocation || initialLocation.id) openLocation(initialLocation);
     });
     const stopNavigation = observeWebAddress(() => {
       const destination: Destination =
-        currentPage() === "wardrobe" ? { id: deepLink() } : "other-section";
+        currentPage() === "wardrobe" ? wardrobeLocation() : "other-section";
       const editor = editingItem();
       if (editor) {
-        if (itemEditBusy()) pushItemEditor(editor);
+        if (itemEditBusy()) showItemEditor(editor);
         else {
           itemEditDestination = destination;
           itemEditExit.update((request) => request + 1);
         }
       } else if (lifecycleBusy()) {
-        UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
+        const current =
+          lifecycle() === "history"
+            ? visitHash("#clearances", historyListVisit)
+            : itemHash(itemId(), historyRecord());
+        UrlScheme.setUrl(current, { history: "push" });
       } else if (editing()) {
         if (busy()) {
           restoreEditorAddress();
@@ -416,7 +547,8 @@ export function Wardrobe(props: {
         return true;
       }
       if (!itemId()) return false;
-      void open("");
+      if (historyRecord()) returnToHistory();
+      else void open("");
       return true;
     });
     return () => {
@@ -599,12 +731,32 @@ export function Wardrobe(props: {
             </View>
           ) : itemId() ? (
             <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
-              <Action label="返回衣橱" onPress={() => open("")} />
+              {historyRecord() ? (
+                <Action label="返回清理历史" onPress={returnToHistory} />
+              ) : (
+                <Action label="返回衣橱" onPress={() => open("")} />
+              )}
+              {historyNotice() ? (
+                <Text accessibilityLiveRegion="polite">{historyNotice()}</Text>
+              ) : null}
               {detail() ? (
                 <View class="gap-2">
                   <Text role={headerRole} class="text-xl font-semibold">
                     {detail()?.name}
                   </Text>
+                  <Each
+                    of={Array.of(historyEntry()).filter((entry) => entry !== null)}
+                    key={(entry) => entry.id}
+                  >
+                    {(entry) => (
+                      <View class="gap-2">
+                        <Text>
+                          {entry().clearedOn} · {dispositionLabels[entry().disposition]}
+                        </Text>
+                        {entry().reason ? <Text>{entry().reason}</Text> : null}
+                      </View>
+                    )}
+                  </Each>
                   <Each
                     of={Array.of(detail()).filter((item) => item !== null)}
                     key={(item) => item.id}
@@ -623,13 +775,13 @@ export function Wardrobe(props: {
                       />
                     )}
                   </Each>
-                  {!detail()?.cleared ? (
+                  {!detail()?.cleared || historyEntry() ? (
                     <Action
                       label="编辑衣物"
                       disabled={busy()}
                       onPress={() => {
                         const item = detail();
-                        if (item && !item.cleared) startItemEditor(item);
+                        if (item && (!item.cleared || historyEntry())) startItemEditor(item);
                       }}
                     />
                   ) : null}
@@ -648,7 +800,7 @@ export function Wardrobe(props: {
                   />
                 )}
               </Each>
-              {detail() ? (
+              {detail() && !historyRecord() ? (
                 <View class="flex-row flex-wrap gap-2">
                   <Action
                     label="清理衣物"
@@ -664,7 +816,10 @@ export function Wardrobe(props: {
                 </View>
               ) : null}
               {error() ? (
-                <Action label="重新加载详情" onPress={() => open(itemId(), false)} />
+                <Action
+                  label="重新加载详情"
+                  onPress={() => open(itemId(), false, historyRecord())}
+                />
               ) : null}
             </View>
           ) : (
@@ -678,11 +833,7 @@ export function Wardrobe(props: {
                   }}
                   primary
                 />
-                <Action
-                  label="清理历史"
-                  onPress={() => lifecycle.set("history")}
-                  disabled={busy()}
-                />
+                <Action label="清理历史" onPress={startHistory} disabled={busy()} />
                 <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
               </View>
               {!list() && busy() ? (
@@ -709,6 +860,7 @@ export function Wardrobe(props: {
         {(item) => (
           <ItemEditor
             item={item()}
+            clearanceId={historyRecord()}
             api={props.lifecycleApi}
             initialPreviews={privatePhotos()}
             exitRequest={itemEditExit()}
@@ -719,32 +871,28 @@ export function Wardrobe(props: {
           />
         )}
       </Each>
-      {lifecycle() ? (
-        <LifecycleDialog
-          title={lifecycle() === "history" ? "清理历史" : "确认衣物操作"}
-          showMainNavigation={lifecycle() === "history"}
-          busy={lifecycleBusy()}
-          onClose={closeLifecycle}
-        >
-          {lifecycle() === "history" ? (
-            <ClearanceHistory
-              api={props.lifecycleApi}
-              onAccountChange={props.onAccountChange}
-              onMutation={lifecycleBusy.set}
-              onBack={closeLifecycle}
-              mutationPending={lifecycleBusy()}
-            />
-          ) : lifecycle() === "clear" || lifecycle() === "delete" ? (
-            <ItemActionPanel
-              api={props.lifecycleApi}
-              onAccountChange={props.onAccountChange}
-              onMutation={lifecycleBusy.set}
-              id={itemId()}
-              action={lifecycle() === "delete" ? "delete" : "clear"}
-              onBack={closeLifecycle}
-              onDone={() => open("")}
-            />
-          ) : null}
+      {lifecycle() === "history" ? (
+        <ClearanceHistoryScreen
+          api={props.lifecycleApi}
+          onAccountChange={props.onAccountChange}
+          onMutation={lifecycleBusy.set}
+          onBack={closeLifecycle}
+          onOpen={(entry) => void open(entry.itemId, true, entry.id)}
+          scope={historyScope()}
+          onScopeChange={historyScope.set}
+          mutationPending={lifecycleBusy()}
+        />
+      ) : lifecycle() ? (
+        <LifecycleDialog title="确认衣物操作" busy={lifecycleBusy()} onClose={closeLifecycle}>
+          <ItemActionPanel
+            api={props.lifecycleApi}
+            onAccountChange={props.onAccountChange}
+            onMutation={lifecycleBusy.set}
+            id={itemId()}
+            action={lifecycle() === "delete" ? "delete" : "clear"}
+            onBack={closeLifecycle}
+            onDone={() => open("")}
+          />
         </LifecycleDialog>
       ) : null}
     </>

@@ -246,6 +246,10 @@ export function createClient(send: Send, expectedOwner?: string) {
         post(deleteItemSchema.parse({ revision, cascade }), signal),
       );
     },
+    currentClearance(itemId: string, signal?: AbortSignal) {
+      const query = new URLSearchParams({ scope: "current", itemId: uuid.parse(itemId) });
+      return json(`/api/clearances?${query}`, clearancePageSchema, { signal });
+    },
     clearances(scope: "current" | "all", cursor: string | null, signal?: AbortSignal) {
       const query = new URLSearchParams({ scope });
       if (cursor) query.set("cursor", cursor);

@@ -473,3 +473,13 @@ test("advances the item revision only for the sole confirmed scene change", () =
   assert.equal(canAdvanceAfterSceneCreation(6, 7, 8), false);
   assert.equal(canAdvanceAfterSceneCreation(7, 7, 9), false);
 });
+
+test("checks the current clearance for only the requested item and owner", async () => {
+  const calls = [];
+  const api = createClient(async (path, init) => {
+    calls.push([path, init.method, init.headers.get("X-Palette-Expected-Owner")]);
+    return Response.json({ entries: [], revision: 9, nextCursor: null });
+  }, secondId);
+  assert.deepEqual(await api.currentClearance(id), { entries: [], revision: 9, nextCursor: null });
+  assert.deepEqual(calls, [[`/api/clearances?scope=current&itemId=${id}`, "GET", secondId]]);
+});
