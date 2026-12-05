@@ -1,0 +1,225 @@
+import assert from "node:assert/strict";
+import { chromium, expect } from "@playwright/test";
+import sharp from "sharp";
+import { serveWeb } from "../scripts/serve-web.mjs";
+import { localApiPrefix, localWebOrigin } from "../src/web-account.js";
+import { account, origin as backend, password } from "./local-accounts.mjs";
+
+assert.ok(process.argv[2], "pass the unpacked NSH Web bundle");
+const first = await account();
+const second = await account();
+const reply = await fetch(`${backend}/api/auth/sign-in/email`, {
+  method: "POST",
+  headers: { Origin: backend, "Content-Type": "application/json" },
+  body: JSON.stringify({ email: first, password }),
+});
+assert.ok(reply.ok, `fixture sign-in returned ${reply.status}`);
+const cookie = reply.headers
+  .getSetCookie()
+  .find((value) => value.startsWith("better-auth.session_token="))
+  ?.split(";")[0];
+assert.ok(cookie);
+await reply.body?.cancel();
+
+async function fixture(path, input, method = input === undefined ? "GET" : "POST") {
+  const response = await fetch(backend + path, {
+    method,
+    headers: { Cookie: cookie, Origin: backend, "Content-Type": "application/json" },
+    body: input === undefined ? undefined : JSON.stringify(input),
+  });
+  assert.ok(response.ok, `${method} ${path}: ${response.status}`);
+  return response.json();
+}
+
+async function upload(width, height, background) {
+  const { id } = await fixture("/api/assets", {});
+  const response = await fetch(`${backend}/api/assets/${id}/content`, {
+    method: "PUT",
+    headers: { Cookie: cookie, Origin: backend, "Content-Type": "image/jpeg" },
+    body: await sharp({ create: { width, height, channels: 3, background } })
+      .jpeg()
+      .toBuffer(),
+  });
+  assert.ok(response.ok);
+  await response.body?.cancel();
+  return id;
+}
+
+const firstPhoto = await upload(60, 25, "#345678");
+const secondPhoto = await upload(42, 80, "#876543");
+const initial = await fixture("/api/bootstrap", {});
+const top = await fixture("/api/items", {
+  revision: initial.revision,
+  item: {
+    name: "原照片衬衫",
+    typeId: "top_shirt",
+    imageIds: [firstPhoto, secondPhoto],
+    brand: "原品牌",
+  },
+});
+const pants = await fixture("/api/items", {
+  revision: top.revision,
+  item: { name: "原有长裤", typeId: "bottom_trousers" },
+});
+const shoes = await fixture("/api/items", {
+  revision: pants.revision,
+  item: { name: "验证鞋", typeId: "shoes_sneakers" },
+});
+const outfit = await fixture("/api/outfits", {
+  revision: shoes.revision,
+  outfit: { name: "编辑关联穿搭", itemIds: [top.id, pants.id, shoes.id] },
+});
+const browser = await chromium.launch();
+let server;
+try {
+  server = await serveWeb(process.argv[2]);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12_000);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  const button = (name, tab = page) => tab.getByRole("button", { name, exact: true });
+  const field = (label, tab = page) =>
+    tab.locator("input,textarea").and(tab.getByLabel(label, { exact: true }));
+  const heading = (name) => page.getByRole("heading", { name, exact: true });
+  async function login(tab, email) {
+    await field("邮箱地址", tab).fill(email);
+    await field("密码", tab).fill(password);
+    await button("登录", tab).click();
+  }
+  await page.goto(localWebOrigin);
+  await login(page, first);
+  await button("原照片衬衫").click();
+  await button("编辑衣物").click();
+  await expect(heading("编辑衣物")).toBeVisible();
+  await expect(field("品牌")).toHaveValue("原品牌");
+  await expect(page.getByRole("img", { name: "衣物图片 2", exact: true })).toBeVisible();
+  const chooser = page.waitForEvent("filechooser");
+  await button("从相册选图").click();
+  await (await chooser).setFiles({
+    name: "extra.jpg",
+    mimeType: "image/jpeg",
+    buffer: await sharp({ create: { width: 54, height: 20, channels: 3, background: "#654321" } })
+      .jpeg()
+      .toBuffer(),
+  });
+  await expect(page.getByRole("img", { name: "衣物图片 3", exact: true })).toBeVisible();
+  await button("移除图片 3").click();
+  await button("将图片 2 设为主图").click();
+  await button("旋转图片 1").click();
+  await field("衣物名称").fill("已编辑的衬衫");
+  await field("品牌").fill("本地验证品牌");
+  await field("购入日期（YYYY-MM-DD）").fill("2026-10-24");
+  await field("购买价格（元）").fill("19.99");
+  await field("备注").fill("保留输入的备注\n第二行");
+  await button("春").click();
+  await button("上班").click();
+  await button("选择颜色").click();
+  await button("黑色").click();
+  await fixture(
+    `/api/items/${pants.id}`,
+    {
+      revision: outfit.revision,
+      item: { name: "另一端改名的长裤", typeId: "bottom_trousers" },
+    },
+    "PATCH",
+  );
+  const staleResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/items/${top.id}`) && response.request().method() === "PATCH",
+  );
+  await button("保存衣物").click();
+  assert.equal((await staleResponse).status(), 409);
+  await expect(field("衣物名称")).toHaveValue("已编辑的衬衫");
+  await expect(field("购买价格（元）")).toHaveValue("19.99");
+  await expect(field("备注")).toHaveValue("保留输入的备注\n第二行");
+  assert.equal((await fixture(`/api/items/${top.id}`)).item.name, "原照片衬衫");
+
+  await button("刷新版本并保留输入").click();
+  await expect(page.getByRole("alert")).toContainText("当前输入已保留");
+  const savedResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/items/${top.id}`) && response.request().method() === "PATCH",
+  );
+  await button("保存衣物").click();
+  const saved = await savedResponse;
+  assert.equal(saved.status(), 200);
+  const owner = await saved.request().headerValue("x-palette-expected-owner");
+  assert.ok(owner);
+  await expect(heading("已编辑的衬衫")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`#item=${top.id}$`));
+  const firstSave = (await fixture(`/api/items/${top.id}`)).item;
+  assert.equal(firstSave.brand, "本地验证品牌");
+  assert.equal(firstSave.purchasedOn, "2026-10-24");
+  assert.equal(firstSave.priceFen, 1999);
+  assert.equal(firstSave.colorHex, "#252525");
+  assert.equal(firstSave.notes, "保留输入的备注\n第二行");
+  assert.deepEqual(firstSave.seasons, ["spring"]);
+  assert.deepEqual(firstSave.sceneIds, [initial.scenes.find(({ name }) => name === "上班").id]);
+  assert.notEqual(firstSave.imageIds[0], secondPhoto);
+  assert.equal(firstSave.imageIds[1], firstPhoto);
+  const rotatedReply = await fetch(`${backend}/api/assets/${firstSave.imageIds[0]}/content`, {
+    headers: { Cookie: cookie },
+  });
+  assert.ok(rotatedReply.ok);
+  const rotated = await sharp(Buffer.from(await rotatedReply.arrayBuffer())).metadata();
+  assert.equal(rotated.width, 80);
+  assert.equal(rotated.height, 42);
+
+  await button("编辑衣物").click();
+  await expect(field("品牌")).toHaveValue("本地验证品牌");
+  await button("移除图片 2").click();
+  await button("选择衣物类型").click();
+  await button("下装 · 长裤").click();
+  await button("保存衣物").click();
+  await expect(heading("确认类型变更")).toBeVisible();
+  await expect(button("确认类型变更并保存")).toBeDisabled();
+  await button("保留 另一端改名的长裤 · 下装").click();
+  await button("确认类型变更并保存").click();
+  await expect(heading("已编辑的衬衫")).toBeVisible();
+  const afterTypeChange = (await fixture(`/api/items/${top.id}`)).item;
+  assert.equal(afterTypeChange.typeId, "bottom_trousers");
+  assert.deepEqual(afterTypeChange.imageIds, [firstSave.imageIds[0]]);
+  const revisedOutfit = (await fixture(`/api/outfits/${outfit.id}`)).outfit;
+  assert.ok(revisedOutfit.items.some(({ id }) => id === top.id));
+  assert.ok(revisedOutfit.items.every(({ id }) => id !== pants.id));
+
+  await button("编辑衣物").click();
+  await field("衣物名称").fill("从详情放弃的草稿");
+  await button("返回衣物详情").click();
+  await button("放弃修改并返回").click();
+  await expect(heading("已编辑的衬衫")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`#item=${top.id}$`));
+
+  await button("编辑衣物").click();
+  await field("衣物名称").fill("不离开本页的草稿");
+  await page.goBack();
+  await button("继续编辑衣物").click();
+  await expect(field("衣物名称")).toHaveValue("不离开本页的草稿");
+
+  const other = await context.newPage();
+  await other.goto(`${localWebOrigin}/#account`);
+  await button("退出登录", other).click();
+  await login(other, second);
+  await expect(button("清理历史", other)).toBeVisible();
+  await expect(heading("编辑衣物")).toHaveCount(0);
+  await expect(button("已编辑的衬衫")).toHaveCount(0);
+  const oldWrite = await other.request.patch(
+    `${localWebOrigin}${localApiPrefix}/api/items/${top.id}`,
+    {
+      headers: { Origin: localWebOrigin, "X-Palette-Expected-Owner": owner },
+      data: {
+        revision: revisedOutfit.revision,
+        item: { name: "被隔离的写入", typeId: "bottom_trousers" },
+      },
+    },
+  );
+  assert.equal(oldWrite.status(), 401);
+  assert.equal((await fixture(`/api/items/${top.id}`)).item.name, "已编辑的衬衫");
+  assert.deepEqual(errors, []);
+  console.log("NSH 衣物编辑、原图、冲突输入、类型影响、返回和换号隔离通过");
+} finally {
+  await browser.close();
+  if (server) await new Promise((resolve) => server.close(resolve));
+}

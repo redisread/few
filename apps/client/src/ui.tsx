@@ -42,6 +42,7 @@ export function Field(props: {
   kind?: "email" | "password";
   disabled?: boolean;
   limit?: number;
+  multiline?: boolean;
   onSubmit?: () => void;
 }) {
   return (
@@ -63,6 +64,7 @@ export function Field(props: {
           props.kind === "email" ? "email" : props.kind === "password" ? "current-password" : "off"
         }
         maxLength={props.limit}
+        multiline={props.multiline}
         class="min-h-12 rounded-xl border border-[#CBCBC1] bg-[#FFFEF9] px-3 text-base text-[#20282A]"
       />
     </View>

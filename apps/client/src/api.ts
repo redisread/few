@@ -1,3 +1,4 @@
+import { categories } from "@palette/api/garment-types";
 import { expectedOwnerHeader } from "@palette/api/http";
 import {
   bootstrapSchema,
@@ -24,6 +25,12 @@ import {
   trashBatchesSchema,
 } from "@palette/api/responses";
 import { type StatsQuery, statsQuerySchema } from "@palette/api/stats";
+import {
+  type TypeChangePlan,
+  type TypeResolution,
+  typeChangeQuerySchema,
+  updateItemSchema,
+} from "@palette/api/type-changes";
 import { z } from "zod";
 
 const sessionSchema = z
@@ -36,6 +43,33 @@ const profileResponseSchema = z.object({
   isDemo: z.boolean(),
 });
 const uuid = z.uuid();
+const typeChangePlanSchema = z.object({
+  revision: z.number().int().nonnegative(),
+  itemId: uuid,
+  typeId: typeChangeQuerySchema.shape.typeId,
+  outfits: z.array(
+    z.object({
+      id: uuid,
+      name: z.string(),
+      deleted: z.boolean(),
+      items: z.array(
+        z.object({
+          id: uuid,
+          name: z.string(),
+          category: z.enum(categories),
+          cleared: z.boolean(),
+        }),
+      ),
+      conflicts: z.array(
+        z.object({
+          category: z.enum(categories),
+          limit: z.number().int().positive(),
+          label: z.string(),
+        }),
+      ),
+    }),
+  ),
+}) satisfies z.ZodType<TypeChangePlan>;
 const failureSchema = z.object({ message: z.string(), code: z.string().optional() });
 
 export class ApiError extends Error {
@@ -171,6 +205,38 @@ export function createClient(send: Send, expectedOwner?: string) {
       const data = createItemSchema.parse({ revision, item });
       return json("/api/items", createdSchema, post(data, signal));
     },
+    scenes(signal?: AbortSignal) {
+      return json("/api/scenes", bootstrapSchema, { signal });
+    },
+    async previewItemType(id: string, typeId: string, signal?: AbortSignal) {
+      const filter = typeChangeQuerySchema.parse({ typeId });
+      const query = new URLSearchParams(filter);
+      const plan = await json(
+        `/api/items/${uuid.parse(id)}/type-change?${query}`,
+        typeChangePlanSchema,
+        { signal },
+      );
+      if (plan.itemId !== id || plan.typeId !== filter.typeId)
+        throw new ApiError(502, "类型影响与当前衣物不一致");
+      return plan;
+    },
+    async updateItem(
+      id: string,
+      revision: number,
+      item: unknown,
+      resolutions?: TypeResolution[],
+      signal?: AbortSignal,
+    ) {
+      const input = updateItemSchema.parse({ revision, item, resolutions });
+      const updated = await json(
+        `/api/items/${uuid.parse(id)}`,
+        createdSchema,
+        post(input, signal, "PATCH"),
+      );
+      if (updated.id !== id) throw new ApiError(502, "保存结果与当前衣物不一致");
+      return updated;
+    },
+
     itemImpact(id: string, signal?: AbortSignal) {
       return json(`/api/items/${uuid.parse(id)}/impact`, impactSchema, { signal });
     },

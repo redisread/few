@@ -158,6 +158,34 @@ final class SessionSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testEditsWardrobeItemAndReloadsPrivatePhoto() throws {
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
+        let app = XCUIApplication()
+        app.launch()
+        if app.buttons["我的"].waitForExistence(timeout: 2) {
+            signOut(app)
+        }
+        try login(app, email: accounts.first, password: accounts.password)
+        tapButton(accounts.privateItem, in: app)
+        tapButton("编辑衣物", in: app)
+        let name = app.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 15))
+        let original = try XCTUnwrap(name.value as? String)
+        XCTAssertEqual(original, accounts.privateItem)
+        let updated = "Palette Edit " + String(UUID().uuidString.prefix(6))
+        name.tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: original.count))
+        name.typeText(updated)
+        tapButton("保存衣物", in: app)
+        XCTAssertTrue(app.staticTexts[updated].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.images[updated].waitForExistence(timeout: 15))
+        tapButton("返回衣橱", in: app, scrollDown: false)
+        tapButton(updated, in: app)
+        XCTAssertTrue(app.images[updated].waitForExistence(timeout: 15))
+    }
+
+    @MainActor
     private func signOut(_ app: XCUIApplication) {
         tapButton("我的", in: app, scrollDown: false)
         tapButton("退出登录", in: app)

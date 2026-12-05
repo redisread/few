@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "../src/api.ts";
+import { itemFields, parseItemFields } from "../src/items/edit-input.ts";
 import { uploadPhotos } from "../src/upload.ts";
 
 const id = "12345678-1234-4234-8234-123456789012";
@@ -268,4 +269,67 @@ test("filters only clearance statistics with validated dates for the current acc
     ["/api/stats?from=2026-11-01&to=2026-11-30", id],
     ["/api/stats", id],
   ]);
+});
+
+test("edits items with a pinned owner, validated type plan and opening revision", async () => {
+  const calls = [];
+  const api = createClient(async (path, init) => {
+    calls.push([path, init.method, init.headers.get("X-Palette-Expected-Owner"), init.body]);
+    if (path === "/api/scenes") return Response.json({ revision: 9, scenes: [] });
+    if (path.includes("/type-change?")) {
+      return Response.json({ revision: 9, itemId: id, typeId: "bottom_trousers", outfits: [] });
+    }
+    return Response.json({ id, revision: 10 });
+  }, secondId);
+
+  assert.equal((await api.scenes()).revision, 9);
+  const plan = await api.previewItemType(id, "bottom_trousers");
+  assert.equal(plan.itemId, id);
+  assert.equal(plan.revision, 9);
+  const updated = await api.updateItem(id, 9, {
+    name: "黑色长裤",
+    typeId: "bottom_trousers",
+    colorHex: "#252525",
+    priceFen: 1999,
+  });
+  assert.deepEqual(updated, { id, revision: 10 });
+  await assert.rejects(api.updateItem(id, 9, { name: "", typeId: "bottom_trousers" }));
+  assert.deepEqual(
+    calls.map(([path, method, owner]) => [path, method, owner]),
+    [
+      ["/api/scenes", "GET", secondId],
+      [`/api/items/${id}/type-change?typeId=bottom_trousers`, "GET", secondId],
+      [`/api/items/${id}`, "PATCH", secondId],
+    ],
+  );
+  const body = JSON.parse(calls[2][3]);
+  assert.equal(body.revision, 9);
+  assert.equal(body.item.priceFen, 1999);
+  assert.equal(body.item.colorHex, "#252525");
+});
+
+test("preserves exact prices and optional fields when editing an item", () => {
+  const item = {
+    imageIds: [id],
+    name: "衬衫",
+    typeId: "top_shirt",
+    seasons: ["spring"],
+    sceneIds: [],
+    brand: null,
+    colorName: null,
+    colorHex: null,
+    purchasedOn: null,
+    notes: null,
+  };
+  const zero = itemFields({ ...item, priceFen: 0 });
+  assert.equal(zero.price, "0.00");
+  assert.equal(parseItemFields(zero, item.imageIds).item.priceFen, 0);
+  assert.equal(parseItemFields({ ...zero, price: "" }, item.imageIds).item.priceFen, null);
+  const maximum = itemFields({ ...item, priceFen: Number.MAX_SAFE_INTEGER });
+  assert.equal(parseItemFields(maximum, item.imageIds).item.priceFen, Number.MAX_SAFE_INTEGER);
+  assert.match(parseItemFields({ ...zero, price: "0.001" }, item.imageIds).error, /最多两位/);
+  assert.match(
+    parseItemFields({ ...zero, purchasedOn: "2026-02-30" }, item.imageIds).error,
+    /有效日期/,
+  );
 });

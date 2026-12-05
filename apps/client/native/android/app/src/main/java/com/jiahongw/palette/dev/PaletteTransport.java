@@ -103,17 +103,17 @@ final class PaletteTransport {
         if (path == null) return false;
         return switch (method) {
             case "GET" -> path.equals("/api/auth/get-session") || path.equals("/api/items")
-                || path.equals("/api/me") || path.equals("/api/stats")
+                || path.equals("/api/me") || path.equals("/api/stats") || path.equals("/api/scenes")
                 || path.matches("/api/items/" + UUID) || path.matches("/api/assets/" + UUID + "/content")
                 || path.equals("/api/outfits") || path.matches("/api/outfits/" + UUID)
                 || path.equals("/api/clearances") || path.equals("/api/trash/batches")
-                || path.matches("/api/items/" + UUID + "/impact")
+                || path.matches("/api/items/" + UUID + "/(impact|type-change)")
                 || path.matches("/api/trash/(item|outfit|batch)/" + UUID + "/preview");
             case "POST" -> Arrays.asList("/api/auth/sign-in/email", "/api/auth/sign-out", "/api/auth/update-user",
                 "/api/bootstrap", "/api/items", "/api/assets", "/api/outfits").contains(path)
                 || path.matches("/api/items/" + UUID + "/(clearance(/restore)?|delete)")
                 || path.matches("/api/trash/(item|outfit|batch)/" + UUID + "/restore");
-            case "PATCH" -> path.matches("/api/outfits/" + UUID);
+            case "PATCH" -> path.matches("/api/(outfits|items)/" + UUID);
             case "PUT" -> path.matches("/api/assets/" + UUID + "/content");
             default -> false;
         };

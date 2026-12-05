@@ -184,7 +184,7 @@ final class PaletteTransport {
              ("GET", "/api/auth/get-session"), ("GET", "/api/items"),
              ("POST", "/api/bootstrap"), ("POST", "/api/items"), ("POST", "/api/assets"),
              ("GET", "/api/outfits"), ("POST", "/api/outfits"),
-             ("GET", "/api/clearances"), ("GET", "/api/trash/batches"):
+             ("GET", "/api/clearances"), ("GET", "/api/trash/batches"), ("GET", "/api/scenes"):
             return true
         default:
             let parts = path.split(separator: "/")
@@ -192,7 +192,7 @@ final class PaletteTransport {
                UUID(uuidString: String(parts[2])) != nil,
                path == "/" + parts.joined(separator: "/") {
                 let action = parts.dropFirst(3).joined(separator: "/")
-                return method == "GET" && action == "impact"
+                return method == "GET" && ["impact", "type-change"].contains(action)
                     || method == "POST" && ["clearance", "clearance/restore", "delete"].contains(action)
             }
             if parts.count == 5, parts[0] == "api", parts[1] == "trash",
@@ -202,7 +202,8 @@ final class PaletteTransport {
                 return method == "GET" && parts[4] == "preview"
                     || method == "POST" && parts[4] == "restore"
             }
-            if parts.count == 3, parts[0] == "api", parts[1] == "items", method == "GET" {
+            if parts.count == 3, parts[0] == "api", parts[1] == "items", ["GET", "PATCH"].contains(method),
+               path == "/" + parts.joined(separator: "/") {
                 return UUID(uuidString: String(parts[2])) != nil
             }
             if parts.count == 3, parts[0] == "api", parts[1] == "outfits",

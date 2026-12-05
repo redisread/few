@@ -1,0 +1,231 @@
+import { effect, Image, Picker, signal, Text, View } from "nsh";
+import type { Client } from "../api.ts";
+import { capturePhoto, isWeb, renderPhoto } from "../platform.ts";
+import { Action, headerRole } from "../ui.tsx";
+import { MAX_PHOTO_BYTES, MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "../upload.ts";
+
+type Photo = {
+  key: string;
+  existingId?: string;
+  draft?: UploadPhoto;
+  source?: Blob;
+  url?: string;
+  turns: number;
+  square: boolean;
+};
+
+export function createEditPhotos(
+  api: Client,
+  initialIds: string[],
+  abort: AbortSignal,
+  onBusy: (value: boolean) => void,
+  onError: (cause: unknown, fallback: string) => void,
+) {
+  const photos = signal<Photo[]>(
+    initialIds.map((id) => ({
+      existingId: id,
+      key: id,
+      turns: 0,
+      square: false,
+    })),
+  );
+  const previews = new Set<string>();
+
+  function release(url: string | undefined) {
+    if (url && previews.delete(url)) URL.revokeObjectURL(url);
+  }
+  effect(() => () => {
+    for (const url of previews) URL.revokeObjectURL(url);
+  });
+
+  async function prepare(photo: Photo, source: Blob, turns: number, square: boolean) {
+    const jpeg = await renderPhoto(source, turns, square);
+    const bytes = new Uint8Array(await jpeg.arrayBuffer());
+    abort.throwIfAborted();
+    if (!bytes.length || bytes.length > MAX_PHOTO_BYTES) throw Error("图片最大 8 MB，请换一张");
+    const url = URL.createObjectURL(jpeg);
+    previews.add(url);
+    return { ...photo, source, url, turns, square, draft: { key: photo.key, bytes } };
+  }
+
+  async function add(camera: boolean) {
+    const room = MAX_PHOTOS - photos().length;
+    if (!room) return;
+    onBusy(true);
+    try {
+      const files = camera
+        ? await capturePhoto()
+        : (
+            await Picker.pickImages({
+              multiple: room > 1,
+              limit: room,
+              maxDimension: 2048,
+              quality: 0.9,
+            })
+          ).map((entry) => entry.file);
+      abort.throwIfAborted();
+      if (files.length > room) throw Error("最多保留 5 张图片，请减少选择数量");
+      for (const file of files) {
+        const photo = await prepare(
+          { key: crypto.randomUUID(), turns: 0, square: false },
+          file,
+          0,
+          false,
+        );
+        photos.update((current) => [...current, photo]);
+      }
+    } catch (cause) {
+      onError(cause, camera ? "无法拍照，请检查相机权限" : "无法读取图片，请重新选择");
+    } finally {
+      if (!abort.aborted) onBusy(false);
+    }
+  }
+
+  async function transform(photo: Photo, rotate: boolean) {
+    onBusy(true);
+    try {
+      const source =
+        photo.source ?? (photo.existingId ? await api.image(photo.existingId, abort) : null);
+      abort.throwIfAborted();
+      if (!source) throw Error("无法读取原图");
+      const next = await prepare(
+        photo,
+        source,
+        rotate ? (photo.turns + 1) % 4 : photo.turns,
+        rotate ? photo.square : !photo.square,
+      );
+      release(photo.url);
+      photos.update((current) => current.map((entry) => (entry.key === photo.key ? next : entry)));
+    } catch (cause) {
+      onError(cause, "无法调整图片，请重试");
+    } finally {
+      if (!abort.aborted) onBusy(false);
+    }
+  }
+
+  function remove(photo: Photo) {
+    release(photo.url);
+    photos.update((current) => current.filter((entry) => entry.key !== photo.key));
+  }
+
+  function setCover(photo: Photo) {
+    photos.update((current) => [photo, ...current.filter((entry) => entry.key !== photo.key)]);
+  }
+
+  function changed() {
+    const current = photos();
+    return (
+      current.length !== initialIds.length ||
+      current.some((photo, index) => photo.draft || photo.existingId !== initialIds[index])
+    );
+  }
+
+  function updateUpload(key: string, patch: Partial<Pick<UploadPhoto, "slot" | "ready">>) {
+    photos.update((current) =>
+      current.map((photo) =>
+        photo.key === key && photo.draft
+          ? { ...photo, draft: { ...photo.draft, ...patch } }
+          : photo,
+      ),
+    );
+  }
+
+  async function uploadedIds() {
+    const current = photos();
+    const drafts = current.flatMap((photo) => (photo.draft ? [photo.draft] : []));
+    const uploaded = await uploadPhotos(api, drafts, updateUpload, abort);
+    const ids = new Map(drafts.map((draft, index) => [draft.key, uploaded[index]]));
+    return current.map((photo) => {
+      const id = photo.draft ? ids.get(photo.key) : photo.existingId;
+      if (!id) throw Error("图片上传结果无法确认");
+      return id;
+    });
+  }
+
+  async function recheckUploads() {
+    for (const photo of photos()) {
+      if (photo.draft?.ready && !(await api.hasAsset(photo.draft.ready, abort))) {
+        updateUpload(photo.key, { slot: undefined, ready: undefined });
+      }
+    }
+  }
+
+  return { photos, add, transform, remove, setCover, changed, uploadedIds, recheckUploads };
+}
+
+export function EditPhotos(props: {
+  draft: ReturnType<typeof createEditPhotos>;
+  initialPreviews: { id: string; url: string }[];
+  disabled: boolean;
+}) {
+  const photos = props.draft.photos;
+  function preview(photo: Photo) {
+    return photo.url ?? props.initialPreviews.find(({ id }) => id === photo.existingId)?.url;
+  }
+
+  return (
+    <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+      <Text role={headerRole} class="text-lg font-semibold">
+        图片 {photos().length}/{MAX_PHOTOS}
+      </Text>
+      {photos().length ? <Text>第一张为主图。</Text> : null}
+      <Each of={photos()} key={(photo) => photo.key}>
+        {(photo, index) => (
+          <View class="gap-2">
+            {preview(photo()) ? (
+              <Image
+                role="image"
+                src={preview(photo()) ?? ""}
+                accessibilityLabel={`衣物图片 ${index() + 1}`}
+                class="h-48 w-full"
+                style={{ objectFit: "contain" }}
+              />
+            ) : (
+              <Text>图片 {index() + 1} 暂无预览。</Text>
+            )}
+            <View class="flex-row flex-wrap gap-2">
+              <Action
+                label={`旋转图片 ${index() + 1}`}
+                disabled={props.disabled}
+                onPress={() => props.draft.transform(photo(), true)}
+              />
+              <Action
+                label={
+                  photo().square ? `恢复图片 ${index() + 1} 原比例` : `方形裁剪图片 ${index() + 1}`
+                }
+                disabled={props.disabled}
+                onPress={() => props.draft.transform(photo(), false)}
+              />
+              {index() > 0 ? (
+                <Action
+                  label={`将图片 ${index() + 1} 设为主图`}
+                  disabled={props.disabled}
+                  onPress={() => props.draft.setCover(photo())}
+                />
+              ) : null}
+              <Action
+                label={`移除图片 ${index() + 1}`}
+                disabled={props.disabled}
+                onPress={() => props.draft.remove(photo())}
+              />
+            </View>
+          </View>
+        )}
+      </Each>
+      <View class="flex-row flex-wrap gap-2">
+        <Action
+          label="从相册选图"
+          disabled={props.disabled || photos().length >= MAX_PHOTOS}
+          onPress={() => props.draft.add(false)}
+        />
+        {!isWeb ? (
+          <Action
+            label="拍照"
+            disabled={props.disabled || photos().length >= MAX_PHOTOS}
+            onPress={() => props.draft.add(true)}
+          />
+        ) : null}
+      </View>
+    </View>
+  );
+}
