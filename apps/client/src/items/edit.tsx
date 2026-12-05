@@ -19,7 +19,7 @@ function snapshot(item: ItemDetail) {
 
 export function ItemEditor(props: {
   api: Client;
-  item: ItemDetail;
+  item: ItemDetail & { cleared: boolean };
   initialPreviews: { id: string; url: string }[];
   exitRequest: number;
   onBusy: (active: boolean) => void;
@@ -96,7 +96,10 @@ export function ItemEditor(props: {
     try {
       const latest = await props.api.detail(item.id, abort);
       abort.throwIfAborted();
-      if (snapshot(latest) !== snapshot(item)) {
+      if (latest.cleared) {
+        saveState.set("changed");
+        error.set("该衣物已清理，当前输入已保留。请返回详情核对。");
+      } else if (snapshot(latest) !== snapshot(item)) {
         saveState.set("changed");
         error.set("该衣物已在另一端修改。当前输入已保留，请返回详情核对后再编辑。");
       } else {
@@ -125,7 +128,8 @@ export function ItemEditor(props: {
       if (draft.typeId !== item.typeId && !resolutions) {
         const plan = await props.api.previewItemType(item.id, draft.typeId, abort);
         abort.throwIfAborted();
-        if (plan.revision !== revision()) throw new ApiError(409, "衣橱已有更新，请先刷新版本。");
+        if (plan.revision !== revision())
+          throw new ApiError(409, "衣橱已有更新，请先刷新版本。", mutationConflictCodes.revision);
         if (plan.outfits.length) {
           typePlan.set(plan);
           return;
@@ -147,7 +151,11 @@ export function ItemEditor(props: {
         } catch (recheckError) {
           showError(recheckError, "无法核对图片，当前输入已保留。");
         }
-      } else if (cause instanceof ApiError && cause.status === 409) {
+      } else if (
+        cause instanceof ApiError &&
+        cause.status === 409 &&
+        (submitted || cause.code === mutationConflictCodes.revision)
+      ) {
         saveState.set("stale");
         error.set("衣橱已有更新，当前输入和照片已保留。");
       } else if (submitted && (!(cause instanceof ApiError) || cause.status >= 500)) {

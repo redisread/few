@@ -5,7 +5,6 @@ import {
   createItemSchema,
   type ItemQuery,
   itemListSchema,
-  itemResponseSchema,
   outfitCandidateResponseSchema,
   revisionInputSchema,
 } from "@palette/api/item-contracts";
@@ -135,6 +134,11 @@ export function createClient(send: Send, expectedOwner?: string) {
   });
   const imagePath = (id: string) => `/api/assets/${uuid.parse(id)}/content`;
 
+  async function detail(id: string, signal?: AbortSignal) {
+    return (await json(`/api/items/${uuid.parse(id)}`, outfitCandidateResponseSchema, { signal }))
+      .item;
+  }
+
   return {
     async session(signal?: AbortSignal) {
       const data = await json("/api/auth/get-session?disableCookieCache=true", sessionSchema, {
@@ -194,13 +198,8 @@ export function createClient(send: Send, expectedOwner?: string) {
       }
       return json(`/api/items?${query}`, itemListSchema, { signal });
     },
-    async detail(id: string, signal?: AbortSignal) {
-      return (await json(`/api/items/${uuid.parse(id)}`, itemResponseSchema, { signal })).item;
-    },
-    async outfitCandidate(id: string, signal: AbortSignal) {
-      return (await json(`/api/items/${uuid.parse(id)}`, outfitCandidateResponseSchema, { signal }))
-        .item;
-    },
+    detail,
+    outfitCandidate: detail,
     createItem(revision: number, item: unknown, signal?: AbortSignal) {
       const data = createItemSchema.parse({ revision, item });
       return json("/api/items", createdSchema, post(data, signal));

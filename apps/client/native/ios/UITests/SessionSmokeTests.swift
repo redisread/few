@@ -6,6 +6,7 @@ final class SessionSmokeTests: XCTestCase {
         let second: String
         let password: String
         let privateItem: String
+        let editableItem: String
     }
 
     @MainActor
@@ -167,16 +168,19 @@ final class SessionSmokeTests: XCTestCase {
             signOut(app)
         }
         try login(app, email: accounts.first, password: accounts.password)
-        tapButton(accounts.privateItem, in: app)
+        let alternate = "Palette Edit QA"
+        let initial = app.buttons[accounts.editableItem].waitForExistence(timeout: 5) ? accounts.editableItem : alternate
+        tapButton(initial, in: app)
         tapButton("编辑衣物", in: app)
         let name = app.textFields.firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 15))
         let original = try XCTUnwrap(name.value as? String)
-        XCTAssertEqual(original, accounts.privateItem)
-        let updated = "Palette Edit " + String(UUID().uuidString.prefix(6))
+        XCTAssertEqual(original, initial)
+        let updated = initial == accounts.editableItem ? alternate : accounts.editableItem
         name.tap()
         name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: original.count))
-        name.typeText(updated)
+        name.typeText(updated + "\n")
+        XCTAssertEqual(name.value as? String, updated)
         tapButton("保存衣物", in: app)
         XCTAssertTrue(app.staticTexts[updated].waitForExistence(timeout: 15))
         XCTAssertTrue(app.images[updated].waitForExistence(timeout: 15))

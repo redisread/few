@@ -186,6 +186,49 @@ try {
   assert.ok(revisedOutfit.items.every(({ id }) => id !== pants.id));
 
   await button("编辑衣物").click();
+  await field("品牌").fill("保存结果核对品牌");
+  const lostResult = async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    const response = await route.fetch();
+    assert.ok(response.ok(), "fixture persisted before the response was masked");
+    await route.fulfill({ status: 503, json: { message: "本地模拟保存响应丢失" } });
+  };
+  await page.route(`**/api/items/${top.id}`, lostResult);
+  await button("保存衣物").click();
+  await expect(page.getByRole("alert")).toContainText("保存结果未确认");
+  await page.unroute(`**/api/items/${top.id}`, lostResult);
+  await page.goBack();
+  await expect(heading("已编辑的衬衫")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`#item=${top.id}$`));
+  await button("编辑衣物").click();
+  await expect(field("品牌")).toHaveValue("保存结果核对品牌");
+  await button("返回衣物详情").click();
+  await expect(page).toHaveURL(new RegExp(`#item=${top.id}$`));
+
+  await button("返回衣橱").click();
+  await button("另一端改名的长裤").click();
+  await button("编辑衣物").click();
+  await field("品牌").fill("清理冲突保留的草稿");
+  const currentPants = (await fixture(`/api/items/${pants.id}`)).item;
+  await fixture(`/api/items/${pants.id}/clearance`, {
+    revision: currentPants.revision,
+    clearedOn: "2026-10-24",
+    disposition: "donated",
+    reason: "验证另一端清理",
+  });
+  await button("保存衣物").click();
+  await button("刷新版本并保留输入").click();
+  await expect(page.getByRole("alert")).toContainText("该衣物已清理，当前输入已保留");
+  await expect(field("品牌")).toHaveValue("清理冲突保留的草稿");
+  await expect(button("保存衣物")).toHaveCount(0);
+  await button("返回衣物详情").click();
+  await button("放弃修改并返回").click();
+  await expect(heading("另一端改名的长裤")).toBeVisible();
+  await expect(button("编辑衣物")).toHaveCount(0);
+  await button("返回衣橱").click();
+  await button("已编辑的衬衫").click();
+
+  await button("编辑衣物").click();
   await field("衣物名称").fill("从详情放弃的草稿");
   await button("返回衣物详情").click();
   await button("放弃修改并返回").click();

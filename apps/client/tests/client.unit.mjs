@@ -333,3 +333,21 @@ test("preserves exact prices and optional fields when editing an item", () => {
     /有效日期/,
   );
 });
+
+test("keeps the clearance state when reading a garment detail for editing", async () => {
+  const api = createClient(async (path) => {
+    assert.equal(path, `/api/items/${id}`);
+    return Response.json({
+      item: {
+        id,
+        name: "已清理衬衫",
+        typeId: "top_shirt",
+        cleared: true,
+        createdAt: 1,
+        updatedAt: 2,
+        revision: 3,
+      },
+    });
+  });
+  assert.equal((await api.detail(id)).cleared, true);
+});

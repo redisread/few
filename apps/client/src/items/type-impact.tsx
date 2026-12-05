@@ -92,7 +92,7 @@ export function TypeImpact(props: {
       </Each>
       <Action label="返回编辑" disabled={props.busy} onPress={props.onCancel} />
       <Action
-        label="确认类型变更并保存"
+        label={props.busy ? "处理中…" : "确认类型变更并保存"}
         primary
         disabled={props.busy || unresolved()}
         onPress={() =>

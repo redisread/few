@@ -173,12 +173,12 @@ export function Wardrobe(props: {
     itemEditBusy.set(false);
     if (!readBack && destination !== null) {
       navigate(destination);
-    } else if (isWeb && itemEditFollowsDetail) {
+    } else if (isWeb && itemEditFollowsDetail && destination === null) {
       returnToPreviousWebPage();
-      if (readBack) void open(item.id, false);
     } else {
-      if (isWeb) UrlScheme.setUrl(`#item=${item.id}`, { history: "replace" });
-      if (readBack) void open(item.id, false);
+      if (isWeb && deepLink() !== item.id)
+        UrlScheme.setUrl(`#item=${item.id}`, { history: "replace" });
+      void open(item.id, false);
     }
   }
 
@@ -556,14 +556,16 @@ export function Wardrobe(props: {
                   <Text role={headerRole} class="text-xl font-semibold">
                     {detail()?.name}
                   </Text>
-                  <Action
-                    label="编辑衣物"
-                    disabled={busy()}
-                    onPress={() => {
-                      const item = detail();
-                      if (item) startItemEditor(item);
-                    }}
-                  />
+                  {!detail()?.cleared ? (
+                    <Action
+                      label="编辑衣物"
+                      disabled={busy()}
+                      onPress={() => {
+                        const item = detail();
+                        if (item && !item.cleared) startItemEditor(item);
+                      }}
+                    />
+                  ) : null}
                 </View>
               ) : null}
               <Each of={privatePhotos()} key={(photo) => photo.id}>
