@@ -32,7 +32,7 @@ node apps/client/tests/run-registration-worker.mjs
 node apps/client/tests/registration-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 ```
 
-原生使用同一测试后端，串行运行以免触发共享认证限流。iOS 先用 `registration-native.mjs seed apps/client/native/ios/.local/Accounts.json` 准备合成账号，启动 `registration-native.mjs verify apps/client/native/ios/.local/Accounts.json` 等待实际重发邮件，再运行 `testRegistersAndVerifiesEmail`。Android 用相同的 seed / verify 命令准备独立夹具，然后运行 `python3 apps/client/tests/registration-android.py /path/to/adb emulator-5554 /path/to/Accounts.json`。等待邮件的脚本只访问本地测试 Worker 和真实验证链接。
+原生使用同一测试后端，串行运行以免触发共享认证限流。iOS 先运行 `node apps/client/tests/registration-native.mjs seed apps/client/native/ios/.local/Accounts.json`，再运行 `testRegistersAndVerifiesEmail`。Android 用同一 seed 命令保存一份独立的 Accounts.json，再运行 `python3 apps/client/tests/registration-android.py /path/to/adb emulator-5554 /path/to/Accounts.json`。测试在重发后打开本地邮件中的真实链接，等验证完成才继续登录。
 
 ## Web 回归
 

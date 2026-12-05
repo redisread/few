@@ -11,7 +11,9 @@ if (!secret || !/^[0-9a-f]{64}$/.test(secret)) {
 }
 const tmp = await mkdtemp(join(tmpdir(), "palette-registration-worker-"));
 let child;
+let stopping = false;
 function run(args, env = process.env) {
+  if (stopping) return Promise.resolve();
   return new Promise((resolve, reject) => {
     child = spawn("corepack", ["pnpm", "exec", ...args], {
       cwd: root,
@@ -27,6 +29,7 @@ function run(args, env = process.env) {
   });
 }
 function stop() {
+  stopping = true;
   if (child?.pid && child.exitCode === null && child.signalCode === null) {
     try {
       process.kill(-child.pid, "SIGTERM");
@@ -52,6 +55,7 @@ try {
         migrations_dir: join(root, database.migrations_dir),
       })),
       r2_buckets: bindings.r2_buckets,
+      assets: bindings.assets,
       vars: { ...bindings.vars, APP_URL: "http://localhost:5191", EMAIL_TRANSPORT: "local" },
     }),
   );

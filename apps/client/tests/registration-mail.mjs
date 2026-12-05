@@ -15,19 +15,24 @@ export async function mailFor(email) {
   return response.json();
 }
 
-export async function verifyLatestMail(email, priorCount) {
-  const messages = await mailFor(email);
-  assert.ok(
-    messages.length > priorCount,
-    "a real verification email was added to the local mailbox",
-  );
-  const link = messages.at(-1)?.match(/https?:\/\/\S+/)?.[0];
+export function verificationLink(message) {
+  const link = message?.match(/https?:\/\/\S+/)?.[0];
   assert.ok(link, "verification email contains a link");
   const url = new URL(link);
   assert.equal(url.origin, origin);
   assert.equal(url.pathname, "/api/auth/verify-email");
   assert.ok(url.searchParams.has("token"));
   assert.equal(url.searchParams.get("callbackURL"), "/login?verified=1");
+  return url;
+}
+
+export async function verifyLatestMail(email, priorCount) {
+  const messages = await mailFor(email);
+  assert.ok(
+    messages.length > priorCount,
+    "a real verification email was added to the local mailbox",
+  );
+  const url = verificationLink(messages.at(-1));
   const verified = await fetch(url, { redirect: "manual" });
   assert.equal(verified.status, 302);
   const redirect = new URL(verified.headers.get("location"), origin);

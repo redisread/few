@@ -148,6 +148,7 @@ export function createClient(send: Send, expectedOwner?: string) {
             email: email.trim(),
             password,
             rememberMe: true,
+            callbackURL: verificationCallback,
           },
           signal,
         ),

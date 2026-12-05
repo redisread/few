@@ -1,11 +1,13 @@
-import { fileURLToPath } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
-
-const projectRoot = fileURLToPath(new URL("../../../", import.meta.url));
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import web from "../../../vite.config.ts";
 
 export default {
-  root: projectRoot,
+  ...web,
   plugins: [
+    react(),
+    tailwindcss(),
     cloudflare({
       configPath: process.env.PALETTE_REGISTRATION_TEST_CONFIG,
       persistState: { path: process.env.PALETTE_REGISTRATION_TEST_STATE },

@@ -88,11 +88,16 @@ export function AuthPage({ mode }: { mode: Mode }) {
       </div>
       <h2>{text.title}</h2>
       <p className="text-muted-foreground mb-7">{text.description}</p>
-      {params.has("verified") && (
-        <p className="feedback-success" role="status">
-          邮箱已验证，请登录。
-        </p>
-      )}
+      {params.has("verified") &&
+        (params.has("error") ? (
+          <p className="feedback-error" role="alert">
+            验证链接无效或已过期，请重新发送验证邮件。
+          </p>
+        ) : (
+          <p className="feedback-success" role="status">
+            邮箱已验证，请登录。
+          </p>
+        ))}
       {params.has("reset") && (
         <p className="feedback-success" role="status">
           密码已更新，请使用新密码登录。

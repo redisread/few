@@ -3,11 +3,12 @@ import { chromium, expect } from "@playwright/test";
 import { serveWeb } from "../scripts/serve-web.mjs";
 import { localApiPrefix, localWebOrigin } from "../src/web-account.js";
 import { origin, password } from "./local-accounts.mjs";
-import { mailFor, verifyLatestMail } from "./registration-mail.mjs";
+import { mailFor, verificationLink, verifyLatestMail } from "./registration-mail.mjs";
 
 assert.ok(process.argv[2], "pass the unpacked NSH Web bundle");
 const fresh = `registration-web-${crypto.randomUUID().slice(0, 8)}@example.com`;
 const existing = `registration-existing-${crypto.randomUUID().slice(0, 8)}@example.com`;
+assert.deepEqual(await mailFor(existing), [], "start against the isolated test mailbox");
 const register = await fetch(`${origin}/api/auth/sign-up/email`, {
   method: "POST",
   headers: { Origin: origin, "Content-Type": "application/json" },
@@ -75,16 +76,33 @@ try {
   await assertNoSession();
   const sent = await mailFor(fresh);
   assert.equal(sent.length, 1);
+  const expired = verificationLink(sent[0]);
+  expired.searchParams.set("token", "invalid-test-token");
+  const failedConfirmation = await context.newPage();
+  await failedConfirmation.goto(expired.href);
+  await expect(failedConfirmation.getByRole("alert")).toContainText("验证链接无效或已过期");
+  await expect(failedConfirmation.getByText("邮箱已验证，请登录。", { exact: true })).toHaveCount(
+    0,
+  );
+  await failedConfirmation.close();
 
   await button("返回登录").click();
   await signIn(fresh, 403);
   await heading("验证邮箱").waitFor();
   await assertNoSession();
-  const beforeResend = (await mailFor(fresh)).length;
+  const beforeResend = await mailFor(fresh);
+  assert.equal(beforeResend.length, 2);
+  verificationLink(beforeResend.at(-1));
   const resend = authResponse("send-verification-email");
   await button("重新发送验证邮件").click();
   assert.equal((await resend).status(), 204);
-  await verifyLatestMail(fresh, beforeResend);
+  const redelivery = await mailFor(fresh);
+  assert.equal(redelivery.length, beforeResend.length + 1);
+  const confirmation = await context.newPage();
+  await confirmation.goto(verificationLink(redelivery.at(-1)).href);
+  assert.equal(confirmation.url(), `${origin}/login?verified=1`);
+  await expect(confirmation.getByText("邮箱已验证，请登录。", { exact: true })).toBeVisible();
+  await confirmation.close();
   await assertNoSession();
 
   await button("返回登录").click();
