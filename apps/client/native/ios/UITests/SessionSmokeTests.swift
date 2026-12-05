@@ -197,6 +197,7 @@ final class SessionSmokeTests: XCTestCase {
 
     @MainActor
     func testCreatesAndSelectsScenesInBothItemForms() throws {
+        continueAfterFailure = false
         let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
         let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
         let app = XCUIApplication()
@@ -210,10 +211,9 @@ final class SessionSmokeTests: XCTestCase {
         let first = "Hiking " + suffix
         let second = "Travel " + suffix
 
-        func enter(_ id: String, _ value: String) throws {
+        func enter(_ id: String, _ value: String) {
             let field = app.descendants(matching: .any)[id].firstMatch
             XCTAssertTrue(field.waitForExistence(timeout: 15), id)
-            _ = try XCTUnwrap(field.exists ? field : nil, id)
             for _ in 0..<5 where !field.isHittable {
                 app.swipeUp()
             }
@@ -222,21 +222,21 @@ final class SessionSmokeTests: XCTestCase {
             field.typeText(value + "\n")
         }
 
-        func create(_ scene: String) throws {
+        func create(_ scene: String) {
             tapButton("新增场景", in: app)
-            try enter("palette-input-scene-name", scene)
+            enter("palette-input-scene-name", scene)
             XCTAssertTrue(app.buttons[scene].waitForExistence(timeout: 15))
             tapButton("保存衣物", in: app)
             XCTAssertTrue(app.staticTexts[scene].waitForExistence(timeout: 15))
         }
 
         tapButton("录入衣物", in: app)
-        try enter("palette-input-item-name", item)
+        enter("palette-input-item-name", item)
         tapButton("选择衣物类型", in: app)
         tapButton("上装 · 衬衫", in: app)
-        try create(first)
+        create(first)
         tapButton("编辑衣物", in: app)
-        try create(second)
+        create(second)
         tapButton("返回衣橱", in: app, scrollDown: false)
         tapButton(item, in: app)
         XCTAssertTrue(app.staticTexts[first].waitForExistence(timeout: 15))
