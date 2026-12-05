@@ -129,7 +129,11 @@ try {
   async function login(email) {
     await page.locator('input[aria-label="邮箱地址"]').fill(email);
     await page.locator('input[aria-label="密码"]').fill(password);
-    await button("登录").click();
+    const signedIn = page.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith("/api/auth/sign-in/email"),
+    );
+    const [, response] = await Promise.all([button("登录").click(), signedIn]);
+    assert.equal(response.status(), 204, "the fixture must sign in through the NSH proxy");
     await heading("我的衣橱").waitFor();
   }
   async function detail(name) {
@@ -141,8 +145,7 @@ try {
   const wardrobeRead = page.waitForResponse((response) =>
     new URL(response.url()).pathname.endsWith("/api/items"),
   );
-  await login(first);
-  await wardrobeRead;
+  await Promise.all([login(first), wardrobeRead]);
   const beforeOutfits = sessionReads;
   await button("穿搭").click();
   await button("全部 22").waitFor();
