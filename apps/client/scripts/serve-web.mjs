@@ -20,6 +20,12 @@ const cookiePrefix = "palette_nsh_";
 const betterAuthName = /^better-auth\.[\w.-]+$/;
 const apiPath =
   /^\/api\/(?:auth\/(?:get-session|sign-in\/email|sign-out)|bootstrap|items(?:\/[0-9a-f-]{36})?|assets(?:\/[0-9a-f-]{36}\/content)?)$/i;
+const updateProfilePath = "/api/auth/update-user";
+const accountMethods = new Map([
+  ["/api/me", "GET"],
+  ["/api/stats", "GET"],
+  [updateProfilePath, "POST"],
+]);
 
 const outfitPath = /^\/api\/outfits(?:\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/i;
 
@@ -29,8 +35,8 @@ const lifecycleWrite =
   /^\/api\/(?:items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(?:clearance(?:\/restore)?|delete)|trash\/(?:item|outfit|batch)\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/restore)$/i;
 
 function allowedMethod(method, path) {
-  if (path === "/api/me" || path === "/api/stats") return method === "GET";
-  if (path === "/api/auth/update-user") return method === "POST";
+  const accountMethod = accountMethods.get(path);
+  if (accountMethod) return method === accountMethod;
   if (lifecycleRead.test(path)) return method === "GET";
   if (lifecycleWrite.test(path)) return method === "POST";
   if (outfitPath.test(path)) {
@@ -51,9 +57,8 @@ export async function serveWeb(dist) {
 
     if (url.pathname.startsWith(`${localApiPrefix}/`)) {
       const path = url.pathname.slice(localApiPrefix.length);
-      const accountPath = ["/api/me", "/api/stats", "/api/auth/update-user"].includes(path);
       if (
-        !accountPath &&
+        !accountMethods.has(path) &&
         ![apiPath, outfitPath, lifecycleRead, lifecycleWrite].some((route) => route.test(path))
       ) {
         return res.writeHead(404).end();
@@ -88,7 +93,8 @@ export async function serveWeb(dist) {
         redirect: "manual",
       });
       if (reply.status >= 300 && reply.status < 400) return res.writeHead(502).end();
-      const cookies = reply.headers.getSetCookie();
+      // 保存名称不会改变会话。迟到的资料响应不能覆盖另一个标签页的登录。
+      const cookies = path === updateProfilePath ? [] : reply.headers.getSetCookie();
       const discardAuthBody =
         reply.ok && path.startsWith("/api/auth/") && path !== "/api/auth/get-session";
       let sessionBody;

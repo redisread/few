@@ -57,7 +57,7 @@ node apps/client/tests/lifecycle-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 
 ## 我的
 
-「我的」显示登录邮箱、个人资料和数据一览，并提供回收站和退出登录。显示名称保存后与旧 Web 和 Expo 共用，演示资料只读。浏览器回归验证失败重试、读回、换号和历史导航。
+衣橱和穿搭可进入「我的」。这里显示登录邮箱、个人资料和数据一览，并提供回收站和退出登录。显示名称保存后与旧 Web 和 Expo 共用，演示资料只读。完整主导航随独立统计页迁移。浏览器回归验证失败重试、读回、换号和历史导航。
 
 ```sh
 node apps/client/tests/account-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"

@@ -72,6 +72,7 @@ try {
     await release.promise;
     await route.continue();
   });
+  const saveReply = page.waitForResponse(saveEndpoint);
   try {
     const submitted = page.waitForRequest(saveEndpoint);
     await button("保存名称").click();
@@ -83,6 +84,13 @@ try {
   } finally {
     release.resolve();
   }
+  const saved = await saveReply;
+  assert.equal(saved.status(), 204);
+  assert.equal(
+    Boolean(await saved.headerValue("set-cookie")),
+    false,
+    "profile save keeps the session cookie unchanged",
+  );
   await expect(text("资料已保存")).toBeVisible();
   await expect(name).toHaveValue("衣谱测试新名");
   await page.unroute(saveEndpoint);
