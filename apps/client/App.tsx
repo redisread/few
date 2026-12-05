@@ -158,14 +158,26 @@ function App() {
   const state = signal<State>("loading");
   const owner = signal<string | null>(null);
   const authMode = signal<AuthMode>("login");
-  const authMessage = signal("");
+  const callback = isWeb ? new URL(UrlScheme.url() ?? "http://localhost").searchParams : null;
+  const authMessage = signal(
+    callback?.get("verified") === "1" && !callback.has("error")
+      ? "邮箱已验证，请登录。"
+      : callback?.get("reset") === "1" && !callback.has("error")
+        ? "密码已更新，请使用新密码登录。"
+        : "",
+  );
   const email = signal("");
   const password = signal("");
   const working = signal(false);
-  const error = signal("");
+  const error = signal(
+    callback?.get("verified") === "1" && callback.has("error")
+      ? "验证链接无效或已过期，请重新发送验证邮件。"
+      : "",
+  );
   const logoutPending = signal(false);
   const operation = new AbortController();
   let restorePending = false;
+  let firstRestore = true;
 
   async function restore() {
     if (!connectionAvailable()) {
@@ -173,7 +185,8 @@ function App() {
       return;
     }
     working.set(true);
-    error.set("");
+    if (!firstRestore) error.set("");
+    firstRestore = false;
     try {
       await withAccountLock(async () => {
         operation.signal.throwIfAborted();
@@ -398,7 +411,7 @@ function App() {
             {state() === "unavailable" ? (
               <Text role="alert">
                 {isWeb
-                  ? "请从独立的 NSH 本地地址打开衣橱。此版本不能和旧网页共用登录域。"
+                  ? "请从已配置的衣谱网址打开客户端。"
                   : "当前原生运行环境缺少安全连接，请从已配置的宿主启动。"}
               </Text>
             ) : null}
