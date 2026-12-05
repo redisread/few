@@ -1,6 +1,6 @@
 import { createReadStream } from "node:fs";
-import { readdir, readFile, realpath, stat } from "node:fs/promises";
-import { extname, resolve, sep } from "node:path";
+import { lstat, readdir, readFile, realpath } from "node:fs/promises";
+import { extname, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 
 export const candidateOrigin = "https://127.0.0.1:5193";
@@ -36,9 +36,32 @@ export function candidateAddress(url) {
   return match ? `/#${match[1].toLowerCase() === "items" ? "item" : "outfit"}=${match[2]}` : null;
 }
 
+async function bundleAssets(root) {
+  const assets = new Map();
+  const runtimeFile = /^(?:app|nsh(?:-[a-z][a-z-]*)?)\.[a-f0-9]{10}\.(?:js|css|wasm|bin)$/;
+  const browserDir = /^browser\.[a-f0-9]{10}$/;
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    if (entry.isFile() && runtimeFile.test(entry.name)) {
+      assets.set(`/${entry.name}`, resolve(root, entry.name));
+    }
+    if (entry.isDirectory() && browserDir.test(entry.name)) {
+      const browser = resolve(root, entry.name);
+      for (const script of await readdir(browser, { withFileTypes: true })) {
+        if (script.isFile() && /^[a-z][a-z-]*\.js$/.test(script.name)) {
+          assets.set(`/${entry.name}/${script.name}`, resolve(browser, script.name));
+        }
+      }
+    }
+  }
+  if (!assets.size) throw new Error("NSH 候选包缺少运行时资源。");
+  return assets;
+}
+
 export async function candidateWeb(dist) {
   const root = await realpath(dist);
-  const index = await readFile(resolve(root, "index.html"), "utf8");
+  const indexPath = resolve(root, "index.html");
+  if (!(await lstat(indexPath)).isFile()) throw new Error("NSH 候选首页必须为普通文件。");
+  const index = await readFile(indexPath, "utf8");
   const manifest = 'href="manifest.webmanifest"';
   if (!index.includes("<head>") || !index.includes(manifest)) {
     throw new Error("NSH 候选包缺少预期的首页或安装配置。");
@@ -52,12 +75,7 @@ export async function candidateWeb(dist) {
       '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">\n</head>',
     )
     .replace("connect-src 'self' http://localhost:5191 ws://localhost:5191", "connect-src 'self'");
-  const entries = new Set(
-    (await readdir(root)).filter(
-      (name) => /^(?:app\.|nsh[.-]|browser\.)/.test(name) && !/\.(?:br|gz)$/.test(name),
-    ),
-  );
-  if (!entries.size) throw new Error("NSH 候选包缺少运行时资源。");
+  const assets = await bundleAssets(root);
   const host = new URL(candidateOrigin).host;
   const csp = [
     "default-src 'self'",
@@ -106,13 +124,12 @@ export async function candidateWeb(dist) {
             res.writeHead(302, { Location: address, "Cache-Control": "no-store" }).end();
             return;
           }
-          const path = decodeURIComponent(url.pathname);
-          if (!entries.has(path.split("/")[1])) {
+          const file = assets.get(url.pathname);
+          if (!file) {
             next();
             return;
           }
-          const file = await realpath(resolve(root, `.${path}`)).catch(() => null);
-          if (!file?.startsWith(root + sep) || !(await stat(file)).isFile()) {
+          if ((await realpath(file).catch(() => null)) !== file) {
             res.writeHead(404).end();
             return;
           }

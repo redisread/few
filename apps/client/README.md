@@ -44,7 +44,7 @@ NODE_EXTRA_CA_CERTS="$candidate_dir/cert.pem" \
 
 候选沿用 `/manifest.webmanifest` 的 `id=/`、`start_url=/`、`scope=/` 和图标。使用安装后启动测试可在命令末尾加 `--install`，用桌面 Chromium 开发者协议安装，在临时浏览器配置中选择独立窗口，确认启动地址和登录后卸载。验收使用同一临时浏览器配置中新装的候选。已安装的生产主屏幕图标升级、Safari 及手机真机安装尚未验收。
 
-无查询参数的衣物和穿搭详情书签会转到 NSH 内相同记录。含筛选参数的首页、尚未映射的旧路径和重置令牌页仍由同一候选域的旧 Web 处理。验证成功后的登录页与重置成功后的登录页回到 NSH。候选测试入口只为标记为 NSH 的成功会话读写裁减认证响应，沿用 Worker 校验、Secure HttpOnly Cookie 和账号归属检查。现有本地 HTTP NSH 代理仍按自己的 Cookie 作用域工作。
+验收覆盖 `/`、`/items/:id`、`/outfits/:id` 和 `/?q=…`。无查询参数的衣物和穿搭详情书签会转到 NSH 内相同记录。含筛选参数的首页、尚未映射的旧路径和重置令牌页仍由同一候选域的旧 Web 处理。验证成功后的登录页与重置成功后的登录页回到 NSH。候选测试入口只为标记为 NSH 的成功会话读写裁减认证响应，沿用 Worker 校验、Secure HttpOnly Cookie 和账号归属检查。现有本地 HTTP NSH 代理仍按自己的 Cookie 作用域工作。
 
 ## 邮箱注册、验证和找回密码
 

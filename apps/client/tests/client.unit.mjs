@@ -649,6 +649,16 @@ test("HTTPS candidate maps known bookmarks and leaves old filters and reset link
   assert.equal(route("/login?verified=1&error=invalid"), "shell");
   assert.equal(route(`/items/${id}`), `/#item=${id}`);
   assert.equal(route(`/outfits/${id}`), `/#outfit=${id}`);
+  const sections = {
+    outfits: "outfit",
+    account: "account",
+    stats: "stats",
+    trash: "trash",
+    clearances: "clearances",
+  };
+  for (const [pathname, hash] of Object.entries(sections)) {
+    assert.equal(route(`/${pathname}`), `/#${hash}`);
+  }
   assert.equal(route("/?q=coat"), null);
   assert.equal(route("/reset-password?token=fixture"), null);
   assert.equal(route("/login?returnTo=%2Fstats"), null);
