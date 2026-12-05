@@ -34,6 +34,8 @@ await create({
 });
 await create({ name: "场景外衬衫", brand: "青竹", typeId: "top_shirt", seasons: ["winter"] });
 
+await create({ name: "A..B 其他上装", typeId: "top_other" });
+
 const server = await serveWeb(dist);
 const browser = await chromium.launch();
 try {
@@ -41,6 +43,15 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
   const wardrobeResponses = [];
+  const listOwnerHeaders = [];
+  page.on("request", (request) => {
+    if (
+      request.method() === "GET" &&
+      /\/api\/(items|scenes)$/.test(new URL(request.url()).pathname)
+    ) {
+      listOwnerHeaders.push(request.headers()["x-palette-expected-owner"]);
+    }
+  });
   page.on("response", (response) => {
     const url = new URL(response.url());
     if (/\/api\/(items|scenes|auth\/get-session)$/.test(url.pathname)) {
@@ -78,6 +89,29 @@ try {
   await page.goto(origin);
   await login(first);
   await expect(button("场景外衬衫")).toBeVisible();
+  await button("筛选").click();
+  await button("春").click();
+  await button("夏").click();
+  await expect(button("春")).toContainText("已选 春");
+  await expect(button("夏")).toContainText("已选 夏");
+  const seasonsOnly = itemResponse({
+    q: null,
+    scene: null,
+    category: null,
+    type: null,
+    season: "spring,summer",
+  });
+  await button("应用筛选").click();
+  assert.equal((await (await seasonsOnly).json()).totalCount, 32);
+  await expect(button("组合长裤")).toBeVisible();
+  await expect(button("第一层衬衫")).toHaveCount(0);
+  await button("筛选").click();
+  await button("不限季节").click();
+  const noSeasons = itemResponse({ season: null });
+  await button("应用筛选").click();
+  assert.equal((await (await noSeasons).json()).totalCount, 38);
+  await expect(button("场景外衬衫")).toBeVisible();
+
   await button("筛选").click();
   await button("合成排练").click();
   await expect(button("合成排练")).toHaveAttribute("aria-pressed", "true");
@@ -163,7 +197,14 @@ try {
   await expect(button("组合长裤")).toHaveCount(0);
   await button("刷新衣橱").click();
   await expect(page.getByText("没有符合条件的衣物")).toBeVisible();
+  await button("筛选").click();
+  await button("上装").click();
+  await expect(button("上装")).toContainText("已选 上装");
   await button("清除筛选").click();
+  await expect(page.getByRole("heading", { name: "筛选衣物" })).toHaveCount(0);
+  await button("筛选").click();
+  await expect(button("全部大类")).toHaveAttribute("aria-pressed", "true");
+  await button("取消筛选").click();
   await expect(searchBox).toHaveValue("");
   await expect(button("场景外衬衫")).toBeVisible();
 
@@ -173,15 +214,29 @@ try {
   assert.equal((await (await searchedByName).json()).totalCount, 1);
   await expect(button("场景外衬衫")).toBeVisible();
 
-  await searchBox.fill("青竹");
+  await searchBox.fill("A..B");
+  const dotted = itemResponse({ q: "A..B" });
   await button("搜索").click();
-  await expect(button("组合长裤")).toBeVisible();
+  assert.equal((await (await dotted).json()).totalCount, 1);
+  await button("筛选").click();
+  await button("上装 · 其他").click();
+  const otherType = itemResponse({ q: "A..B", type: "top_other", category: null });
+  await button("应用筛选").click();
+  assert.equal((await (await otherType).json()).totalCount, 1);
+  await expect(button("A..B 其他上装")).toBeVisible();
+  const firstOwner = listOwnerHeaders[0];
+  assert.ok(firstOwner && listOwnerHeaders.every((owner) => owner === firstOwner));
+
   await button("我的").click();
   await button("退出登录").click();
   await login(second);
   await expect(searchBox).toHaveValue("");
   await expect(page.getByText("衣橱暂无衣物")).toBeVisible();
-  await expect(button("组合长裤")).toHaveCount(0);
+  await expect(button("A..B 其他上装")).toHaveCount(0);
+  await button("筛选").click();
+  await expect(button("全部类型")).toHaveAttribute("aria-pressed", "true");
+  const secondOwner = listOwnerHeaders.at(-1);
+  assert.ok(secondOwner && secondOwner !== firstOwner);
   console.log("衣橱搜索、组合筛选、分页重置、详情返回与换号隔离通过");
 } finally {
   await browser.close();

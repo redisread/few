@@ -171,14 +171,14 @@ export function Wardrobe(props: {
     const { category, type, seasons, scene } = filters();
     const query = { q: appliedSearch(), category, type, season: seasons.join(","), scene };
     try {
-      const result = await forOwner(() => props.api.list(cursor, signal, query));
+      const result = await props.lifecycleApi.list(cursor, signal, query);
       signal.throwIfAborted();
       const previous = cursor ? list() : null;
       if (!previous) {
         list.set(result);
       } else if (previous.revision !== result.revision) {
         list.set(null);
-        const fresh = await forOwner(() => props.api.list(null, signal, query));
+        const fresh = await props.lifecycleApi.list(null, signal, query);
         signal.throwIfAborted();
         list.set(fresh);
       } else {
@@ -211,7 +211,7 @@ export function Wardrobe(props: {
     loadingScenes.set(true);
     sceneError.set("");
     try {
-      const result = await forOwner(() => props.api.scenes(signal));
+      const result = await props.lifecycleApi.scenes(signal);
       signal.throwIfAborted();
       scenes.set(result.scenes);
     } catch (cause) {
@@ -227,7 +227,7 @@ export function Wardrobe(props: {
     if (detailScenesLoading()) return;
     detailScenesLoading.set(true);
     try {
-      const { scenes } = await props.api.scenes(signal);
+      const { scenes } = await props.lifecycleApi.scenes(signal);
       if (!signal.aborted) detailScenes.set(scenes);
     } catch (cause) {
       if (!signal.aborted && isAccountError(cause)) props.onAccountChange();
@@ -936,16 +936,11 @@ export function Wardrobe(props: {
                   scenes={scenes()}
                   sceneError={sceneError()}
                   disabled={busy()}
+                  canClear={isFiltered()}
                   onOpen={loadFilterScenes}
                   onApply={(next) => applyQuery(search(), next)}
+                  onClear={() => applyQuery("", { seasons: [] })}
                 />
-                {isFiltered() ? (
-                  <Action
-                    label="清除筛选"
-                    disabled={busy()}
-                    onPress={() => applyQuery("", { seasons: [] })}
-                  />
-                ) : null}
               </View>
               {!list() && busy() ? (
                 <Text accessibilityLiveRegion="polite">正在读取衣橱…</Text>
