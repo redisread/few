@@ -1,8 +1,8 @@
-import { effect, signal, Text, UrlScheme, untracked, View } from "nsh";
-import { accountLocation, observeWebAddress } from "../account-route.ts";
+import { effect, signal, Text, untracked, View } from "nsh";
+import { observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client, type OutfitFilter } from "../api.ts";
+import { type Navigation, observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
-import { isWeb } from "../platform.ts";
 import { Action, headerRole } from "../ui.tsx";
 import { OutfitEditor } from "./editor.tsx";
 import {
@@ -24,16 +24,14 @@ const filters = [
 ] as const;
 
 type List = Awaited<ReturnType<Client["outfits"]>>;
-type Screen =
+type OutfitScreen =
   | { kind: "list" }
   | { kind: "detail"; id: string }
   | { kind: "edit"; outfit: Detail | null };
 
-export function Outfits(
-  props: OwnerProps & { onAccount: (updateAddress?: boolean) => void; onWardrobe: () => void },
-) {
+export function Outfits(props: OwnerProps & { navigation: Navigation }) {
   let activeRead = new AbortController();
-  const screen = signal<Screen>({ kind: "list" });
+  const screen = signal<OutfitScreen>({ kind: "list" });
   const list = signal<List | null>(null);
   const filter = signal<OutfitFilter>("all");
   const detail = signal<Detail | null>(null);
@@ -114,28 +112,32 @@ export function Outfits(
         const id = view.outfit?.id ?? null;
         if (destination === null || destination.id !== id) setOutfitLocation(id);
       } else if (!destination) {
-        if (accountLocation()) props.onAccount(false);
-        else props.onWardrobe();
+        props.navigation.followAddress();
       } else if (destination.id) {
         if (view.kind !== "detail" || view.id !== destination.id) open(destination.id, false);
       } else if (view.kind !== "list") showList(false);
     });
+    const stopBack = observeAndroidBack(() => {
+      if (screen().kind !== "detail") return false;
+      showList();
+      return true;
+    });
     return () => {
       off();
+      stopBack();
       activeRead.abort();
     };
   });
 
+  effect(() => {
+    props.navigation.setAvailability("outfits", screen().kind === "edit" ? "hidden" : "available");
+  });
+
   return (
-    <View class="gap-5">
-      <View class="flex-row flex-wrap items-center justify-between gap-3">
-        <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
-          穿搭
-        </Text>
-        {screen().kind !== "edit" ? (
-          <Action label="我的" onPress={() => props.onAccount()} />
-        ) : null}
-      </View>
+    <>
+      <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
+        穿搭
+      </Text>
       {error() ? (
         <Text role="alert" class="text-[#9A332D]">
           {error()}
@@ -182,13 +184,6 @@ export function Outfits(
       ) : (
         <View class="gap-4">
           <View class="flex-row flex-wrap gap-2">
-            <Action
-              label="衣橱"
-              onPress={() => {
-                if (isWeb) UrlScheme.setUrl("#", { history: "push" });
-                props.onWardrobe();
-              }}
-            />
             <Action
               label="新建穿搭"
               disabled={busy()}
@@ -256,7 +251,7 @@ export function Outfits(
           ) : null}
         </View>
       )}
-    </View>
+    </>
   );
 }
 

@@ -1,12 +1,17 @@
 import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/garment-types";
 import { itemInputSchema } from "@palette/api/item-input";
 import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
-import { accountLocation, observeWebAddress } from "./account-route.ts";
+import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { ClearanceHistory } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
-import { outfitLocation } from "./outfits/route.ts";
+import {
+  currentPage,
+  type Navigation,
+  observeAndroidBack,
+  setItemDraftLocation,
+} from "./navigation.ts";
 import { isAccountError, withOwner } from "./owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
 import { Action, Field, headerRole } from "./ui.tsx";
@@ -14,7 +19,7 @@ import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
 
 type ItemList = Awaited<ReturnType<Client["list"]>>;
 type Item = Awaited<ReturnType<Client["detail"]>>;
-type Destination = { page: "wardrobe"; id: string } | { page: "outfits" } | { page: "account" };
+type Destination = { id: string } | "other-section";
 type Photo = UploadPhoto & { url: string; file: Blob; turns: number; square: boolean };
 
 function deepLink() {
@@ -29,15 +34,17 @@ export function Wardrobe(props: {
   api: Client;
   lifecycleApi: Client;
   owner: string;
-  onAccount: (updateAddress?: boolean) => void;
-  onOutfits: (updateAddress?: boolean) => void;
+  navigation: Navigation;
+  fromStats: boolean;
+  onFinishCreation: (restoreOrigin: boolean) => void;
+  onRestoreCreationAddress: () => void;
   onAccountChange: () => void;
 }) {
   const list = signal<ItemList | null>(null);
   const detail = signal<Item | null>(null);
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
   const itemId = signal(deepLink());
-  const editing = signal(false);
+  const editing = signal(props.fromStats);
   const lifecycle = signal<ItemAction | "history" | null>(null);
   const lifecycleBusy = signal(false);
   const confirmDiscard = signal(false);
@@ -48,6 +55,7 @@ export function Wardrobe(props: {
   const busy = signal(false);
   const error = signal("");
   const saveUnknown = signal(false);
+  const returnsToStats = () => props.fromStats && !saveUnknown();
   const lifetime = new AbortController();
   const urls = new Set<string>();
   let read = new AbortController();
@@ -136,9 +144,16 @@ export function Wardrobe(props: {
   }
 
   function navigate(destination: Destination) {
-    if (destination.page === "outfits") props.onOutfits(false);
-    else if (destination.page === "account") props.onAccount(false);
+    props.onFinishCreation(false);
+    if (destination === "other-section") props.navigation.followAddress();
     else void open(destination.id, false);
+  }
+
+  function restoreEditorAddress() {
+    if (props.fromStats) {
+      props.onRestoreCreationAddress();
+      setItemDraftLocation();
+    } else UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
   }
 
   function resetDraft() {
@@ -154,8 +169,12 @@ export function Wardrobe(props: {
   }
 
   function closeEditor() {
+    if (busy()) return;
     if (name() || photos().length || type()) confirmDiscard.set(true);
-    else resetDraft();
+    else {
+      resetDraft();
+      props.onFinishCreation(true);
+    }
   }
 
   async function addPhotos(camera: boolean) {
@@ -261,6 +280,7 @@ export function Wardrobe(props: {
       });
       lifetime.signal.throwIfAborted();
       resetDraft();
+      props.onFinishCreation(false);
       await open(result.id);
     } catch (cause) {
       if (submitted && (!(cause instanceof ApiError) || cause.status >= 500)) {
@@ -276,21 +296,18 @@ export function Wardrobe(props: {
 
   effect(() => {
     untracked(() => {
-      void refresh();
+      if (!props.fromStats) void refresh();
       const id = itemId();
       if (id) void open(id, false);
     });
     const stopNavigation = observeWebAddress(() => {
-      const destination: Destination = accountLocation()
-        ? { page: "account" }
-        : outfitLocation()
-          ? { page: "outfits" }
-          : { page: "wardrobe", id: deepLink() };
+      const destination: Destination =
+        currentPage() === "wardrobe" ? { id: deepLink() } : "other-section";
       if (lifecycleBusy()) {
         UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
       } else if (editing()) {
         if (busy()) {
-          UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
+          restoreEditorAddress();
         } else if (name() || photos().length || type()) {
           requestedDestination = destination;
           confirmDiscard.set(true);
@@ -302,8 +319,20 @@ export function Wardrobe(props: {
         navigate(destination);
       }
     });
+    const stopBack = observeAndroidBack(() => {
+      if (lifecycle()) return true;
+      if (editing()) {
+        if (confirmDiscard()) confirmDiscard.set(false);
+        else closeEditor();
+        return true;
+      }
+      if (!itemId()) return false;
+      void open("");
+      return true;
+    });
     return () => {
       stopNavigation();
+      stopBack();
       lifetime.abort();
       read.abort();
       for (const url of urls) URL.revokeObjectURL(url);
@@ -311,215 +340,244 @@ export function Wardrobe(props: {
     };
   });
 
+  effect(() => {
+    props.navigation.setAvailability(
+      "wardrobe",
+      editing() ? "hidden" : lifecycle() ? "disabled" : "available",
+    );
+  });
+
   return (
-    <View class="gap-5">
-      <View class="flex-row items-center justify-between gap-3">
-        <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
-          我的衣橱
-        </Text>
-        {!editing() ? <Action label="我的" onPress={() => props.onAccount()} /> : null}
-      </View>
-      {error() ? (
-        <Text role="alert" class="text-[#9A332D]">
-          {error()}
-        </Text>
-      ) : null}
-      {editing() ? (
-        <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-4">
-          <Text role={headerRole} class="text-xl font-semibold">
-            录入衣物
+    <>
+      {!isWeb || lifecycle() !== "history" ? (
+        <View class="gap-5">
+          <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
+            我的衣橱
           </Text>
-          <Field
-            label="衣物名称"
-            limit={100}
-            value={name()}
-            onChange={name.set}
-            disabled={busy() || confirmDiscard() || saveUnknown()}
-          />
-          <Action
-            label={
-              type()
-                ? (garmentTypes.find(({ id }) => id === type())?.name ?? "衣物类型")
-                : "选择衣物类型"
-            }
-            onPress={() => showTypes.update((value) => !value)}
-            disabled={busy() || confirmDiscard() || saveUnknown()}
-          />
-          {showTypes() ? (
-            <View class="flex-row flex-wrap gap-2">
-              <Each of={garmentTypes} key={(entry) => entry.id}>
-                {(entry) => (
+          {error() ? (
+            <Text role="alert" class="text-[#9A332D]">
+              {error()}
+            </Text>
+          ) : null}
+          {editing() ? (
+            <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-4">
+              <Text role={headerRole} class="text-xl font-semibold">
+                录入衣物
+              </Text>
+              <Field
+                label="衣物名称"
+                limit={100}
+                value={name()}
+                onChange={name.set}
+                disabled={busy() || confirmDiscard() || saveUnknown()}
+              />
+              <Action
+                label={
+                  type()
+                    ? (garmentTypes.find(({ id }) => id === type())?.name ?? "衣物类型")
+                    : "选择衣物类型"
+                }
+                onPress={() => showTypes.update((value) => !value)}
+                disabled={busy() || confirmDiscard() || saveUnknown()}
+              />
+              {showTypes() ? (
+                <View class="flex-row flex-wrap gap-2">
+                  <Each of={garmentTypes} key={(entry) => entry.id}>
+                    {(entry) => (
+                      <Action
+                        label={`${categoryLabels[entry().category]} · ${entry().name}`}
+                        disabled={busy() || confirmDiscard() || saveUnknown()}
+                        onPress={() => {
+                          type.set(entry().id);
+                          showTypes.set(false);
+                        }}
+                      />
+                    )}
+                  </Each>
+                </View>
+              ) : null}
+              <View class="flex-row flex-wrap gap-2">
+                <Action
+                  label="从相册选图"
+                  onPress={() => addPhotos(false)}
+                  disabled={
+                    busy() || confirmDiscard() || saveUnknown() || photos().length >= MAX_PHOTOS
+                  }
+                />
+                {!isWeb ? (
                   <Action
-                    label={`${categoryLabels[entry().category]} · ${entry().name}`}
-                    disabled={busy() || confirmDiscard() || saveUnknown()}
+                    label="拍照"
+                    onPress={() => addPhotos(true)}
+                    disabled={
+                      busy() || confirmDiscard() || saveUnknown() || photos().length >= MAX_PHOTOS
+                    }
+                  />
+                ) : null}
+              </View>
+              <Each of={photos()} key={(photo) => photo.key}>
+                {(photo, index) => (
+                  <View class="gap-2">
+                    <Image
+                      role="image"
+                      src={photo().url}
+                      accessibilityLabel={`衣物图片 ${index() + 1}`}
+                      class="w-full h-48"
+                      style={{ objectFit: "contain" }}
+                    />
+                    <View class="flex-row flex-wrap gap-2">
+                      <Action
+                        label="旋转 90°"
+                        onPress={() => editPhoto(photo(), true)}
+                        disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
+                      />
+                      <Action
+                        label={photo().square ? "恢复原比例" : "裁成正方形"}
+                        onPress={() => editPhoto(photo(), false)}
+                        disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
+                      />
+                      <Action
+                        label="移除图片"
+                        onPress={() => {
+                          release(photo().url);
+                          photos.update((all) => all.filter(({ key }) => key !== photo().key));
+                        }}
+                        disabled={busy() || confirmDiscard() || saveUnknown()}
+                      />
+                    </View>
+                    {photo().ready ? <Text>已上传</Text> : null}
+                  </View>
+                )}
+              </Each>
+              {saveUnknown() ? (
+                <Text role="alert">请确认衣橱里是否已有该衣物，再决定是否重新录入。</Text>
+              ) : null}
+              {confirmDiscard() ? (
+                <View class="gap-2">
+                  <Text>离开会丢弃此录入草稿。</Text>
+                  <Action
+                    label="放弃草稿并返回"
+                    disabled={busy()}
                     onPress={() => {
-                      type.set(entry().id);
-                      showTypes.set(false);
+                      const destination = requestedDestination;
+                      const returnToStats = returnsToStats();
+                      resetDraft();
+                      if (destination !== null) navigate(destination);
+                      else if (returnToStats) props.onFinishCreation(true);
+                      else if (props.fromStats) {
+                        if (isWeb) UrlScheme.setUrl("#", { history: "replace" });
+                        navigate({ id: "" });
+                      } else void refresh();
                     }}
+                  />
+                  <Action
+                    label="继续编辑"
+                    onPress={() => {
+                      if (requestedDestination !== null && isWeb) {
+                        restoreEditorAddress();
+                      }
+                      requestedDestination = null;
+                      confirmDiscard.set(false);
+                    }}
+                  />
+                </View>
+              ) : (
+                <View class="flex-row flex-wrap gap-2">
+                  <Action
+                    label={busy() ? "处理中…" : "保存衣物"}
+                    onPress={save}
+                    disabled={busy() || confirmDiscard() || saveUnknown()}
+                    primary
+                  />
+                  <Action
+                    label={returnsToStats() ? "返回统计" : "返回衣橱"}
+                    onPress={closeEditor}
+                    disabled={busy()}
+                  />
+                </View>
+              )}
+            </View>
+          ) : itemId() ? (
+            <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+              <Action label="返回衣橱" onPress={() => open("")} />
+              {detail() ? (
+                <Text role={headerRole} class="text-xl font-semibold">
+                  {detail()?.name}
+                </Text>
+              ) : null}
+              <Each of={privatePhotos()} key={(photo) => photo.id}>
+                {(photo, index) => (
+                  <Image
+                    role="image"
+                    src={photo().url}
+                    accessibilityLabel={
+                      index() === 0 ? detail()?.name : `${detail()?.name} · 图片 ${index() + 1}`
+                    }
+                    class="w-full h-64"
+                    style={{ objectFit: "contain" }}
                   />
                 )}
               </Each>
-            </View>
-          ) : null}
-          <View class="flex-row flex-wrap gap-2">
-            <Action
-              label="从相册选图"
-              onPress={() => addPhotos(false)}
-              disabled={
-                busy() || confirmDiscard() || saveUnknown() || photos().length >= MAX_PHOTOS
-              }
-            />
-            {!isWeb ? (
-              <Action
-                label="拍照"
-                onPress={() => addPhotos(true)}
-                disabled={
-                  busy() || confirmDiscard() || saveUnknown() || photos().length >= MAX_PHOTOS
-                }
-              />
-            ) : null}
-          </View>
-          <Each of={photos()} key={(photo) => photo.key}>
-            {(photo, index) => (
-              <View class="gap-2">
-                <Image
-                  role="image"
-                  src={photo().url}
-                  accessibilityLabel={`衣物图片 ${index() + 1}`}
-                  class="w-full h-48"
-                  style={{ objectFit: "contain" }}
-                />
+              {detail() ? (
                 <View class="flex-row flex-wrap gap-2">
                   <Action
-                    label="旋转 90°"
-                    onPress={() => editPhoto(photo(), true)}
-                    disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
+                    label="清理衣物"
+                    onPress={() => lifecycle.set("clear")}
+                    disabled={busy()}
                   />
                   <Action
-                    label={photo().square ? "恢复原比例" : "裁成正方形"}
-                    onPress={() => editPhoto(photo(), false)}
-                    disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
+                    label="移入回收站"
+                    onPress={() => lifecycle.set("delete")}
+                    disabled={busy()}
                   />
-                  <Action
-                    label="移除图片"
-                    onPress={() => {
-                      release(photo().url);
-                      photos.update((all) => all.filter(({ key }) => key !== photo().key));
-                    }}
-                    disabled={busy() || confirmDiscard() || saveUnknown()}
-                  />
+                  <Text>不再使用的衣物可清理留档，误录的衣物可移入回收站。</Text>
                 </View>
-                {photo().ready ? <Text>已上传</Text> : null}
-              </View>
-            )}
-          </Each>
-          {saveUnknown() ? (
-            <Text role="alert">请确认衣橱里是否已有该衣物，再决定是否重新录入。</Text>
-          ) : null}
-          {confirmDiscard() ? (
-            <View class="gap-2">
-              <Text>离开会丢弃此录入草稿。</Text>
-              <Action
-                label="放弃草稿并返回"
-                disabled={busy()}
-                onPress={() => {
-                  const destination = requestedDestination;
-                  resetDraft();
-                  if (destination === null) void refresh();
-                  else navigate(destination);
-                }}
-              />
-              <Action
-                label="继续编辑"
-                onPress={() => {
-                  if (requestedDestination !== null && isWeb) {
-                    UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
-                  }
-                  requestedDestination = null;
-                  confirmDiscard.set(false);
-                }}
-              />
+              ) : null}
+              {error() ? (
+                <Action label="重新加载详情" onPress={() => open(itemId(), false)} />
+              ) : null}
             </View>
           ) : (
-            <View class="flex-row flex-wrap gap-2">
-              <Action
-                label={busy() ? "处理中…" : "保存衣物"}
-                onPress={save}
-                disabled={busy() || confirmDiscard() || saveUnknown()}
-                primary
-              />
-              <Action label="返回衣橱" onPress={closeEditor} disabled={busy()} />
+            <View class="gap-3">
+              <View class="flex-row flex-wrap gap-2">
+                <Action
+                  label="录入衣物"
+                  onPress={() => {
+                    error.set("");
+                    editing.set(true);
+                  }}
+                  primary
+                />
+                <Action
+                  label="清理历史"
+                  onPress={() => lifecycle.set("history")}
+                  disabled={busy()}
+                />
+                <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
+              </View>
+              {!list() && busy() ? (
+                <Text accessibilityLiveRegion="polite">正在读取衣橱…</Text>
+              ) : null}
+              {list()?.items.length === 0 ? <Text>衣橱暂无衣物</Text> : null}
+              <Each of={list()?.items} key={(item) => item.id}>
+                {(item) => (
+                  <Action label={item().name} onPress={() => open(item().id)} disabled={busy()} />
+                )}
+              </Each>
+              {list()?.nextCursor ? (
+                <Action
+                  label="加载更多"
+                  onPress={() => refresh(list()?.nextCursor)}
+                  disabled={busy()}
+                />
+              ) : null}
             </View>
           )}
         </View>
-      ) : itemId() ? (
-        <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
-          <Action label="返回衣橱" onPress={() => open("")} />
-          {detail() ? (
-            <Text role={headerRole} class="text-xl font-semibold">
-              {detail()?.name}
-            </Text>
-          ) : null}
-          <Each of={privatePhotos()} key={(photo) => photo.id}>
-            {(photo, index) => (
-              <Image
-                role="image"
-                src={photo().url}
-                accessibilityLabel={
-                  index() === 0 ? detail()?.name : `${detail()?.name} · 图片 ${index() + 1}`
-                }
-                class="w-full h-64"
-                style={{ objectFit: "contain" }}
-              />
-            )}
-          </Each>
-          {detail() ? (
-            <View class="flex-row flex-wrap gap-2">
-              <Action label="清理衣物" onPress={() => lifecycle.set("clear")} disabled={busy()} />
-              <Action
-                label="移入回收站"
-                onPress={() => lifecycle.set("delete")}
-                disabled={busy()}
-              />
-              <Text>不再使用的衣物可清理留档，误录的衣物可移入回收站。</Text>
-            </View>
-          ) : null}
-          {error() ? <Action label="重新加载详情" onPress={() => open(itemId(), false)} /> : null}
-        </View>
-      ) : (
-        <View class="gap-3">
-          <View class="flex-row flex-wrap gap-2">
-            <Action
-              label="录入衣物"
-              onPress={() => {
-                error.set("");
-                editing.set(true);
-              }}
-              primary
-            />
-            <Action label="穿搭" onPress={() => props.onOutfits()} />
-            <Action label="清理历史" onPress={() => lifecycle.set("history")} disabled={busy()} />
-            <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
-          </View>
-          {!list() && busy() ? <Text accessibilityLiveRegion="polite">正在读取衣橱…</Text> : null}
-          {list()?.items.length === 0 ? <Text>衣橱暂无衣物</Text> : null}
-          <Each of={list()?.items} key={(item) => item.id}>
-            {(item) => (
-              <Action label={item().name} onPress={() => open(item().id)} disabled={busy()} />
-            )}
-          </Each>
-          {list()?.nextCursor ? (
-            <Action
-              label="加载更多"
-              onPress={() => refresh(list()?.nextCursor)}
-              disabled={busy()}
-            />
-          ) : null}
-        </View>
-      )}
+      ) : null}
       {lifecycle() ? (
         <LifecycleDialog
           title={lifecycle() === "history" ? "清理历史" : "确认衣物操作"}
+          showMainNavigation={lifecycle() === "history"}
           busy={lifecycleBusy()}
           onClose={closeLifecycle}
         >
@@ -544,6 +602,6 @@ export function Wardrobe(props: {
           ) : null}
         </LifecycleDialog>
       ) : null}
-    </View>
+    </>
   );
 }

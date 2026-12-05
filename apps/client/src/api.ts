@@ -23,6 +23,7 @@ import {
   statsSchema,
   trashBatchesSchema,
 } from "@palette/api/responses";
+import { type StatsQuery, statsQuerySchema } from "@palette/api/stats";
 import { z } from "zod";
 
 const sessionSchema = z
@@ -137,8 +138,12 @@ export function createClient(send: Send, expectedOwner?: string) {
       await expectOk(reply);
       await reply.body?.cancel();
     },
-    stats(signal?: AbortSignal) {
-      return json("/api/stats", statsSchema, { signal });
+    stats(signal?: AbortSignal, filter: StatsQuery = {}) {
+      const { from, to } = statsQuerySchema.parse(filter);
+      const query = new URLSearchParams();
+      if (from) query.set("from", from);
+      if (to) query.set("to", to);
+      return json(query.size ? `/api/stats?${query}` : "/api/stats", statsSchema, { signal });
     },
     bootstrap(signal: AbortSignal) {
       return json("/api/bootstrap", bootstrapSchema, post({}, signal));

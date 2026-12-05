@@ -1,9 +1,11 @@
 import { Scroll, View } from "nsh";
 import { Dialog } from "nsh/base";
+import { isWeb } from "../platform.ts";
 
 export function LifecycleDialog(props: {
   title: string;
   busy?: boolean;
+  showMainNavigation?: boolean;
   onClose: () => void;
   children: Parameters<typeof Dialog>[0]["children"];
 }) {
@@ -12,7 +14,11 @@ export function LifecycleDialog(props: {
       open
       animation="none"
       presentation="pageSheet"
-      class="flex-1 bg-[#F6F5EE]"
+      class={
+        isWeb && props.showMainNavigation
+          ? "mb-20 mt-14 w-full max-w-2xl flex-1 self-center bg-[#F6F5EE] md:mb-4 md:mt-32"
+          : "flex-1 bg-[#F6F5EE]"
+      }
       accessibilityLabel={props.title}
       closeOnBackdropPress={false}
       closeOnEscape={!props.busy}

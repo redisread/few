@@ -3,6 +3,7 @@ package com.jiahongw.palette.dev;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.util.Base64;
@@ -57,6 +58,13 @@ public final class PaletteActivity extends Activity {
             label.setText("无法启动衣谱客户端");
             setContentView(label);
         }
+    }
+
+    @Override @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        // NSH installs its own Activity back listener from API 28 onward.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P && client != null && client.handleBack()) return;
+        super.onBackPressed();
     }
 
     @SuppressWarnings("deprecation")

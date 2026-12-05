@@ -7,6 +7,7 @@ import { Input } from "nsh/base";
 
 export function Action(props: {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   disabled?: boolean;
   primary?: boolean;
@@ -15,7 +16,7 @@ export function Action(props: {
   return (
     <View
       role="button"
-      accessibilityLabel={props.label}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
       accessibilityState={{ disabled: props.disabled ?? false, pressed: props.selected }}
       onPress={() => {
         if (!props.disabled) props.onPress();
