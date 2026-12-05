@@ -4,7 +4,12 @@ import { Action, headerRole } from "../ui.tsx";
 import { type LifecycleOwner, lifecycleRequest } from "./request.ts";
 import { RestorePanel, type RestoreTarget } from "./restore.tsx";
 
-export function Trash(props: LifecycleOwner & { onBack: () => void }) {
+export function Trash(
+  props: LifecycleOwner & {
+    onBack: () => void;
+    onNestedBack: (handler: (() => void) | null) => void;
+  },
+) {
   const page = signal<TrashBatches | null>(null);
   const target = signal<RestoreTarget | null>(null);
   const request = lifecycleRequest(props);
@@ -23,8 +28,13 @@ export function Trash(props: LifecycleOwner & { onBack: () => void }) {
     );
   }
   request.start(() => void load());
+  function choose(value: RestoreTarget | null) {
+    target.set(value);
+    props.onNestedBack(value ? closeRestore : null);
+  }
+
   function closeRestore() {
-    target.set(null);
+    choose(null);
     void load();
   }
 
@@ -78,7 +88,7 @@ export function Trash(props: LifecycleOwner & { onBack: () => void }) {
                       ) : null}
                       <Action
                         label={`单项恢复 ${entry().name}`}
-                        onPress={() => target.set({ kind: entry().kind, id: entry().id })}
+                        onPress={() => choose({ kind: entry().kind, id: entry().id })}
                         disabled={request.busy()}
                       />
                     </View>
@@ -87,7 +97,7 @@ export function Trash(props: LifecycleOwner & { onBack: () => void }) {
                 {batch().entries[0]?.batchKind === "item_with_outfits" ? (
                   <Action
                     label="恢复本次删除"
-                    onPress={() => target.set({ kind: "batch", id: batch().id })}
+                    onPress={() => choose({ kind: "batch", id: batch().id })}
                     disabled={request.busy()}
                     primary
                   />

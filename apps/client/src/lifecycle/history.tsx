@@ -4,7 +4,12 @@ import { Action, headerRole } from "../ui.tsx";
 import { type ItemAction, ItemActionPanel } from "./item-action.tsx";
 import { type LifecycleOwner, lifecycleRequest } from "./request.ts";
 
-export function ClearanceHistory(props: LifecycleOwner & { onBack: () => void }) {
+export function ClearanceHistory(
+  props: LifecycleOwner & {
+    onBack: () => void;
+    onNestedBack: (handler: (() => void) | null) => void;
+  },
+) {
   const scope = signal<"current" | "all">("current");
   const page = signal<HistoryPage<ClearanceEntry> | null>(null);
   const target = signal<{ id: string; clearanceId: string; action: ItemAction } | null>(null);
@@ -29,8 +34,13 @@ export function ClearanceHistory(props: LifecycleOwner & { onBack: () => void })
   }
   request.start(() => void load());
 
+  function choose(value: { id: string; clearanceId: string; action: ItemAction } | null) {
+    target.set(value);
+    props.onNestedBack(value ? closeAction : null);
+  }
+
   function closeAction() {
-    target.set(null);
+    choose(null);
     void load();
   }
 
@@ -98,7 +108,7 @@ export function ClearanceHistory(props: LifecycleOwner & { onBack: () => void })
                     <Action
                       label={`恢复 ${entry().name}`}
                       onPress={() =>
-                        target.set({
+                        choose({
                           id: entry().itemId,
                           clearanceId: entry().id,
                           action: "restore",
@@ -109,7 +119,7 @@ export function ClearanceHistory(props: LifecycleOwner & { onBack: () => void })
                     <Action
                       label={`移入回收站 ${entry().name}`}
                       onPress={() =>
-                        target.set({
+                        choose({
                           id: entry().itemId,
                           clearanceId: entry().id,
                           action: "delete",

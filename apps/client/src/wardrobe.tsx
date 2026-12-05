@@ -40,6 +40,7 @@ export function Wardrobe(props: {
   const editing = signal(false);
   const lifecycle = signal<ItemAction | "history" | "trash" | null>(null);
   const lifecycleBusy = signal(false);
+  const nestedBack = signal<(() => void) | null>(null);
   const confirmDiscard = signal(false);
   const showTypes = signal(false);
   const name = signal("");
@@ -99,6 +100,7 @@ export function Wardrobe(props: {
 
   async function open(id: string, updateAddress = true) {
     lifecycle.set(null);
+    nestedBack.set(null);
     read.abort();
     read = new AbortController();
     const { signal } = read;
@@ -531,8 +533,11 @@ export function Wardrobe(props: {
                 : "确认衣物操作"
           }
           closeOnBackdropPress={false}
-          closeOnEscape={!lifecycleBusy()}
-          closeOnSwipe={!lifecycleBusy()}
+          closeOnEscape={!lifecycleBusy() && !nestedBack()}
+          closeOnSwipe={!lifecycleBusy() && !nestedBack()}
+          onCancel={() => {
+            if (!lifecycleBusy()) nestedBack()?.();
+          }}
           onOpenChange={(event) => {
             if (!event.open) closeLifecycle();
           }}
@@ -545,6 +550,7 @@ export function Wardrobe(props: {
                   onAccountChange={props.onAccountChange}
                   onMutation={lifecycleBusy.set}
                   onBack={closeLifecycle}
+                  onNestedBack={nestedBack.set}
                 />
               ) : lifecycle() === "trash" ? (
                 <Trash
@@ -552,6 +558,7 @@ export function Wardrobe(props: {
                   onAccountChange={props.onAccountChange}
                   onMutation={lifecycleBusy.set}
                   onBack={closeLifecycle}
+                  onNestedBack={nestedBack.set}
                 />
               ) : lifecycle() === "clear" || lifecycle() === "delete" ? (
                 <ItemActionPanel
