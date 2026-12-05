@@ -38,6 +38,9 @@ const itemDetailPath = /^\/api\/items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{1
 
 const outfitPath = /^\/api\/outfits(?:\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/i;
 
+const outfitActionPath =
+  /^\/api\/outfits\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(favorite|copy)$/i;
+
 const lifecycleRead =
   /^\/api\/(?:clearances|trash\/batches|items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(?:impact|type-change)|trash\/(?:item|outfit|batch)\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/preview)$/i;
 const lifecycleWrite =
@@ -48,7 +51,7 @@ function allowedMethod(method, path) {
   if (methods) return methods.includes(method);
   if (itemDetailPath.test(path)) return method === "GET" || method === "PATCH";
   if (lifecycleRead.test(path)) return method === "GET";
-  if (lifecycleWrite.test(path)) return method === "POST";
+  if (lifecycleWrite.test(path) || outfitActionPath.test(path)) return method === "POST";
   if (outfitPath.test(path)) {
     return method === "GET" || (path === "/api/outfits" ? method === "POST" : method === "PATCH");
   }
@@ -69,7 +72,9 @@ export async function serveWeb(dist) {
       const path = url.pathname.slice(localApiPrefix.length);
       if (
         !matchedMethods.has(path) &&
-        ![apiPath, outfitPath, lifecycleRead, lifecycleWrite].some((route) => route.test(path))
+        ![apiPath, outfitPath, outfitActionPath, lifecycleRead, lifecycleWrite].some((route) =>
+          route.test(path),
+        )
       ) {
         return res.writeHead(404).end();
       }

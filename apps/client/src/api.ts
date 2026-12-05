@@ -9,7 +9,11 @@ import {
   sceneInputSchema,
 } from "@palette/api/item-contracts";
 import { type ClearanceInput, clearanceSchema, deleteItemSchema } from "@palette/api/lifecycle";
-import { type outfitQuerySchema, saveOutfitSchema } from "@palette/api/outfit-contracts";
+import {
+  favoriteSchema,
+  type outfitQuerySchema,
+  saveOutfitSchema,
+} from "@palette/api/outfit-contracts";
 import { profileSchema } from "@palette/api/profile";
 import {
   assetSchema,
@@ -307,6 +311,20 @@ export function createClient(send: Send, expectedOwner?: string) {
     async outfit(id: string, signal?: AbortSignal) {
       return (await json(`/api/outfits/${uuid.parse(id)}`, outfitResponseSchema, { signal }))
         .outfit;
+    },
+    setOutfitFavorite(id: string, revision: number, favorite: boolean, signal?: AbortSignal) {
+      return json(
+        `/api/outfits/${uuid.parse(id)}/favorite`,
+        createdSchema,
+        post(favoriteSchema.parse({ revision, favorite }), signal),
+      );
+    },
+    copyOutfit(id: string, revision: number, signal?: AbortSignal) {
+      return json(
+        `/api/outfits/${uuid.parse(id)}/copy`,
+        createdSchema,
+        post(revisionInputSchema.parse({ revision }), signal),
+      );
     },
     saveOutfit(id: string | null, revision: number, outfit: unknown, signal?: AbortSignal) {
       const data = saveOutfitSchema.parse({ revision, outfit });

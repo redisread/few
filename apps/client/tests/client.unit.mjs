@@ -590,3 +590,24 @@ test("requests a password reset for the entered email with a fixed Web callback"
     },
   ]);
 });
+
+test("favorites and copies an outfit with the shown revision and account condition", async () => {
+  const calls = [];
+  const api = createClient(async (path, init) => {
+    calls.push([
+      path,
+      init.method,
+      JSON.parse(init.body),
+      init.headers.get("x-palette-expected-owner"),
+    ]);
+    return Response.json({ id: path.endsWith("/copy") ? secondId : id, revision: 8 });
+  }, id);
+  await api.setOutfitFavorite(id, 7, false);
+  assert.equal((await api.copyOutfit(id, 7)).id, secondId);
+  await assert.rejects(async () => api.copyOutfit("invalid", 7));
+  await assert.rejects(async () => api.setOutfitFavorite(id, -1, true));
+  assert.deepEqual(calls, [
+    [`/api/outfits/${id}/favorite`, "POST", { revision: 7, favorite: false }, id],
+    [`/api/outfits/${id}/copy`, "POST", { revision: 7 }, id],
+  ]);
+});

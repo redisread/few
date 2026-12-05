@@ -116,6 +116,7 @@ final class PaletteTransport {
                 "/api/auth/sign-up/email", "/api/auth/send-verification-email", "/api/auth/request-password-reset",
                 "/api/bootstrap", "/api/items",
                 "/api/assets", "/api/outfits", "/api/scenes").contains(path)
+                || path.matches("/api/outfits/" + UUID + "/(favorite|copy)")
                 || path.matches("/api/items/" + UUID + "/(clearance(/restore)?|delete)")
                 || path.matches("/api/trash/(item|outfit|batch)/" + UUID + "/restore");
             case "PATCH" -> path.matches("/api/(outfits|items)/" + UUID);
