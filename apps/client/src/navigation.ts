@@ -1,4 +1,4 @@
-import type { StatsQuery } from "@palette/api/stats";
+import { type StatsQuery, statsQuerySchema } from "@palette/api/stats";
 import { platform, UrlScheme } from "nsh";
 import { BackHandler } from "nsh/mobile";
 import { accountLocation, setAccountLocation } from "./account-route.ts";
@@ -23,6 +23,14 @@ export function statsLocation() {
   const hash = new URL(UrlScheme.url() ?? "http://localhost").hash;
   if (hash === "#stats") return new URLSearchParams();
   return hash.startsWith("#stats?") ? new URLSearchParams(hash.slice(7)) : null;
+}
+
+export function parseStatsLocation(address: URLSearchParams) {
+  return statsQuerySchema.safeParse(Object.fromEntries(address));
+}
+
+export function setItemDraftLocation() {
+  if (isWeb) UrlScheme.setUrl(`#new-item=${crypto.randomUUID()}`, { history: "push" });
 }
 
 export function setStatsLocation(filter: StatsQuery, history: "push" | "replace" = "push") {

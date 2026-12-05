@@ -10,7 +10,12 @@ import { type StatsQuery, statsQuerySchema, type WardrobeStats } from "@palette/
 import { effect, signal, Text, untracked, View } from "nsh";
 import { observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client } from "../api.ts";
-import { type Navigation, setStatsLocation, statsLocation } from "../navigation.ts";
+import {
+  type Navigation,
+  parseStatsLocation,
+  setStatsLocation,
+  statsLocation,
+} from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
 import { Action, Field, headerRole } from "../ui.tsx";
 import { Distribution } from "./distribution.tsx";
@@ -186,7 +191,7 @@ export function Stats(props: {
   }
 
   function readLocation(address: URLSearchParams) {
-    const parsed = statsQuerySchema.safeParse(Object.fromEntries(address));
+    const parsed = parseStatsLocation(address);
     if (parsed.success) {
       restoreFilter(parsed.data);
     } else {

@@ -266,6 +266,40 @@ try {
   await expect(button("返回衣橱")).toBeVisible();
   await button("返回衣橱").click();
   await expect(heading("我的衣橱")).toBeVisible();
+  await button("穿搭").click();
+  await button("衣橱").click();
+  await button("统计").click();
+  const unexpectedListRequests = [];
+  await page.route(`**${localApiPrefix}/api/items?*`, async (route) => {
+    unexpectedListRequests.push(route.request().url());
+    await route.abort();
+  });
+  await button("去添加衣物").click();
+  await expect(button("返回统计")).toBeEnabled();
+  assert.deepEqual(unexpectedListRequests, []);
+  await page.unroute(`**${localApiPrefix}/api/items?*`);
+  await field("衣物名称").fill("从历史菜单直接跳回衣橱");
+  await page.evaluate(() => window.history.go(-2));
+  await expect(page).toHaveURL(/#$/);
+  await button("继续编辑").click();
+  await expect(field("衣物名称")).toHaveValue("从历史菜单直接跳回衣橱");
+  await button("返回统计").click();
+  await button("放弃草稿并返回").click();
+  await expect(heading("衣橱统计")).toBeVisible();
+
+  await button("自定义清理日期").click();
+  await field("清理开始日期（YYYY-MM-DD）").fill("2026-11-20");
+  await button("筛选清理日期").click();
+  await button("去添加衣物").click();
+  await field("衣物名称").fill("保留原始统计日期");
+  await page.evaluate(() => {
+    window.location.hash = "stats?from=2026-11-20&from=2026-11-23";
+  });
+  await button("继续编辑").click();
+  await button("返回统计").click();
+  await button("放弃草稿并返回").click();
+  await expect(page).toHaveURL(/#stats\?from=2026-11-20$/);
+  await expect(field("清理开始日期（YYYY-MM-DD）")).toHaveValue("2026-11-20");
   assert.deepEqual(pageErrors, []);
   console.log("NSH 统计、日期历史、四入口、换号和草稿保护通过");
 } finally {

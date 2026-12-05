@@ -7,6 +7,8 @@ import {
   type Navigation,
   type NavigationAvailability,
   type Page,
+  parseStatsLocation,
+  setItemDraftLocation,
   setPageLocation,
   setStatsLocation,
   statsLocation,
@@ -63,19 +65,20 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
 
   function addFromStats(filter: StatsQuery) {
     createReturn.set({ filter, canGoBack: true });
-    setPageLocation("wardrobe");
+    setItemDraftLocation();
     show("wardrobe");
   }
   function restoreCreationAddress() {
     const origin = createReturn();
     if (!origin) return;
-    const previous = statsLocation();
+    const address = statsLocation();
+    const previous = address && parseStatsLocation(address);
     createReturn.set({
       ...origin,
       canGoBack:
-        previous !== null &&
-        previous.get("from") === (origin.filter.from ?? null) &&
-        previous.get("to") === (origin.filter.to ?? null),
+        !!previous?.success &&
+        previous.data.from === origin.filter.from &&
+        previous.data.to === origin.filter.to,
     });
   }
   function finishCreation(restoreOrigin: boolean) {

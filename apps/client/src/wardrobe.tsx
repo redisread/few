@@ -6,7 +6,12 @@ import { ApiError, type Client } from "./api.ts";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { ClearanceHistory } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
-import { currentPage, type Navigation, observeAndroidBack } from "./navigation.ts";
+import {
+  currentPage,
+  type Navigation,
+  observeAndroidBack,
+  setItemDraftLocation,
+} from "./navigation.ts";
 import { isAccountError, withOwner } from "./owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
 import { Action, Field, headerRole } from "./ui.tsx";
@@ -144,8 +149,10 @@ export function Wardrobe(props: {
   }
 
   function restoreEditorAddress() {
-    props.onRestoreCreationAddress();
-    UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
+    if (props.fromStats) {
+      props.onRestoreCreationAddress();
+      setItemDraftLocation();
+    } else UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
   }
 
   function resetDraft() {
@@ -288,7 +295,7 @@ export function Wardrobe(props: {
 
   effect(() => {
     untracked(() => {
-      void refresh();
+      if (!props.fromStats) void refresh();
       const id = itemId();
       if (id) void open(id, false);
     });
