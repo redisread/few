@@ -26,7 +26,7 @@ nsh package apps/client --target web --out /tmp/palette-nsh-web
 node apps/client/tests/web-smoke.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 ```
 
-手动运行时，使用打包后的目录启动 NSH 本地服务，然后打开 `http://127.0.0.1:5192`。自动回归自行启动和关闭该服务，请单独运行，以免与移动端回归共用本地身份验证限流。
+手动运行时，使用打包后的目录启动 NSH 本地服务，然后打开 `http://127.0.0.1:5192`。自动回归自行启动和关闭该服务。Web 与移动端回归共用同一个本地 D1 时，请串行运行，两轮之间间隔 60 秒，避免触发既有会话请求限流。
 
 ```sh
 node apps/client/scripts/serve-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
@@ -63,6 +63,8 @@ cd native/android
 gradle :app:assembleDebug
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
+
+使用 API 35 模拟器时，从仓库根目录运行 `mkdir -p apps/client/native/ios/.local && node apps/client/tests/local-accounts.mjs` 生成两名本地测试账号和一张合成私图。以第一个账号登录并打开测试衣物，强制停止应用后重开，确认衣物私图仍能读取。退出后切到第二个账号，确认衣橱为空且旧图不再显示。
 
 ## 边界
 
