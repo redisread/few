@@ -31,14 +31,19 @@ async function png(size, options = {}) {
     .toBuffer();
 }
 await output("apps/web/public/icon.svg", svg({ rounded: true }));
-for (const [path, size, options] of [
+const icons = [
   ["apps/web/public/apple-touch-icon.png", 180],
   ["apps/web/public/icons/icon-192.png", 192],
   ["apps/web/public/icons/icon-512.png", 512],
   ["apps/web/public/icons/icon-maskable-512.png", 512, { scale: 0.9 }],
-  ["apps/mobile/assets/icon.png", 1024],
-  ["apps/mobile/assets/adaptive-icon.png", 1024, { scale: 0.72, foreground: true }],
-]) {
+];
+if (!process.argv.includes("--web-only")) {
+  icons.push(
+    ["apps/mobile/assets/icon.png", 1024],
+    ["apps/mobile/assets/adaptive-icon.png", 1024, { scale: 0.72, foreground: true }],
+  );
+}
+for (const [path, size, options] of icons) {
   await output(path, await png(size, options));
 }
 // ICO directory with PNG frames; no extra encoder dependency.

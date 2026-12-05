@@ -1,5 +1,9 @@
 # 架构迁移任务
 
+## 迁移期间停止旧 Expo 自动 CI
+
+- [x] 根 CI 停止 Expo 专属导出、类型检查和 APK 作业；保留本地手动命令与旧端源码。Worker/Web 的质量、审计和浏览器回归不变，CI 单独运行 NSH 客户端契约测试。
+
 ## NSH 客户端统一与 Worker 拆分
 
 目标：Web、iOS、Android 使用 NSH 客户端；保持既有单 Worker、HTTP 契约、数据与迁移历史。桌面按需求启用，不是首版门槛。

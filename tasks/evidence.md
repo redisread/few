@@ -1,5 +1,13 @@
 # 执行与验证记录
 
+## 2026-12-05 暂停旧 Expo 自动 CI
+
+- 仓库级 lint、架构边界和共享 API 兼容性测试继续覆盖旧端的调用方，仍可拦截破坏共享契约的修改。暂停的是 Expo 专属作业。
+- 旧运行 `47475818276` 的 `quality` 成功，剩余 Android APK 作业已取消。PR #41 初版仅调度 `quality`。
+- 在仓库根目录通过 `node scripts/run-toolchain.mjs pnpm check:icons:web` 验证 4 张 Web 安装图及 Web 生成物一致性；手动 `node scripts/run-toolchain.mjs pnpm check:icons` 通过 6 项并核验两端生成物。
+- 隔离副本中破坏 Expo 图标和背景色后，Web 检查通过，完整图标测试和生成物核验均失败；再破坏 Web 图标，两种 Web 检查均失败。
+- `node --test apps/client/tests/client.unit.mjs` 通过 3 项会话和上传契约测试。本次没有手动触发 Expo 导出或 APK 构建。
+
 ## 2026-12-05 NSH 迁移：先拆 Worker 所有权
 
 - 迁移前后各运行一次本地 `pnpm test`，原有 80 项接口与行为测试均通过。数据库迁移与 API 契约源文件不变；仅 Wrangler 源码入口路径变更，未修改远程资源。
