@@ -11,3 +11,6 @@ overrides:
   '@esbuild-kit/core-utils>esbuild': 0.25.12
   # Expo CLI devtools schema API uses primitives compatible with Zod 4; GHSA-mrhx-c7xc-m3w5.
   '@expo/cli>zod': 4.6.7
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
+  'ws@>=7.0.0 <7.5.14': 7.5.14
+  'ws@>=8.0.0 <8.23.0': 8.23.0
