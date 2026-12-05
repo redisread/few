@@ -16,7 +16,7 @@ export function Action(props: {
     <View
       role="button"
       accessibilityLabel={props.label}
-      accessibilityState={{ disabled: props.disabled ?? false, selected: props.selected }}
+      accessibilityState={{ disabled: props.disabled ?? false, pressed: props.selected }}
       onPress={() => {
         if (!props.disabled) props.onPress();
       }}

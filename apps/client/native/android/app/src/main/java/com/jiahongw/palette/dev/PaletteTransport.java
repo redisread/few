@@ -51,6 +51,10 @@ final class PaletteTransport {
             connection.setConnectTimeout(timeout);
             connection.setReadTimeout(timeout);
             connection.setRequestProperty("Cache-Control", "no-cache, no-store");
+            if (fields.get("expectedOwner") instanceof String owner) {
+                if (!owner.matches("[a-zA-Z0-9_-]{1,128}")) throw new IllegalArgumentException("账号格式无效");
+                connection.setRequestProperty("X-Palette-Expected-Owner", owner);
+            }
             String cookie = signIn ? null : session.read();
             if (cookie != null) connection.setRequestProperty("Cookie", cookie);
             if (!method.equals("GET")) writeBody(connection, method, fields);

@@ -1,6 +1,7 @@
 import { effect, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
 import { ApiError, createClient } from "./src/api.ts";
 import { Outfits } from "./src/outfits/index.tsx";
+import { outfitLocation, setOutfitLocation } from "./src/outfits/route.ts";
 import {
   announceAccountChange,
   connectionAvailable,
@@ -17,13 +18,21 @@ type State = "loading" | "signed-out" | "signed-in" | "locked" | "unavailable";
 const unconfirmedLogoutMessage = "退出尚未确认，衣橱已隐藏。请重新退出后再切换账号";
 
 function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange: () => void }) {
-  const outfits = signal(false);
+  const outfits = signal(outfitLocation() !== null);
+  const outfitApi = createClient(send, props.owner);
+
+  effect(() =>
+    isWeb
+      ? UrlScheme.on("change", () => {
+          if (outfitLocation()) outfits.set(true);
+        })
+      : undefined,
+  );
   return (
     <View>
       {outfits() ? (
         <Outfits
-          api={api}
-          owner={props.owner}
+          api={outfitApi}
           onLogout={props.onLogout}
           onAccountChange={props.onAccountChange}
           onWardrobe={() => outfits.set(false)}
@@ -34,7 +43,10 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
           owner={props.owner}
           onLogout={props.onLogout}
           onAccountChange={props.onAccountChange}
-          onOutfits={() => outfits.set(true)}
+          onOutfits={() => {
+            setOutfitLocation(null);
+            outfits.set(true);
+          }}
         />
       )}
     </View>

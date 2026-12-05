@@ -1,15 +1,18 @@
-import { effect, signal, Text, untracked, View } from "nsh";
+import { effect, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { ApiError, type Client, type OutfitFilter } from "../api.ts";
-import { isAccountError, withOwner } from "../owner.ts";
+import { isAccountError } from "../owner.ts";
+import { isWeb } from "../platform.ts";
 import { Action, headerRole } from "../ui.tsx";
 import { OutfitEditor } from "./editor.tsx";
 import {
   type Detail,
   OutfitImage,
   OutfitMembers,
+  OutfitPreview,
   OutfitStatusText,
   type OwnerProps,
 } from "./presentation.tsx";
+import { outfitLocation, setOutfitLocation } from "./route.ts";
 
 const filters = [
   { value: "all", label: "全部", count: "total" },
@@ -26,8 +29,7 @@ type Screen =
   | { kind: "edit"; outfit: Detail | null };
 
 export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: () => void }) {
-  const lifetime = new AbortController();
-  const { signal: abort } = lifetime;
+  let activeRead = new AbortController();
   const screen = signal<Screen>({ kind: "list" });
   const list = signal<List | null>(null);
   const filter = signal<OutfitFilter>("all");
@@ -35,12 +37,14 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
   const busy = signal(false);
   const error = signal("");
 
-  async function read<T>(operation: () => Promise<T>, apply: (data: T) => void) {
-    if (busy()) return;
+  async function read<T>(operation: (abort: AbortSignal) => Promise<T>, apply: (data: T) => void) {
+    activeRead.abort();
+    activeRead = new AbortController();
+    const abort = activeRead.signal;
     busy.set(true);
     error.set("");
     try {
-      const result = await withOwner(props.api, props.owner, abort, operation);
+      const result = await operation(abort);
       abort.throwIfAborted();
       apply(result);
     } catch (cause) {
@@ -48,16 +52,15 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
       if (isAccountError(cause)) props.onAccountChange();
       else error.set(cause instanceof ApiError ? cause.message : "读取穿搭失败，请重试");
     } finally {
-      busy.set(false);
+      if (!abort.aborted) busy.set(false);
     }
   }
 
   function load(nextFilter = filter(), cursor: string | null = null) {
-    if (busy()) return;
     if (nextFilter !== filter()) list.set(null);
     filter.set(nextFilter);
     return read(
-      () => props.api.outfits(nextFilter, cursor, abort),
+      (abort) => props.api.outfits(nextFilter, cursor, abort),
       (result) => {
         const previous = cursor ? (list()?.outfits ?? []) : [];
         const seen = new Set(previous.map((outfit) => outfit.id));
@@ -67,13 +70,15 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
     );
   }
 
-  function open(id: string) {
+  function open(id: string, updateAddress = true) {
+    if (updateAddress && outfitLocation()?.id !== id) setOutfitLocation(id);
     detail.set(null);
     screen.set({ kind: "detail", id });
-    void read(() => props.api.outfit(id, abort), detail.set);
+    void read((abort) => props.api.outfit(id, abort), detail.set);
   }
 
-  function showList() {
+  function showList(updateAddress = true) {
+    if (updateAddress && outfitLocation()?.id) setOutfitLocation(null);
     screen.set({ kind: "list" });
     detail.set(null);
     void load();
@@ -90,8 +95,29 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
   }
 
   effect(() => {
-    untracked(() => void load());
-    return () => lifetime.abort();
+    untracked(() => {
+      const initial = outfitLocation();
+      if (initial?.id) open(initial.id, false);
+      else void load();
+    });
+    const off = isWeb
+      ? UrlScheme.on("change", () => {
+          const view = screen();
+          const destination = outfitLocation();
+          if (view.kind === "edit") {
+            const id = view.outfit?.id ?? null;
+            if (destination === null || destination.id !== id) setOutfitLocation(id);
+          } else if (!destination) {
+            props.onWardrobe();
+          } else if (destination.id) {
+            if (view.kind !== "detail" || view.id !== destination.id) open(destination.id, false);
+          } else if (view.kind !== "list") showList(false);
+        })
+      : () => {};
+    return () => {
+      off();
+      activeRead.abort();
+    };
   });
 
   return (
@@ -110,7 +136,6 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
       {screen().kind === "edit" ? (
         <OutfitEditor
           api={props.api}
-          owner={props.owner}
           onAccountChange={props.onAccountChange}
           outfit={editorOutfit()}
           onCancel={() => {
@@ -122,13 +147,12 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
         />
       ) : screen().kind === "detail" ? (
         <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-4">
-          <Action label="返回穿搭列表" onPress={showList} disabled={busy()} />
+          <Action label="返回穿搭列表" onPress={() => showList()} disabled={busy()} />
           {detail() ? (
             <Each of={detailRows()} key={(entry) => entry.id}>
               {(entry) => (
                 <DetailView
                   api={props.api}
-                  owner={props.owner}
                   onAccountChange={props.onAccountChange}
                   outfit={entry()}
                   onEdit={(current) => screen.set({ kind: "edit", outfit: current })}
@@ -150,7 +174,13 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
       ) : (
         <View class="gap-4">
           <View class="flex-row flex-wrap gap-2">
-            <Action label="衣橱" onPress={props.onWardrobe} />
+            <Action
+              label="衣橱"
+              onPress={() => {
+                if (isWeb) UrlScheme.setUrl("#", { history: "push" });
+                props.onWardrobe();
+              }}
+            />
             <Action
               label="新建穿搭"
               disabled={busy()}
@@ -190,11 +220,16 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
                 <Action label={outfit().name} onPress={() => open(outfit().id)} disabled={busy()} />
                 <OutfitStatusText status={outfit().status} missingGroups={outfit().missingGroups} />
                 {outfit().isFavorite ? <Text>已收藏</Text> : null}
-                <Text>
-                  {outfit()
-                    .items.map((item) => item.name)
-                    .join(" · ") || "尚未加入衣物"}
-                </Text>
+                {outfit().items.length ? (
+                  <OutfitPreview
+                    api={props.api}
+                    onAccountChange={props.onAccountChange}
+                    items={outfit().items}
+                    compact
+                  />
+                ) : (
+                  <Text>尚未加入衣物</Text>
+                )}
               </View>
             )}
           </Each>
@@ -222,12 +257,16 @@ function DetailView(props: OwnerProps & { outfit: Detail; onEdit: (outfit: Detai
       {props.outfit.imageId ? (
         <OutfitImage
           api={props.api}
-          owner={props.owner}
           onAccountChange={props.onAccountChange}
           id={props.outfit.imageId}
           label="穿搭效果图"
         />
       ) : null}
+      <OutfitPreview
+        api={props.api}
+        onAccountChange={props.onAccountChange}
+        items={props.outfit.items}
+      />
       <OutfitMembers items={props.outfit.items} />
       <Action label="编辑穿搭" onPress={() => props.onEdit(props.outfit)} primary />
     </View>

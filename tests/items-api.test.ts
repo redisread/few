@@ -189,3 +189,39 @@ it("账户显示名称校验并持久化，不能借资料接口修改邮箱", a
   }>();
   expect(me.user.name).toBe("我的衣谱");
 });
+
+it("账号匹配条件只拒绝过时请求，不改变会话归属", async () => {
+  const first = await signIn();
+  const second = await signIn();
+  const session = await (await request("/auth/get-session", "GET", undefined, first)).json<{
+    user: { id: string };
+  }>();
+  const expected = { "x-palette-expected-owner": session.user.id };
+  const read = (cookie: string) =>
+    app.request(`${origin}/api/outfits`, { headers: { cookie, ...expected } }, env);
+  expect((await read(first)).status).toBe(200);
+  expect((await read(second)).status).toBe(401);
+
+  const before = await (await request("/bootstrap", "POST", {}, second)).json<{
+    revision: number;
+  }>();
+  const rejectedWrite = await app.request(
+    `${origin}/api/outfits`,
+    {
+      method: "POST",
+      headers: { cookie: second, origin, "content-type": "application/json", ...expected },
+      body: JSON.stringify({
+        revision: before.revision,
+        outfit: { name: "旧账号草稿", itemIds: [] },
+      }),
+    },
+    env,
+  );
+  expect(rejectedWrite.status).toBe(401);
+  const current = await (await request("/outfits", "GET", undefined, second)).json<{
+    revision: number;
+    outfits: unknown[];
+  }>();
+  expect(current.revision).toBe(before.revision);
+  expect(current.outfits).toEqual([]);
+});

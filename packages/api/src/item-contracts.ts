@@ -87,6 +87,7 @@ export const itemDetailSchema = itemInputSchema
     id: z.uuid(),
     revision: revisionSchema,
     createdAt: z.number().int(),
+    cleared: z.boolean().optional(),
     updatedAt: z.number().int(),
   })
   .strip();

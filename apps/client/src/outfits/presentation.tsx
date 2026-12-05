@@ -3,13 +3,12 @@ import type { OutfitItem } from "@palette/api/outfit-contracts";
 import { missingPartsText, type OutfitStatus } from "@palette/domain/outfit-rules";
 import { effect, Image, signal, Text, untracked, View } from "nsh";
 import type { Client } from "../api.ts";
-import { isAccountError, withOwner } from "../owner.ts";
+import { isAccountError } from "../owner.ts";
 import { Action } from "../ui.tsx";
 
 export type Detail = Awaited<ReturnType<Client["outfit"]>>;
 export type OwnerProps = {
   api: Client;
-  owner: string;
   onAccountChange: () => void;
 };
 
@@ -23,9 +22,16 @@ export function OutfitStatusText(props: {
   status: OutfitStatus;
   missingGroups: Detail["missingGroups"];
 }) {
+  const tones = {
+    valid: "bg-[#DDEDE4] text-[#234C39]",
+    draft: "bg-[#F1E7D5] text-[#62481F]",
+    invalid: "bg-[#F2DFDA] text-[#802D29]",
+  };
   return (
     <View class="gap-1">
-      <Text class="font-semibold text-[#234547]">{statusLabels[props.status]}</Text>
+      <Text class={`self-start rounded-lg px-2 py-1 font-semibold ${tones[props.status]}`}>
+        {statusLabels[props.status]}
+      </Text>
       {props.status === "invalid" ? <Text>包含已清理衣物</Text> : null}
       {props.missingGroups.length ? <Text>{missingPartsText(props.missingGroups)}</Text> : null}
     </View>
@@ -34,6 +40,7 @@ export function OutfitStatusText(props: {
 
 export function OutfitMembers(props: {
   items: OutfitItem[];
+  unavailable?: string[];
   onRemove?: (id: string) => void;
   disabled?: boolean;
 }) {
@@ -53,6 +60,7 @@ export function OutfitMembers(props: {
               {(item) => (
                 <View class="gap-1">
                   <Text>{item().cleared ? `${item().name} · 已清理` : item().name}</Text>
+                  {props.unavailable?.includes(item().id) ? <Text>已不可选，请移除</Text> : null}
                   {props.onRemove ? (
                     <Action
                       label={`移除 ${item().name}`}
@@ -70,19 +78,57 @@ export function OutfitMembers(props: {
   );
 }
 
-export function OutfitImage(props: OwnerProps & { id: string; label: string }) {
+export function OutfitPreview(props: OwnerProps & { items: OutfitItem[]; compact?: boolean }) {
+  const tiles = () =>
+    categories
+      .flatMap((category) => props.items.filter((item) => item.category === category))
+      .slice(0, 4);
+  const firstImage = () => tiles().find((item) => item.imageId)?.id;
+
+  return (
+    <View class="flex-row flex-wrap gap-2">
+      <Each of={tiles()} key={(item) => item.id}>
+        {(item) => (
+          <View class="w-24 gap-1 overflow-hidden rounded-lg border border-[#D7DDD5] bg-[#F0F1E9] p-1">
+            {item().imageId && (!props.compact || firstImage() === item().id) ? (
+              <OutfitImage
+                api={props.api}
+                onAccountChange={props.onAccountChange}
+                id={item().imageId ?? ""}
+                label={`${item().name}主图`}
+                thumbnail
+              />
+            ) : (
+              <Text class="px-1 py-2 text-xs font-medium text-[#234547]">
+                {categoryLabels[item().category]}
+              </Text>
+            )}
+            {props.compact ? <Text class="px-1 text-xs">{item().name}</Text> : null}
+          </View>
+        )}
+      </Each>
+      {props.items.length > 4 && props.compact ? (
+        <Text>另有 {props.items.length - 4} 件</Text>
+      ) : null}
+    </View>
+  );
+}
+
+export function OutfitImage(
+  props: OwnerProps & { id: string; label: string; thumbnail?: boolean },
+) {
   const url = signal("");
   const unavailable = signal(false);
   effect(() => {
     const id = props.id;
-    const owner = props.owner;
     const controller = new AbortController();
     const { signal } = controller;
     let source: string | undefined;
     untracked(() => {
       url.set("");
       unavailable.set(false);
-      void withOwner(props.api, owner, signal, () => props.api.image(id, signal))
+      void props.api
+        .image(id, signal)
         .then((blob) => {
           signal.throwIfAborted();
           source = URL.createObjectURL(blob);
@@ -106,11 +152,11 @@ export function OutfitImage(props: OwnerProps & { id: string; label: string }) {
           role="image"
           accessibilityLabel={props.label}
           src={url()}
-          class="h-56 w-full"
+          class={props.thumbnail ? "h-14 w-full" : "h-56 w-full"}
           style={{ objectFit: "contain" }}
         />
       ) : unavailable() ? (
-        <Text>无法读取图片</Text>
+        <Text class={props.thumbnail ? "text-xs" : undefined}>无法读取图片</Text>
       ) : null}
     </View>
   );

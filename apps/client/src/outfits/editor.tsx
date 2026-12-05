@@ -1,21 +1,23 @@
-import { type Category, categories, categoryLabels } from "@palette/api/garment-types";
+import { categoryLabels, garmentTypes } from "@palette/api/garment-types";
+import type { Scene } from "@palette/api/item-contracts";
 import { type OutfitItem, outfitInputSchema } from "@palette/api/outfit-contracts";
 import { inspectOutfit, outfitLimits } from "@palette/domain/outfit-rules";
 import { effect, Image, Picker, signal, Text, View } from "nsh";
-import { ApiError, type Client } from "../api.ts";
-import { isAccountError, withOwner } from "../owner.ts";
+import { ApiError } from "../api.ts";
+import { isAccountError } from "../owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "../platform.ts";
 import { Action, Field, headerRole } from "../ui.tsx";
 import { MAX_PHOTO_BYTES, type UploadPhoto, uploadPhotos } from "../upload.ts";
+import { type ItemPage, OutfitPicker, type SelectionFilters } from "./picker.tsx";
 import {
   type Detail,
   OutfitImage,
   OutfitMembers,
+  OutfitPreview,
   OutfitStatusText,
   type OwnerProps,
 } from "./presentation.tsx";
 
-type ItemPage = Awaited<ReturnType<Client["list"]>>;
 type Photo = UploadPhoto & { url: string };
 
 function sameItems(left: OutfitItem[], right: OutfitItem[]) {
@@ -31,11 +33,14 @@ export function OutfitEditor(
 ) {
   const original = props.outfit;
   const source = signal(original);
+  const revision = signal<number | null>(original?.revision ?? null);
+  const unavailable = signal<string[]>([]);
   const name = signal(original?.name ?? "");
   const items = signal<OutfitItem[]>(original?.items ?? []);
   const imageId = signal(original?.imageId ?? null);
   const photo = signal<Photo | null>(null);
-  const category = signal<Category | null>(null);
+  const filters = signal<SelectionFilters>({ category: null, seasons: [] });
+  const scenes = signal<Scene[] | null>(null);
   const itemPage = signal<ItemPage | null>(null);
   const busy = signal(false);
   const error = signal("");
@@ -44,6 +49,7 @@ export function OutfitEditor(
   const lifetime = new AbortController();
   const { signal: abort } = lifetime;
   const inspection = () => inspectOutfit(items());
+  const hasUnavailable = () => items().some(({ id }) => unavailable().includes(id));
   const disabled = () => busy() || confirm() || saveState() === "unknown";
 
   effect(() => () => {
@@ -58,16 +64,19 @@ export function OutfitEditor(
     else error.set(cause instanceof ApiError ? cause.message : fallback);
   }
 
-  async function choose(part: Category, cursor: string | null = null) {
+  async function choose(next: SelectionFilters, cursor: string | null = null) {
     if (disabled()) return;
     if (!cursor) itemPage.set(null);
-    category.set(part);
+    filters.set(next);
     busy.set(true);
     error.set("");
     try {
-      const result = await withOwner(props.api, props.owner, abort, () =>
-        props.api.list(cursor, abort, part),
-      );
+      const result = await props.api.list(cursor, abort, {
+        category: next.category ?? undefined,
+        type: next.type,
+        season: next.seasons.join(","),
+        scene: next.scene,
+      });
       abort.throwIfAborted();
       const previous = cursor ? (itemPage()?.items ?? []) : [];
       const seen = new Set(previous.map((item) => item.id));
@@ -77,6 +86,21 @@ export function OutfitEditor(
       });
     } catch (cause) {
       showError(cause, "读取可选衣物失败，请重试");
+    } finally {
+      busy.set(false);
+    }
+  }
+
+  async function loadScenes() {
+    if (disabled()) return;
+    busy.set(true);
+    error.set("");
+    try {
+      const data = await props.api.bootstrap(abort);
+      abort.throwIfAborted();
+      scenes.set(data.scenes);
+    } catch (cause) {
+      showError(cause, "读取场景失败，请重试");
     } finally {
       busy.set(false);
     }
@@ -98,6 +122,8 @@ export function OutfitEditor(
       return;
     }
     error.set("");
+    unavailable.update((ids) => ids.filter((id) => id !== item.id));
+    if (revision() === null) revision.set(itemPage()?.revision ?? null);
     items.update((all) => [...all, { ...item, cleared: false }]);
   }
 
@@ -147,28 +173,64 @@ export function OutfitEditor(
   }
 
   async function verifyRevision() {
-    const before = source();
-    if (!before || disabled()) return;
+    if (disabled()) return;
     busy.set(true);
     error.set("");
     try {
-      const current = await withOwner(props.api, props.owner, abort, () =>
-        props.api.outfit(before.id, abort),
-      );
-      abort.throwIfAborted();
+      const before = source();
+      const current = before ? await props.api.outfit(before.id, abort) : null;
       if (
-        current.name !== before.name ||
-        current.imageId !== before.imageId ||
-        !sameItems(current.items, before.items)
+        before &&
+        current &&
+        (current.name !== before.name ||
+          current.imageId !== before.imageId ||
+          !sameItems(current.items, before.items))
       ) {
         saveState.set("changed");
         error.set("另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本");
         return;
       }
-      const currentItems = new Map(current.items.map((item) => [item.id, item]));
-      items.update((all) => all.map((item) => currentItems.get(item.id) ?? item));
+      const currentRevision = current?.revision ?? (await props.api.bootstrap(abort)).revision;
+      const savedItems = new Map(current?.items.map((item) => [item.id, item]));
+      const blocked: string[] = [];
+      const refreshed: OutfitItem[] = [];
+      const selected = items();
+      for (let offset = 0; offset < selected.length; offset += 4) {
+        const batch = await Promise.all(
+          selected.slice(offset, offset + 4).map(async (item) => {
+            const saved = savedItems.get(item.id);
+            if (saved) return saved;
+            try {
+              const latest = await props.api.detail(item.id, abort);
+              if (latest.revision !== currentRevision) {
+                throw new Error("衣物版本在核对时变化");
+              }
+              const part = garmentTypes.find(({ id }) => id === latest.typeId)?.category;
+              if (part && latest.cleared === false) {
+                return {
+                  ...latest,
+                  category: part,
+                  imageId: latest.imageIds[0] ?? null,
+                  cleared: false,
+                };
+              }
+            } catch (cause) {
+              if (!(cause instanceof ApiError) || cause.status !== 404) throw cause;
+            }
+            blocked.push(item.id);
+            return item;
+          }),
+        );
+        refreshed.push(...batch);
+      }
+      abort.throwIfAborted();
+      items.set(refreshed);
+      unavailable.set(blocked);
+      itemPage.set(null);
       source.set(current);
+      revision.set(currentRevision);
       saveState.set("ready");
+      if (blocked.length) error.set("部分新选衣物已不可用，请移除后重新选择");
     } catch (cause) {
       showError(cause, "无法核对最新版本，请重试");
     } finally {
@@ -177,7 +239,7 @@ export function OutfitEditor(
   }
 
   async function save() {
-    if (disabled() || saveState() !== "ready") return;
+    if (disabled() || saveState() !== "ready" || hasUnavailable()) return;
     const input = outfitInputSchema.safeParse({
       name: name(),
       itemIds: items().map(({ id }) => id),
@@ -195,42 +257,39 @@ export function OutfitEditor(
     error.set("");
     let submitted = false;
     try {
-      const result = await withOwner(props.api, props.owner, abort, async () => {
-        const current = source();
-        const pending = photo();
-        let asset = input.data.imageId;
-        if (pending) {
-          const [uploaded] = await uploadPhotos(
-            props.api,
-            [pending],
-            (key, update) => {
-              photo.update((value) => (value?.key === key ? { ...value, ...update } : value));
-            },
-            abort,
-          );
-          asset = uploaded ?? null;
-        }
-        const revision = current?.revision ?? (await props.api.bootstrap(abort)).revision;
-        abort.throwIfAborted();
-        submitted = true;
-        return props.api.saveOutfit(
-          current?.id ?? null,
-          revision,
-          { ...input.data, imageId: asset },
+      const pending = photo();
+      let asset = input.data.imageId;
+      if (pending) {
+        const [uploaded] = await uploadPhotos(
+          props.api,
+          [pending],
+          (key, update) => {
+            photo.update((value) => (value?.key === key ? { ...value, ...update } : value));
+          },
           abort,
         );
-      });
+        asset = uploaded ?? null;
+      }
+      const expectedRevision = revision() ?? (await props.api.bootstrap(abort)).revision;
+      abort.throwIfAborted();
+      submitted = true;
+      const result = await props.api.saveOutfit(
+        source()?.id ?? null,
+        expectedRevision,
+        { ...input.data, imageId: asset },
+        abort,
+      );
       abort.throwIfAborted();
       props.onSaved(result.id);
     } catch (cause) {
       if (abort.aborted) return;
-      if (submitted && cause instanceof ApiError && cause.status === 409) {
+      if (submitted && cause instanceof ApiError && cause.code === "REVISION_CONFLICT") {
+        saveState.set("stale");
+        error.set("衣橱已有更新。修改内容已保留，请先核对版本");
+      } else if (submitted && cause instanceof ApiError && cause.code === "ASSET_UNAVAILABLE") {
         const pending = photo();
-        if (pending?.ready) photo.set({ ...pending, ready: undefined });
-        if (source()) {
-          saveState.set("stale");
-          error.set("衣橱已有更新。修改内容已保留，请先核对版本");
-        } else error.set("衣橱已有更新。当前输入已保留，可以重试保存");
+        if (pending?.ready) photo.set({ ...pending, ready: undefined, slot: undefined });
+        error.set(cause.message);
       } else if (submitted && (!(cause instanceof ApiError) || cause.status >= 500)) {
         saveState.set("unknown");
         error.set("保存结果未知。请返回穿搭查看，避免重复提交");
@@ -253,55 +312,26 @@ export function OutfitEditor(
         disabled={disabled()}
       />
       <OutfitStatusText status={inspection().status} missingGroups={inspection().missingGroups} />
+      <OutfitPreview api={props.api} onAccountChange={props.onAccountChange} items={items()} />
       <OutfitMembers
         items={items()}
+        unavailable={unavailable()}
         onRemove={(id) => {
           error.set("");
           items.update((all) => all.filter((item) => item.id !== id));
         }}
         disabled={disabled()}
       />
-      <Text role={headerRole} class="font-semibold">
-        选择衣物
-      </Text>
-      <View class="flex-row flex-wrap gap-2">
-        <Each of={categories} key={(part) => part}>
-          {(part) => (
-            <Action
-              label={categoryLabels[part()]}
-              selected={category() === part()}
-              primary={category() === part()}
-              disabled={disabled()}
-              onPress={() => choose(part())}
-            />
-          )}
-        </Each>
-      </View>
-      {itemPage()?.items.length === 0 ? <Text>此部位暂无在用衣物</Text> : null}
-      <Each of={itemPage()?.items} key={(item) => item.id}>
-        {(item) => {
-          const selected = () => items().some(({ id }) => id === item().id);
-          return (
-            <Action
-              label={selected() ? `已选 ${item().name}` : `添加 ${item().name}`}
-              selected={selected()}
-              primary={selected()}
-              disabled={disabled()}
-              onPress={() => toggle(item())}
-            />
-          );
-        }}
-      </Each>
-      {itemPage()?.nextCursor ? (
-        <Action
-          label="加载更多衣物"
-          disabled={disabled()}
-          onPress={() => {
-            const part = category();
-            if (part) void choose(part, itemPage()?.nextCursor);
-          }}
-        />
-      ) : null}
+      <OutfitPicker
+        filters={filters()}
+        page={itemPage()}
+        scenes={scenes()}
+        selected={new Set(items().map(({ id }) => id))}
+        disabled={disabled()}
+        onChange={choose}
+        onScenes={loadScenes}
+        onSelect={toggle}
+      />
       <Text role={headerRole} class="font-semibold">
         上身效果图
       </Text>
@@ -316,7 +346,6 @@ export function OutfitEditor(
       ) : imageId() ? (
         <OutfitImage
           api={props.api}
-          owner={props.owner}
           onAccountChange={props.onAccountChange}
           id={imageId() ?? ""}
           label="穿搭效果图"
@@ -349,7 +378,7 @@ export function OutfitEditor(
           ) : null}
           <Action
             label={busy() ? "处理中…" : inspection().status === "draft" ? "保存草稿" : "保存穿搭"}
-            disabled={disabled() || saveState() !== "ready"}
+            disabled={disabled() || saveState() !== "ready" || hasUnavailable()}
             onPress={save}
             primary
           />

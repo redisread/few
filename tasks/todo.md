@@ -191,7 +191,7 @@
 - [ ] P4 合并、生产验证与原生交付。
 
 ## NSH 穿搭客户端
-归属 apps/client，消费者 NSH Web、iOS、Android。复用 packages/api 响应和 packages/domain 规则。
+归属 apps/client，消费者 NSH Web、iOS、Android。复用 packages/api 和 packages/domain。Worker 在既有授权入口拒绝不匹配当前会话的请求。
 - [x] HTTP 列表、状态与收藏筛选、分页和详情。
 - [x] 按部位选择在用衣物，支持草稿和失效替换、效果图和版本冲突。
 - [ ] 独立浏览器与模拟器验证、条件变异、双轴审查和单独 PR。

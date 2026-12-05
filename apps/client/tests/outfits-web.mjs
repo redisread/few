@@ -34,9 +34,24 @@ async function api(path, body, method = body ? "POST" : "GET") {
   return response.json();
 }
 
-let { revision } = await api("/api/bootstrap", {});
-async function fixtureItem(name, typeId) {
-  const item = await api("/api/items", { revision, item: { name, typeId } });
+let { revision, scenes } = await api("/api/bootstrap", {});
+const scene = scenes[0];
+assert.ok(scene);
+const jpeg = await sharp({
+  create: { width: 40, height: 20, channels: 3, background: "#567788" },
+})
+  .jpeg()
+  .toBuffer();
+const { id: topPhoto } = await api("/api/assets", {});
+const uploaded = await fetch(`${backend}/api/assets/${topPhoto}/content`, {
+  method: "PUT",
+  headers: { Origin: backend, "Content-Type": "image/jpeg", Cookie: cookie },
+  body: jpeg,
+  redirect: "error",
+});
+assert.ok(uploaded.ok);
+async function fixtureItem(name, typeId, fields = {}) {
+  const item = await api("/api/items", { revision, item: { name, typeId, ...fields } });
   revision = item.revision;
   return item.id;
 }
@@ -46,10 +61,17 @@ async function fixtureOutfit(name, itemIds = []) {
   return outfit.id;
 }
 
-const top = await fixtureItem("测试衬衫", "top_shirt");
+const top = await fixtureItem("测试衬衫", "top_shirt", {
+  seasons: ["spring"],
+  sceneIds: [scene.id],
+  imageIds: [topPhoto],
+});
+await fixtureItem("无场景衬衫", "top_shirt", { seasons: ["autumn"] });
+await fixtureItem("测试卫衣", "top_sweatshirt", { seasons: ["autumn"] });
 const pants = await fixtureItem("测试长裤", "bottom_trousers");
 await fixtureItem("测试短裤", "bottom_shorts");
 const shoes = await fixtureItem("测试鞋", "shoes_sneakers");
+const newAccessory = await fixtureItem("测试配饰", "accessory_bag");
 await fixtureOutfit("较早的草稿");
 for (let index = 1; index <= 20; index++) await fixtureOutfit(`分页草稿 ${index}`);
 const clearedOutfit = await fixtureOutfit("已收藏的失效组合", [top, pants, shoes]);
@@ -60,14 +82,24 @@ const clearedOutfit = await fixtureOutfit("已收藏的失效组合", [top, pant
   disposition: "donated",
 }));
 
-const server = await serveWeb(dist);
 const browser = await chromium.launch();
+let server;
+const errors = [];
+const failedRequests = [];
 try {
+  server = await serveWeb(dist);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(10_000);
-  const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  const failedRequests = [];
+  let sessionReads = 0;
+  let initialOwner;
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/api/auth/get-session")) sessionReads += 1;
+    if (path.endsWith("/api/outfits")) {
+      initialOwner ??= request.headers()["x-palette-expected-owner"];
+    }
+  });
   page.on("response", (response) => {
     if (response.status() >= 400) {
       failedRequests.push([
@@ -95,18 +127,39 @@ try {
   }
 
   await page.goto(origin);
+  const wardrobeRead = page.waitForResponse((response) =>
+    new URL(response.url()).pathname.endsWith("/api/items"),
+  );
   await login(first);
+  await wardrobeRead;
+  const beforeOutfits = sessionReads;
   await button("穿搭").click();
   await button("全部 22").waitFor();
   assert.equal(await button("较早的草稿").count(), 0);
   await button("加载更多穿搭").click();
   await button("较早的草稿").waitFor();
+  for (const name of ["分页草稿 20", "分页草稿 19", "分页草稿 18"]) {
+    await detail(name);
+    await button("返回穿搭列表").click();
+  }
+  assert.equal(sessionReads, beforeOutfits, "opening different outfits must not query get-session");
+  assert.ok(initialOwner, "outfit requests include the owner precondition");
   await button("收藏 1").click();
   await button("已收藏的失效组合").waitFor();
   assert.equal(await button("较早的草稿").count(), 0);
   await detail("已收藏的失效组合");
   await text("包含已清理衣物").waitFor();
   await text("测试长裤 · 已清理").waitFor();
+  await page.getByRole("img", { name: "测试衬衫主图" }).waitFor();
+  const detailURL = page.url();
+  await page.goBack();
+  await button("刷新穿搭").waitFor();
+  await page.goForward();
+  await heading("已收藏的失效组合").waitFor();
+  await page.reload();
+  await heading("已收藏的失效组合").waitFor();
+  assert.equal(page.url(), detailURL);
+  assert.ok(new URL(detailURL).hash.startsWith("#outfit="));
   await button("编辑穿搭").click();
   await button("下装").click();
   await button("添加 测试短裤").click();
@@ -124,18 +177,30 @@ try {
   await button("新建穿搭").click();
   await nameInput.fill("两用组合");
   await button("上装").click();
+  await button("选衣筛选").click();
+  await button("春").click();
+  await button("添加 测试衬衫").waitFor();
+  assert.equal(await button("添加 无场景衬衫").count(), 0);
+  await button("秋").click();
+  await button("添加 无场景衬衫").waitFor();
+  assert.equal(await button("春").getAttribute("aria-pressed"), "true");
+  assert.equal(await button("秋").getAttribute("aria-pressed"), "true");
+  await button("衬衫").click();
+  await button("添加 无场景衬衫").waitFor();
+  assert.equal(await button("添加 测试卫衣").count(), 0);
+  await button("读取场景").click();
+  await button(scene.name).click();
+  await button("添加 测试衬衫").waitFor();
+  assert.equal(await button("添加 无场景衬衫").count(), 0);
+  await button("清空季节").click();
   await button("添加 测试衬衫").click();
+  assert.equal(await button(scene.name).getAttribute("aria-pressed"), "true");
   await page.getByText(/^还缺：/).waitFor();
   await button("返回").click();
   await button("继续编辑").click();
   assert.equal(await nameInput.inputValue(), "两用组合");
   await button("已选 测试衬衫").waitFor();
 
-  const jpeg = await sharp({
-    create: { width: 40, height: 20, channels: 3, background: "#567788" },
-  })
-    .jpeg()
-    .toBuffer();
   const picker = page.waitForEvent("filechooser");
   await button("选择效果图").click();
   await (await picker).setFiles({ name: "look.jpg", mimeType: "image/jpeg", buffer: jpeg });
@@ -173,33 +238,79 @@ try {
     },
     "PATCH",
   );
+  const stalePatch = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" &&
+      response.url().endsWith(`/api/outfits/${created.id}`),
+  );
   await button("保存草稿").click();
+  assert.equal((await stalePatch).status(), 409);
   await button("核对最新版本").click();
   await text("另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本").waitFor();
+  const { outfit: serverVersion } = await api(`/api/outfits/${created.id}`);
+  assert.equal(serverVersion.name, "其他端更新");
+  assert.deepEqual(
+    serverVersion.items.map(({ id }) => id),
+    [top, shoes],
+  );
+  assert.equal(serverVersion.imageId, created.imageId);
   assert.equal(await nameInput.inputValue(), "客户端另一版");
   assert.equal(await button("保存草稿").getAttribute("aria-disabled"), "true");
   await button("返回").click();
   await button("放弃修改并返回").click();
-  await heading("其他端更新")
-    .waitFor()
-    .catch((cause) => {
-      throw new Error(
-        `Latest outfit did not load: ${JSON.stringify(failedRequests)}; page errors: ${JSON.stringify(errors)}`,
-        { cause },
-      );
-    });
+  await heading("其他端更新").waitFor();
 
+  await button("编辑穿搭").click();
+  await button("配饰").click();
+  await button("添加 测试配饰").click();
+  ({ revision } = await api("/api/bootstrap", {}));
+  await api(`/api/items/${newAccessory}/clearance`, {
+    revision,
+    clearedOn: "2026-11-30",
+    disposition: "donated",
+  });
+  await button("保存草稿").click();
+  await button("核对最新版本").click();
+  await text("已不可选，请移除").waitFor();
+  assert.equal(await button("保存草稿").getAttribute("aria-disabled"), "true");
+  await button("移除 测试配饰").click();
+  await button("保存草稿").click();
+  await heading("其他端更新").waitFor();
   await button("退出登录").click();
   await login(second);
   await button("穿搭").click();
   await text("此筛选暂无穿搭").waitFor();
   assert.equal(await privateImage.count(), 0);
+  const stale = await page.evaluate(
+    async ({ prefix, owner }) => {
+      const headers = { "x-palette-expected-owner": owner, "Content-Type": "application/json" };
+      const fresh = await fetch(`${prefix}/api/outfits`).then((response) => response.json());
+      const read = await fetch(`${prefix}/api/outfits`, { headers });
+      const write = await fetch(`${prefix}/api/outfits`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ revision: fresh.revision, outfit: { name: "旧请求", itemIds: [] } }),
+      });
+      const after = await fetch(`${prefix}/api/outfits`).then((response) => response.json());
+      return { read: read.status, write: write.status, beforeRevision: fresh.revision, after };
+    },
+    { prefix: localApiPrefix, owner: initialOwner },
+  );
+  assert.equal(stale.read, 401);
+  assert.equal(stale.write, 401);
+  assert.equal(stale.after.revision, stale.beforeRevision);
+  assert.deepEqual(stale.after.outfits, []);
   for (const path of [`outfits/${created.id}`, `assets/${created.imageId}/content`]) {
     assert.equal((await page.request.get(`${origin}${localApiPrefix}/api/${path}`)).status(), 404);
   }
   assert.deepEqual(errors, []);
   console.log("NSH 穿搭分页、收藏/失效、缺件、效果图、版本冲突与换号隔离通过");
+} catch (cause) {
+  throw new Error(
+    `Outfit flow failed; HTTP errors: ${JSON.stringify(failedRequests)}; page errors: ${JSON.stringify(errors)}`,
+    { cause },
+  );
 } finally {
   await browser.close();
-  await new Promise((resolve) => server.close(resolve));
+  if (server) await new Promise((resolve) => server.close(resolve));
 }

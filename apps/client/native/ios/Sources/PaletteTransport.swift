@@ -102,6 +102,12 @@ final class PaletteTransport {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("no-cache, no-store", forHTTPHeaderField: "Cache-Control")
+        if let owner = fields["expectedOwner"] as? String {
+            guard owner.range(of: "^[a-zA-Z0-9_-]{1,128}$", options: .regularExpression) != nil else {
+                throw BridgeError.invalidRequest
+            }
+            request.setValue(owner, forHTTPHeaderField: "X-Palette-Expected-Owner")
+        }
         if !signingIn, let cookie = try keychain.read() {
             request.setValue(cookie, forHTTPHeaderField: "Cookie")
         }
