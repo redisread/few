@@ -78,11 +78,11 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
         previous.get("to") === (origin.filter.to ?? null),
     });
   }
-  function finishCreation(saved: boolean) {
+  function finishCreation(restoreOrigin: boolean) {
     const origin = createReturn();
     if (!origin) return;
     createReturn.set(null);
-    if (saved) return;
+    if (!restoreOrigin) return;
     if (isWeb && origin.canGoBack) returnToPreviousWebPage();
     else {
       statsFilter.set(origin.filter);

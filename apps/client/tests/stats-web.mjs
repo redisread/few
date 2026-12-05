@@ -254,6 +254,18 @@ try {
   await expect(field("清理开始日期（YYYY-MM-DD）")).toHaveValue("2026-11-20");
   await page.goBack();
   await expect(heading("穿搭")).toBeVisible();
+  await button("衣橱").click();
+  await button("统计").click();
+  await button("去添加衣物").click();
+  await field("衣物名称").fill("放弃后不影响普通录入的草稿");
+  await page.goBack();
+  await page.goBack();
+  await button("放弃草稿并返回").click();
+  await expect(heading("我的衣橱")).toBeVisible();
+  await button("录入衣物").click();
+  await expect(button("返回衣橱")).toBeVisible();
+  await button("返回衣橱").click();
+  await expect(heading("我的衣橱")).toBeVisible();
   assert.deepEqual(pageErrors, []);
   console.log("NSH 统计、日期历史、四入口、换号和草稿保护通过");
 } finally {

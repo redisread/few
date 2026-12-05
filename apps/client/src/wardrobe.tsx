@@ -31,7 +31,7 @@ export function Wardrobe(props: {
   owner: string;
   navigation: Navigation;
   fromStats: boolean;
-  onFinishCreation: (saved: boolean) => void;
+  onFinishCreation: (restoreOrigin: boolean) => void;
   onRestoreCreationAddress: () => void;
   onAccountChange: () => void;
 }) {
@@ -138,6 +138,7 @@ export function Wardrobe(props: {
   }
 
   function navigate(destination: Destination) {
+    props.onFinishCreation(false);
     if (destination === "other-section") props.navigation.followAddress();
     else void open(destination.id, false);
   }
@@ -164,7 +165,7 @@ export function Wardrobe(props: {
     if (name() || photos().length || type()) confirmDiscard.set(true);
     else {
       resetDraft();
-      props.onFinishCreation(false);
+      props.onFinishCreation(true);
     }
   }
 
@@ -271,7 +272,7 @@ export function Wardrobe(props: {
       });
       lifetime.signal.throwIfAborted();
       resetDraft();
-      props.onFinishCreation(true);
+      props.onFinishCreation(false);
       await open(result.id);
     } catch (cause) {
       if (submitted && (!(cause instanceof ApiError) || cause.status >= 500)) {
@@ -452,7 +453,7 @@ export function Wardrobe(props: {
                       const destination = requestedDestination;
                       resetDraft();
                       if (destination !== null) navigate(destination);
-                      else if (props.fromStats) props.onFinishCreation(false);
+                      else if (props.fromStats) props.onFinishCreation(true);
                       else void refresh();
                     }}
                   />
