@@ -70,8 +70,11 @@ function App() {
     try {
       await withAccountLock(async () => {
         operation.signal.throwIfAborted();
-        await api.signIn(email(), secret, operation.signal);
-        announceAccountChange();
+        try {
+          await api.signIn(email(), secret, operation.signal);
+        } finally {
+          announceAccountChange();
+        }
       });
     } catch (cause) {
       if (operation.signal.aborted) return;
@@ -95,9 +98,12 @@ function App() {
     try {
       await withAccountLock(async () => {
         operation.signal.throwIfAborted();
-        await api.signOut(operation.signal);
-        if (await api.session(operation.signal)) throw new Error("会话尚未关闭");
-        announceAccountChange();
+        try {
+          await api.signOut(operation.signal);
+          if (await api.session(operation.signal)) throw new Error("会话尚未关闭");
+        } finally {
+          announceAccountChange();
+        }
       });
       state.set("signed-out");
     } catch {

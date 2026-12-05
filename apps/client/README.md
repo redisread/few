@@ -1,6 +1,6 @@
 # Palette NSH 客户端
 
-第一批覆盖已验证邮箱登录、衣橱列表和详情，以及从拍照或相册录入衣物。Web 测试覆盖选图、中心方形裁剪、90° 旋转、部分上传重试、刷新恢复会话、私有图片和换账号。iOS 与 Android 的相机、会话和编辑通过各自宿主接入。同一套 TSX 页面和衣橱请求复用现有 `@palette/api` 契约。
+第一批覆盖已验证邮箱登录、衣橱列表和详情，以及从原生拍照或相册录入衣物。Web 从浏览器选图。Web 测试覆盖选图、中心方形裁剪、90° 旋转、部分上传重试、刷新恢复会话、私有图片和换账号。iOS 与 Android 的相机、会话和编辑通过各自宿主接入。同一套 TSX 页面和衣橱请求复用现有 `@palette/api` 契约。
 
 ## 本地后端
 
@@ -12,13 +12,14 @@ corepack pnpm db:migrate:local
 corepack pnpm dev --port 5191
 ```
 
-旧 Web 在 `http://localhost:5191`，NSH Web 通过下方命令绑定 `http://127.0.0.1:5192`。NSH 登录 Cookie 使用单独的名称和代理路径，旧 Web 即使用回环 IP 打开也不会收到 NSH 会话。NSH 会拒绝从其他地址启动，旧 Web 与 NSH 不支持同一主机名并行登录，仅修改端口也不支持。NSH 开发服务把同源 API 请求转给本地 Worker，限制为本切片所用的路由并拒绝跨站请求。iOS 模拟器连接本机 5191，Android 模拟器经 `10.0.2.2:5191` 转到本机。两个移动宿主只允许固定测试地址和所列 API 路径，拒绝跳转。浏览器沿用 HttpOnly Cookie，iOS 用设备专属 Keychain 项，Android 用 Keystore 密钥加密会话。原生桥接不向 TSX 返回 Cookie 或会话 token。私图从鉴权请求读取，无本地磁盘图片缓存。退出时销毁当前衣橱视图和临时图片 URL。
+旧 Web 在 `http://localhost:5191`，NSH Web 通过下方命令绑定 `http://palette-nsh.localhost:5192`。NSH 登录 Cookie 使用单独的名称和代理路径，旧 Web 即使用回环 IP 打开也不会收到 NSH 会话。NSH 会拒绝从其他地址启动，旧 Web 与 NSH 不支持同一主机名并行登录，仅修改端口也不支持。NSH 开发服务把同源 API 请求转给本地 Worker，限制为本切片所用的路由并拒绝跨站请求。iOS 模拟器连接本机 5191，Android 模拟器经 `10.0.2.2:5191` 转到本机。两个移动宿主只允许固定测试地址和所列 API 路径，拒绝跳转。浏览器沿用 HttpOnly Cookie，iOS 用设备专属 Keychain 项，Android 用 Keystore 密钥加密会话。NSH 的 Web 代理和原生桥接都不会在响应正文提供会话 token。私图从鉴权请求读取，无本地磁盘图片缓存。退出时销毁当前衣橱视图和临时图片 URL。
 
 ## Web 回归
 
-使用官方 [NSH v0.8.1](https://github.com/longbridge/nsh/releases/tag/v0.8.1) CLI。先启动本地后端，浏览器测试使用仓库的 Playwright Chromium。
+使用官方 [NSH v0.8.1](https://github.com/longbridge/nsh/releases/tag/v0.8.1) CLI。先启动本地后端。浏览器回归使用 Playwright Chromium，首次运行需要安装浏览器。
 
 ```sh
+corepack pnpm exec playwright install chromium
 nsh check apps/client
 nsh test apps/client
 node --test apps/client/tests/client.unit.mjs
@@ -26,13 +27,13 @@ nsh package apps/client --target web --out /tmp/palette-nsh-web
 node apps/client/tests/web-smoke.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 ```
 
-手动运行时，使用打包后的目录启动 NSH 本地服务，然后打开 `http://127.0.0.1:5192`。自动回归自行启动和关闭该服务。Web 与移动端回归共用同一个本地 D1 时，请串行运行，两轮之间间隔 60 秒，避免触发既有会话请求限流。
+手动运行时，使用打包后的目录启动 NSH 本地服务，然后打开 `http://palette-nsh.localhost:5192`。自动回归自行启动和关闭该服务。Web 与移动端回归共用同一个本地 D1 时，请串行运行，两轮之间间隔 60 秒，避免触发既有会话请求限流。
 
 ```sh
 node apps/client/scripts/serve-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 ```
 
-回归创建两名本地测试账号，使用程序生成的图片。第一张上传成功后，测试使第二张的上传槽失效并模拟断线。重试仅为缺失的第二张申请新槽，回归同时检查裁剪与旋转后的 JPEG 尺寸。保存后验证详情可后退、前进和刷新，两张私图均可重新打开。另一个标签页换账号后，原标签页清除旧图，两张图的直接请求均返回 404。旧 Web 登录不同账号时，NSH 仍保存到自己当前的衣橱。旧 Web 退出时，NSH 保留正在编辑的草稿。
+回归创建两名本地测试账号，使用程序生成的图片。第一张上传成功后，测试使第二张的上传槽失效并模拟断线。重试仅为缺失的第二张申请新槽，回归同时检查裁剪与旋转后的 JPEG 尺寸。保存后验证详情可后退、前进和刷新，两张私图均可重新打开。在另一个标签页退出后，即使复查会话时断网，原标签页也会清除旧图。换账号后，两张图的直接请求均返回 404。旧 Web 登录不同账号时，NSH 仍保存到自己当前的衣橱。旧 Web 退出时，NSH 保留正在编辑的草稿。
 
 ## iOS 模拟器
 

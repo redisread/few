@@ -19,6 +19,7 @@
 | 登录后产品界面 | `apps/web/app/` 放路由，`apps/web/src/` 放视图与逻辑 | 页面组合共享包，保留当前认证与导航行为 |
 | 新 API 路由 | `apps/worker/src/routes/` | Hono 路由校验请求，调用同一应用的产品用例 |
 | 各应用共享的数据表、契约或提供商适配器 | `packages/` 对应包 | 数据定义和契约按上述归属，运行环境与导出入口明确 |
+| NSH 跨端衣橱界面及原生桥接 | `apps/client/` | 共用 NSH 界面与 Worker API，各原生宿主持有安全会话和相机适配。当前用本地验证入口，见 [NSH 本地启动与回归](../apps/client/README.md) |
 | 仅手机界面 | `apps/mobile/` | Expo 应用调用 Worker 的 API，不自带产品后端 |
 | 仅桌面行为 | `apps/desktop/` | Tauri 外壳复用 Web 产品 UI；窗口、托盘、快捷键等桌面行为留在此处，默认不另建产品 UI |
 
@@ -37,6 +38,7 @@ apps/
   worker/
     src/                    Hono 与定时入口、产品用例、提交规则
       routes/               HTTP 路由
+  client/                   NSH 跨端客户端和本地原生宿主
   mobile/                   Expo 应用
   desktop/                  Tauri 外壳与桌面专属行为，复用 Web UI
 packages/

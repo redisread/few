@@ -63,6 +63,26 @@ export async function serveWeb(dist) {
       });
       if (reply.status >= 300 && reply.status < 400) return res.writeHead(502).end();
       const cookies = reply.headers.getSetCookie();
+      const discardAuthBody =
+        reply.ok && path.startsWith("/api/auth/") && path !== "/api/auth/get-session";
+      let sessionBody;
+      if (reply.ok && path === "/api/auth/get-session") {
+        const session = await reply.json();
+        if (
+          session !== null &&
+          (typeof session?.user?.id !== "string" || typeof session.user.emailVerified !== "boolean")
+        ) {
+          return res.writeHead(502).end();
+        }
+        sessionBody =
+          session === null
+            ? null
+            : {
+                user: { id: session.user.id, emailVerified: session.user.emailVerified },
+              };
+      } else if (discardAuthBody) {
+        await reply.body?.cancel();
+      }
       if (cookies.some((cookie) => /;\s*domain\s*=/i.test(cookie))) {
         await reply.body?.cancel();
         return res.writeHead(502).end();
@@ -77,8 +97,10 @@ export async function serveWeb(dist) {
       res.setHeader("Cache-Control", "no-store");
       const type = reply.headers.get("content-type");
       if (type) res.setHeader("Content-Type", type);
-      res.writeHead(reply.status);
-      if (reply.body) await pipeline(Readable.fromWeb(reply.body), res);
+      res.writeHead(discardAuthBody ? 204 : reply.status);
+      if (sessionBody !== undefined) res.end(JSON.stringify(sessionBody));
+      else if (discardAuthBody) res.end();
+      else if (reply.body) await pipeline(Readable.fromWeb(reply.body), res);
       else res.end();
       return;
     }

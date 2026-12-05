@@ -1,4 +1,4 @@
-export const localWebOrigin = "http://127.0.0.1:5192";
+export const localWebOrigin = "http://palette-nsh.localhost:5192";
 export const localApiPrefix = "/__palette_nsh_api";
 
 const channelName = "palette-account-v1";

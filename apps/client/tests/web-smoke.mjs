@@ -36,7 +36,10 @@ try {
   async function login(email, target = page) {
     await target.locator('input[aria-label="邮箱地址"]').fill(email, { timeout: 8000 });
     await target.locator('input[aria-label="密码"]').fill(password);
+    const signedIn = target.waitForResponse(`${origin}${localApiPrefix}/api/auth/sign-in/email`);
     await target.getByRole("button", { name: "登录", exact: true }).click();
+    const response = await signedIn;
+    assert.equal(response.status(), 204, "sign-in succeeds without exposing a response body");
     await target
       .getByText("我的衣橱", { exact: true })
       .waitFor({ timeout: 10_000 })
@@ -49,7 +52,34 @@ try {
   }
 
   await page.goto(`${origin}/`);
-  await login(first);
+  await page.getByRole("button", { name: "登录", exact: true }).waitFor();
+  const auth = await page.evaluate(
+    async ({ prefix, email, password }) => {
+      // Assert on what same-origin JavaScript can read, not what the UI chooses to display.
+      const login = await fetch(`${prefix}/api/auth/sign-in/email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, rememberMe: true }),
+      });
+      const session = await fetch(`${prefix}/api/auth/get-session?disableCookieCache=true`);
+      const sessionBody = await session.json();
+      return {
+        loginStatus: login.status,
+        loginBodyReadable: (await login.text()).length !== 0,
+        sessionKeys: Object.keys(sessionBody),
+        userKeys: Object.keys(sessionBody.user ?? {}).sort(),
+      };
+    },
+    { prefix: localApiPrefix, email: first, password },
+  );
+  assert.deepEqual(auth, {
+    loginStatus: 204,
+    loginBodyReadable: false,
+    sessionKeys: ["user"],
+    userKeys: ["emailVerified", "id"],
+  });
+  await page.reload();
+  await page.getByText("我的衣橱", { exact: true }).waitFor();
   const legacy = await context.newPage();
   await legacy.goto(legacyOrigin);
   async function legacyAuth(action, input) {
@@ -152,7 +182,17 @@ try {
     );
   }
   const overlap = "http://127.0.0.1:5191";
+  assert.equal(
+    (await page.request.get(origin, { headers: { Host: "127.0.0.1:5192" } })).status(),
+    403,
+  );
   for (const asset of assets) {
+    const nshCookies = await context.cookies(new URL(asset, origin).href);
+    assert.ok(nshCookies.some(({ name }) => name.startsWith("palette_nsh_")));
+    for (const legacyHost of [legacyOrigin, overlap]) {
+      const cookies = await context.cookies(new URL(asset, legacyHost).href);
+      assert.ok(cookies.every(({ name }) => !name.startsWith("palette_nsh_")));
+    }
     const legacyAsset = new URL(asset.slice(localApiPrefix.length), overlap);
     assert.notEqual((await legacy.request.get(legacyAsset.href)).status(), 200);
     assert.equal(
@@ -178,8 +218,42 @@ try {
 
   const otherTab = await context.newPage();
   await otherTab.goto(`${origin}/`);
+  await otherTab.getByRole("button", { name, exact: true }).waitFor();
+  let logoutCommitted = false;
+  let verificationDisconnected = false;
+  const sessionEndpoint = `${localApiPrefix}/api/auth/get-session`;
+  const logoutEndpoint = `${localApiPrefix}/api/auth/sign-out`;
+  await otherTab.route(
+    (url) => url.origin === origin && [sessionEndpoint, logoutEndpoint].includes(url.pathname),
+    async (route) => {
+      if (new URL(route.request().url()).pathname === logoutEndpoint) {
+        const response = await route.fetch();
+        assert.equal(response.status(), 204, "logout finished before the connection failure");
+        logoutCommitted = true;
+        return route.fulfill({ response });
+      }
+      if (logoutCommitted) {
+        verificationDisconnected = true;
+        return route.abort("failed");
+      }
+      return route.continue();
+    },
+  );
   await otherTab.getByRole("button", { name: "退出登录", exact: true }).click();
+  await otherTab
+    .getByRole("button", { name: "重试退出", exact: true })
+    .waitFor({ timeout: 20_000 })
+    .catch((cause) => {
+      throw new Error(
+        `Expected interrupted verification: logout=${logoutCommitted}, disconnected=${verificationDisconnected}`,
+        { cause },
+      );
+    });
+  assert.ok(verificationDisconnected);
   await page.getByRole("button", { name: "登录", exact: true }).waitFor();
+  assert.equal(await firstImage.count(), 0);
+  await otherTab.unrouteAll();
+  await otherTab.reload();
   await login(second, otherTab);
   await otherTab.getByText("衣橱暂无衣物", { exact: true }).waitFor();
   await page.getByRole("button", { name: "退出登录", exact: true }).waitFor();
