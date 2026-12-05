@@ -67,7 +67,8 @@ const top = await fixtureItem("测试衬衫", "top_shirt", {
   imageIds: [topPhoto],
 });
 const secondTop = await fixtureItem("无场景衬衫", "top_shirt", { seasons: ["autumn"] });
-const thirdTop = await fixtureItem("测试卫衣", "top_sweatshirt", { seasons: ["autumn"] });
+await fixtureItem("测试卫衣", "top_sweatshirt", { seasons: ["autumn"] });
+const clearedTop = await fixtureItem("曾用外套", "top_outerwear");
 const pants = await fixtureItem("测试长裤", "bottom_trousers");
 await fixtureItem("测试短裤", "bottom_shorts");
 const shoes = await fixtureItem("测试鞋", "shoes_sneakers");
@@ -81,12 +82,17 @@ for (let index = 1; index <= 20; index++) await fixtureOutfit(`分页草稿 ${in
 const clearedOutfit = await fixtureOutfit("已收藏的失效组合", [
   top,
   secondTop,
-  thirdTop,
+  clearedTop,
   pants,
   shoes,
 ]);
 ({ revision } = await api(`/api/outfits/${clearedOutfit}/favorite`, { revision, favorite: true }));
 ({ revision } = await api(`/api/items/${pants}/clearance`, {
+  revision,
+  clearedOn: "2026-11-30",
+  disposition: "donated",
+}));
+({ revision } = await api(`/api/items/${clearedTop}/clearance`, {
   revision,
   clearedOn: "2026-11-30",
   disposition: "donated",
@@ -198,6 +204,7 @@ try {
   assert.equal(await button("较早的草稿").count(), 0);
   await button("收藏 1").click();
   await button("已收藏的失效组合").waitFor();
+  await text("已清理：曾用外套、测试长裤").waitFor();
   assert.equal(await button("较早的草稿").count(), 0);
   await detail("已收藏的失效组合");
   await text("包含已清理衣物").waitFor();
@@ -219,6 +226,7 @@ try {
   await text("下装最多选 1 件，请先移除一件").waitFor();
   assert.equal(await button("添加 测试长裤").count(), 0);
   await button("移除 测试长裤").click();
+  await button("移除 曾用外套").click();
   await button("添加 测试短裤").click();
   await button("保存穿搭").click();
   await heading("已收藏的失效组合").waitFor();

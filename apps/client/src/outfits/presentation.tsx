@@ -21,6 +21,7 @@ export const statusLabels: Record<OutfitStatus, string> = {
 export function OutfitStatusText(props: {
   status: OutfitStatus;
   missingGroups: Detail["missingGroups"];
+  clearedNames?: string[];
 }) {
   const tones = {
     valid: "bg-[#DDEDE4] text-[#234C39]",
@@ -32,7 +33,13 @@ export function OutfitStatusText(props: {
       <Text class={`self-start rounded-lg px-2 py-1 font-semibold ${tones[props.status]}`}>
         {statusLabels[props.status]}
       </Text>
-      {props.status === "invalid" ? <Text>包含已清理衣物</Text> : null}
+      {props.status === "invalid" ? (
+        <Text>
+          {props.clearedNames?.length
+            ? `已清理：${props.clearedNames.join("、")}`
+            : "包含已清理衣物"}
+        </Text>
+      ) : null}
       {props.missingGroups.length ? <Text>{missingPartsText(props.missingGroups)}</Text> : null}
     </View>
   );

@@ -222,7 +222,13 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
             {(outfit) => (
               <View class="gap-2 rounded-2xl bg-[#FFFEF9] p-4">
                 <Action label={outfit().name} onPress={() => open(outfit().id)} disabled={busy()} />
-                <OutfitStatusText status={outfit().status} missingGroups={outfit().missingGroups} />
+                <OutfitStatusText
+                  status={outfit().status}
+                  missingGroups={outfit().missingGroups}
+                  clearedNames={outfit()
+                    .items.filter(({ cleared }) => cleared)
+                    .map(({ name }) => name)}
+                />
                 {outfit().isFavorite ? <Text>已收藏</Text> : null}
                 {outfit().items.length ? (
                   <OutfitPreview
