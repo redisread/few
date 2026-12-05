@@ -119,14 +119,19 @@ try {
     headers: { Origin: "http://localhost:4319" },
   });
   assert.equal(foreignManifest.headers()["access-control-allow-origin"], undefined);
-  const sentinel = `.dev.vars.nsh-candidate-test-${crypto.randomUUID()}`;
-  const sentinelFile = fileURLToPath(new URL(`../../web/${sentinel}`, import.meta.url));
-  await writeFile(sentinelFile, "harmless fixture", { flag: "wx", mode: 0o600 });
-  try {
-    const restricted = await context.request.get(`${origin}/${sentinel}`);
-    assert.ok([403, 404].includes(restricted.status()), "candidate rejects reserved local files");
-  } finally {
-    await rm(sentinelFile);
+  const sentinels = [
+    `.dev.vars.nsh-candidate-test-${crypto.randomUUID()}`,
+    `nsh-candidate-test-${crypto.randomUUID()}.key`,
+  ];
+  for (const sentinel of sentinels) {
+    const sentinelFile = fileURLToPath(new URL(`../../web/${sentinel}`, import.meta.url));
+    await writeFile(sentinelFile, "harmless fixture", { flag: "wx", mode: 0o600 });
+    try {
+      const restricted = await context.request.get(`${origin}/${sentinel}`);
+      assert.ok([403, 404].includes(restricted.status()), "candidate rejects reserved local files");
+    } finally {
+      await rm(sentinelFile);
+    }
   }
   const { id, start_url, scope, display, icons } = await manifest.json();
   assert.deepEqual(

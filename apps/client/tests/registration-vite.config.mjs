@@ -43,7 +43,9 @@ export default {
             deny: [
               ".env",
               ".env.*",
-              "*.{crt,pem}",
+              "*.{crt,pem,key,p12,pfx,cer,der}",
+              ".npmrc",
+              ".yarnrc.yml",
               "**/.git/**",
               ".dev.vars",
               ".dev.vars.*",
