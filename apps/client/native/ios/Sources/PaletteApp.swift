@@ -112,6 +112,11 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
     nonisolated private static let photoQueue = DispatchQueue(label: "Palette.photo", qos: .userInitiated)
     nonisolated private static let photoInputBytes = 40 * 1024 * 1024
 
+    nonisolated private static func pixelLength(_ length: CGFloat) -> CGFloat {
+        // Recover integral dimensions before flooring genuine fractions.
+        max(1, floor(length + length * CGFloat.ulpOfOne * 4))
+    }
+
     nonisolated private static func render(
         _ image: UIImage, turns: Int = 0, aspect: Double = 0, zoom: Double = 1,
         x: Double = 50, y: Double = 50
@@ -129,7 +134,7 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
         let left = (width - cropWidth) * x / 100
         let top = (height - cropHeight) * y / 100
         let scale = min(1, 2048 / max(cropWidth, cropHeight), sqrt(4_000_000 / (cropWidth * cropHeight)))
-        let output = CGSize(width: max(1, floor(cropWidth * scale)), height: max(1, floor(cropHeight * scale)))
+        let output = CGSize(width: pixelLength(cropWidth * scale), height: pixelLength(cropHeight * scale))
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true

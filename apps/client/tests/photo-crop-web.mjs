@@ -73,7 +73,7 @@ try {
       };
     });
     assert.deepEqual([result.width, result.height], [width, height]);
-    assertMarker(result.rgba, width, height, x, y, 4);
+    if (x !== undefined && y !== undefined) assertMarker(result.rgba, width, height, x, y, 4);
     return result.rgba;
   }
 
@@ -127,9 +127,11 @@ try {
   await button("从相册选图").click();
   const landscape = await pattern(240, 160, [35, 40]);
   const portrait = await pattern(160, 240, [32, 185]);
+  const boundary = await pattern(220, 99, [110, 48]);
   await (await chooser).setFiles([
     { name: "landscape.png", mimeType: "image/png", buffer: landscape },
     { name: "portrait.png", mimeType: "image/png", buffer: portrait },
+    { name: "integral-boundary.png", mimeType: "image/png", buffer: boundary },
   ]);
   await beginCrop(1);
   await button("4:3", dialog).click();
@@ -138,6 +140,12 @@ try {
   await slider("水平位置", ["End"], 100);
   await slider("垂直位置", ["Home"], 0);
   const landscapePreview = await renderedPreview(80, 60, 40, 35);
+  await button("应用调整", dialog).click();
+  await expect(dialog).toBeHidden();
+  await beginCrop(3);
+  await button("4:3", dialog).click();
+  await slider("放大", ["Home", "ArrowRight", "ArrowRight"], 1.1);
+  const boundaryPreview = await renderedPreview(120, 90);
   await button("应用调整", dialog).click();
   await expect(dialog).toBeHidden();
   assert.equal(writes, 0, "applying a crop stays in the clothing draft");
@@ -153,6 +161,7 @@ try {
   const originalCover = await readback(before[0]);
   await assertPixels(originalCover, 80, 60, 40, 35);
   await assertPreviewMatches(originalCover, landscapePreview);
+  await assertPreviewMatches(await readback(before[2]), boundaryPreview);
 
   await button("编辑衣物").click();
   await beginCrop(2);
@@ -198,6 +207,7 @@ try {
   const after = (await detail(id)).imageIds;
   assert.equal(after[0], before[0]);
   assert.notEqual(after[1], before[1]);
+  assert.equal(after[2], before[2]);
   const editedPhoto = await readback(after[1]);
   await assertPixels(editedPhoto, 80, 106, 32, 51);
   await assertPreviewMatches(editedPhoto, portraitPreview);

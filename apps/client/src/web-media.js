@@ -1,6 +1,6 @@
 import { MAX_IMAGE_BYTES, MAX_IMAGE_EDGE, MAX_IMAGE_PIXELS } from "@palette/api/media";
 
-import { cropFrame } from "./photo-crop.ts";
+import { cropFrame, photoPixelLength } from "./photo-crop.ts";
 
 export async function renderWebPhoto(file, settings) {
   if (file.size > 40 * 1024 * 1024) throw new Error("原图超过 40 MB");
@@ -13,8 +13,8 @@ export async function renderWebPhoto(file, settings) {
       Math.sqrt(MAX_IMAGE_PIXELS / (width * height)),
     );
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.floor(width * scale));
-    canvas.height = Math.max(1, Math.floor(height * scale));
+    canvas.width = photoPixelLength(width * scale);
+    canvas.height = photoPixelLength(height * scale);
     const context = canvas.getContext("2d");
     if (!context) throw new Error("浏览器无法处理图片");
     context.fillStyle = "white";

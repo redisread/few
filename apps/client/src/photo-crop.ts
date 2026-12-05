@@ -27,3 +27,8 @@ export function cropFrame(sourceWidth: number, sourceHeight: number, settings: C
     height: cropHeight,
   };
 }
+
+export function photoPixelLength(length: number) {
+  // Restore integral dimensions lost to floating-point arithmetic before flooring.
+  return Math.max(1, Math.floor(length + length * Number.EPSILON * 4));
+}

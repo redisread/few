@@ -8,7 +8,7 @@ import {
 } from "../src/items/edit-input.ts";
 import { mergeItemFields } from "../src/items/edit-review.ts";
 import { choicesForPlan } from "../src/items/type-choices.ts";
-import { cropFrame, defaultCrop, landscapeAspect } from "../src/photo-crop.ts";
+import { cropFrame, defaultCrop, landscapeAspect, photoPixelLength } from "../src/photo-crop.ts";
 import { uploadPhotos } from "../src/upload.ts";
 
 const id = "12345678-1234-4234-8234-123456789012";
@@ -524,4 +524,16 @@ test("height-limited 4:3 crop retains the full pixel height", () => {
   assert.equal(Math.floor(frame.width), 513);
   assert.equal(frame.height, 385);
   assert.equal(frame.top, 0);
+});
+
+test("rounds floating-point error at integral photo dimensions and floors actual fractions", () => {
+  const crop = cropFrame(220, 99, { ...defaultCrop, aspect: landscapeAspect, zoom: 1.1 });
+  assert.deepEqual([photoPixelLength(crop.width), photoPixelLength(crop.height)], [120, 90]);
+  const fractional = cropFrame(650, 385, { ...defaultCrop, aspect: landscapeAspect, zoom: 1 });
+  assert.deepEqual(
+    [photoPixelLength(fractional.width), photoPixelLength(fractional.height)],
+    [513, 385],
+  );
+  assert.equal(photoPixelLength(119.999999), 119);
+  assert.equal(photoPixelLength(0.5), 1);
 });

@@ -351,6 +351,17 @@ final class SessionSmokeTests: XCTestCase {
             XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed)
         }
         apply.tap()
+        let boundary = app.buttons["裁剪图片 3"]
+        for _ in 0..<6 where !boundary.exists || !boundary.isHittable { app.swipeUp() }
+        tapButton("裁剪图片 3", in: app)
+        tapButton("4:3", in: app)
+        let zoom = app.staticTexts["放大 1.00×"]
+        XCTAssertTrue(zoom.isHittable)
+        let zoomY = zoom.frame.maxY - app.frame.minY + 24
+        let zoomX = 28 + (app.frame.width - 56) * 0.05
+        origin.withOffset(CGVector(dx: zoomX, dy: zoomY)).tap()
+        XCTAssertTrue(app.staticTexts["放大 1.10×"].exists)
+        tapButton("应用调整", in: app)
         let save = app.buttons["保存衣物"]
         for _ in 0..<6 where !save.exists || !save.isHittable { app.swipeUp() }
         tapButton("保存衣物", in: app)

@@ -73,6 +73,11 @@ final class PhotoEditor {
         }
     }
 
+    private static int pixelLength(double length) {
+        // Recover integral dimensions before truncating genuine fractions.
+        return Math.max(1, (int) Math.floor(length + length * Math.ulp(1.0) * 4));
+    }
+
     private static String encode(Bitmap photo, Crop crop) throws Exception {
         boolean odd = crop.turns() % 2 != 0;
         double width = odd ? photo.getHeight() : photo.getWidth();
@@ -84,8 +89,8 @@ final class PhotoEditor {
 
         double scale = Math.min(1, Math.min(2048.0 / Math.max(cropWidth, cropHeight),
             Math.sqrt(4_000_000.0 / (cropWidth * cropHeight))));
-        int w = Math.max(1, (int) (cropWidth * scale));
-        int h = Math.max(1, (int) (cropHeight * scale));
+        int w = pixelLength(cropWidth * scale);
+        int h = pixelLength(cropHeight * scale);
         Bitmap output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
 
         try (var jpeg = new ByteArrayOutputStream()) {
