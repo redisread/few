@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { open, readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { origin, password } from "./local-accounts.mjs";
 import { mailFor, verifyLatestMail, waitForResendAndVerify } from "./registration-mail.mjs";
 
@@ -22,19 +25,26 @@ if (action === "seed") {
   assert.ok(response.ok, `existing fixture registration: ${response.status}`);
   await response.body?.cancel();
   await verifyLatestMail(second, 0);
-  await writeFile(
+  const iosFixture = fileURLToPath(new URL("../native/ios/.local/Accounts.json", import.meta.url));
+  const isIos = resolve(file) === iosFixture;
+  const contents = {
+    first,
+    second,
+    password,
+    registration: true,
+    ...(isIos ? { mailboxKey: process.env.PALETTE_REGISTRATION_TEST_SECRET } : {}),
+  };
+  const output = await open(
     file,
-    JSON.stringify({
-      first,
-      second,
-      password,
-      registration: true,
-      mailboxKey: process.env.PALETTE_REGISTRATION_TEST_SECRET,
-    }),
-    {
-      mode: 0o600,
-    },
+    constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW,
+    0o600,
   );
+  try {
+    await output.chmod(0o600);
+    await output.writeFile(JSON.stringify(contents));
+  } finally {
+    await output.close();
+  }
 } else {
   assert.equal(action, "verify");
   const { first } = JSON.parse(await readFile(file, "utf8"));

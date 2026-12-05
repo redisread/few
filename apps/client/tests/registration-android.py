@@ -1,6 +1,5 @@
 """Exercise registration on the dedicated local Android emulator with synthetic accounts."""
 import json
-import os
 import re
 import subprocess
 import sys
@@ -9,9 +8,16 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 adb, serial, fixture = sys.argv[1:]
-assert re.fullmatch(r"emulator-[0-9]+", serial)
+if not re.fullmatch(r"emulator-[0-9]+", serial):
+    raise ValueError("Use a dedicated emulator")
 accounts = json.loads(Path(fixture).read_text())
-assert accounts.get("registration") is True
+if not (
+    accounts.get("registration") is True
+    and re.fullmatch(r"registration-new-[a-f0-9]{8}@example\.com", accounts["first"])
+    and re.fullmatch(r"registration-existing-[a-f0-9]{8}@example\.com", accounts["second"])
+    and accounts["password"] == "local-nsh-smoke-password"
+):
+    raise ValueError("Use a synthetic registration fixture")
 package = "com.jiahongw.palette.nsh.dev"
 dump = "/sdcard/palette-registration-test.xml"
 
@@ -77,7 +83,6 @@ press("重新发送验证邮件")
 find("如果这个邮箱需要验证，请打开收件箱或垃圾邮件中的验证链接，然后返回衣谱登录。")
 subprocess.run(
     ["node", str(Path(__file__).with_name("registration-native.mjs")), "verify", fixture],
-    env={**os.environ, "PALETTE_REGISTRATION_TEST_SECRET": accounts["mailboxKey"]},
     check=True,
 )
 press("返回登录")
