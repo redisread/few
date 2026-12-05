@@ -8,9 +8,10 @@ import { isAccountError } from "../owner.ts";
 import { Action, headerRole } from "../ui.tsx";
 import { EditItemFields } from "./edit-fields.tsx";
 import { itemFields, parseItemFields } from "./edit-input.ts";
-import { createEditPhotos, EditPhotos } from "./edit-photos.tsx";
+import { createEditPhotos, EditPhotos, photoPreview } from "./edit-photos.tsx";
 import { type ConflictChoice, type FieldChoices, mergeItemFields } from "./edit-review.ts";
 import { ReviewItemChanges } from "./review-fields.tsx";
+import { choicesForPlan, type TypeChoices, type TypeReviewDraft } from "./type-choices.ts";
 import { TypeImpact } from "./type-impact.tsx";
 
 type SaveState = "ready" | "stale" | "changed" | "unknown";
@@ -39,7 +40,7 @@ export function ItemEditor(props: {
   const busy = signal(false);
   const confirmDiscard = signal(false);
   const typePlan = signal<TypeChangePlan | null>(null);
-  const selections = signal<Record<string, string[]>>({});
+  const selections = signal<TypeChoices>({});
   const saveState = signal<SaveState>("ready");
   const error = signal("");
   const remote = signal<typeof item | null>(null);
@@ -50,6 +51,7 @@ export function ItemEditor(props: {
   const lifetime = new AbortController();
   const abort = lifetime.signal;
   let handledExit = props.exitRequest;
+  let previousTypeReview: TypeReviewDraft | null = null;
 
   function setBusy(value: boolean) {
     if (value) error.set("");
@@ -114,7 +116,11 @@ export function ItemEditor(props: {
         fieldChoices.set({});
         photoChoice.set(undefined);
         remote.set(latest);
-        if (latest.sceneIds.some((id) => !scenes()?.some((scene) => scene.id === id))) {
+        if (
+          [...latest.sceneIds, ...fields().sceneIds].some(
+            (id) => !scenes()?.some((scene) => scene.id === id),
+          )
+        ) {
           void readScenes();
         }
         void loadPreviews(latest.imageIds);
@@ -161,10 +167,25 @@ export function ItemEditor(props: {
     );
     const photosChanged = !sameImages(baseline().imageIds, latest.imageIds);
     const photoConflict = photosChanged && photos.changed() && !photos.matches(latest.imageIds);
+    const sceneNamesMissing =
+      changes.some(({ field }) => field === "sceneIds") &&
+      [...latest.sceneIds, ...fields().sceneIds].some(
+        (id) => !scenes()?.some((scene) => scene.id === id),
+      );
     const ready =
+      !sceneNamesMissing &&
       (!photoConflict || Boolean(photoChoice())) &&
       changes.every(({ field, conflict }) => !conflict || fieldChoices()[field]);
-    return { latest, latestFields, merged, changes, photosChanged, photoConflict, ready };
+    return {
+      latest,
+      latestFields,
+      merged,
+      changes,
+      photosChanged,
+      photoConflict,
+      sceneNamesMissing,
+      ready,
+    };
   };
 
   function applyReview() {
@@ -173,6 +194,7 @@ export function ItemEditor(props: {
     const { latest, merged, photosChanged } = current;
     const adoptPhotos = photosChanged && (!photos.changed() || photoChoice() === "remote");
     photos.rebase(latest.imageIds, adoptPhotos);
+    if (fields().typeId !== merged.typeId) previousTypeReview = null;
     fields.set(merged);
     baseline.set(latest);
     revision.set(latest.revision);
@@ -198,13 +220,7 @@ export function ItemEditor(props: {
         if (plan.revision !== revision())
           throw new ApiError(409, "衣橱已有更新，请先刷新版本。", mutationConflictCodes.revision);
         if (plan.outfits.length) {
-          selections.set(
-            Object.fromEntries(
-              plan.outfits
-                .filter((outfit) => outfit.conflicts.length)
-                .map((outfit) => [outfit.id, outfit.items.map((member) => member.id)]),
-            ),
-          );
+          selections.set(choicesForPlan(plan, previousTypeReview));
           typePlan.set(plan);
           return;
         }
@@ -234,6 +250,8 @@ export function ItemEditor(props: {
         cause.status === 409 &&
         (stage === "submit" || cause.code === mutationConflictCodes.revision)
       ) {
+        const plan = typePlan();
+        if (plan) previousTypeReview = { plan, choices: selections() };
         typePlan.set(null);
         saveState.set("stale");
         error.set("衣橱已有更新，当前输入和照片已保留。");
@@ -310,6 +328,9 @@ export function ItemEditor(props: {
               onChoose={(field, choice) =>
                 fieldChoices.update((all) => ({ ...all, [field]: choice }))
               }
+              sceneNamesMissing={current().sceneNamesMissing}
+              scenesLoading={scenesLoading()}
+              retryScenes={() => void readScenes()}
               photo={
                 current().photosChanged
                   ? {
@@ -317,7 +338,10 @@ export function ItemEditor(props: {
                         id,
                         url: previews().find((photo) => photo.id === id)?.url,
                       })),
-                      draftCount: photos.photos().length,
+                      draft: photos.photos().map((photo) => ({
+                        id: photo.key,
+                        url: photoPreview(photo, previews()),
+                      })),
                       conflict: current().photoConflict,
                       choice: photoChoice(),
                       onChoose: photoChoice.set,
@@ -343,6 +367,7 @@ export function ItemEditor(props: {
               selections={selections()}
               onToggle={toggleSelection}
               onCancel={() => {
+                previousTypeReview = null;
                 typePlan.set(null);
                 error.set("");
               }}
@@ -362,7 +387,10 @@ export function ItemEditor(props: {
           <EditPhotos draft={photos} initialPreviews={previews()} disabled={editDisabled()} />
           <EditItemFields
             fields={fields()}
-            onChange={fields.set}
+            onChange={(next) => {
+              if (next.typeId !== fields().typeId) previousTypeReview = null;
+              fields.set(next);
+            }}
             scenes={scenes()}
             scenesError={scenesError()}
             onRetryScenes={() => void readScenes()}

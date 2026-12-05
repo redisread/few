@@ -198,12 +198,16 @@ export function createClient(send: Send, expectedOwner?: string) {
       resolutions?: TypeResolution[],
       signal?: AbortSignal,
     ) {
-      const input = updateItemSchema.parse({ revision, item, resolutions });
-      const body = JSON.stringify(input);
+      const parsed = updateItemSchema.safeParse({ revision, item, resolutions });
+      const itemId = uuid.safeParse(id);
+      if (!parsed.success || !itemId.success) {
+        throw new ApiError(422, "修改内容未通过校验，未提交保存，当前输入已保留。");
+      }
+      const body = JSON.stringify(parsed.data);
       if (new TextEncoder().encode(body).byteLength > wardrobeJsonLimit) {
         throw new ApiError(413, "修改内容过大，未提交保存，当前输入已保留。");
       }
-      const updated = await json(`/api/items/${uuid.parse(id)}`, createdSchema, {
+      const updated = await json(`/api/items/${itemId.data}`, createdSchema, {
         method: "PATCH",
         body,
         type: "application/json",

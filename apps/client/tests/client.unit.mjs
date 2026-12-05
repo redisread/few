@@ -3,6 +3,7 @@ import test from "node:test";
 import { createClient } from "../src/api.ts";
 import { itemFields, parseItemFields } from "../src/items/edit-input.ts";
 import { mergeItemFields } from "../src/items/edit-review.ts";
+import { choicesForPlan } from "../src/items/type-choices.ts";
 import { uploadPhotos } from "../src/upload.ts";
 
 const id = "12345678-1234-4234-8234-123456789012";
@@ -399,4 +400,48 @@ test("merges distinct edits and requires a choice only when both values changed"
   assert.equal(review.fields.brand, "本地品牌");
   assert.equal(review.fields.notes, "远端记录");
   assert.equal(mergeItemFields(base, draft, latest, { brand: "remote" }).fields.brand, "远端品牌");
+});
+
+test("retains valid choices when the type plan refreshes", () => {
+  const outfit = (id, ids) => ({
+    id,
+    items: ids.map((id) => ({ id })),
+    conflicts: [{}],
+  });
+  const plan = {
+    itemId: "edited",
+    typeId: "bottom_trousers",
+    outfits: [outfit("unchanged", ["one", "two", "gone"])],
+  };
+  const previous = { plan, choices: { unchanged: ["one", "gone"] } };
+  const refreshed = {
+    ...plan,
+    outfits: [outfit("unchanged", ["two", "new", "one"]), outfit("new", ["one", "two"])],
+  };
+  assert.deepEqual(choicesForPlan(refreshed, previous), {
+    unchanged: ["new", "one"],
+    new: ["one", "two"],
+  });
+  assert.deepEqual(choicesForPlan({ ...refreshed, typeId: "bottom_skirt" }, previous).unchanged, [
+    "two",
+    "new",
+    "one",
+  ]);
+});
+
+test("reports a rejected type-change contract as not submitted", async () => {
+  let called = false;
+  const api = createClient(async () => {
+    called = true;
+    return Response.json({ id, revision: 10 });
+  });
+  const resolutions = Array.from({ length: 501 }, () => ({
+    outfitId: crypto.randomUUID(),
+    keepItemIds: [],
+  }));
+  await assert.rejects(
+    api.updateItem(id, 9, { name: "衬衫", typeId: "bottom_trousers" }, resolutions),
+    { status: 422, message: /未提交保存/ },
+  );
+  assert.equal(called, false);
 });

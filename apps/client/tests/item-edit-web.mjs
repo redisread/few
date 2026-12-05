@@ -180,7 +180,7 @@ try {
   const saved = await savedResponse;
   assert.equal(saved.status(), 200);
   const owner = await saved.request().headerValue("x-palette-expected-owner");
-  assert.ok(owner);
+  assert.match(owner, /^[a-z0-9_-]{1,128}$/i);
   await expect(heading("已编辑的衬衫")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`#item=${top.id}$`));
   const firstSave = (await fixture(`/api/items/${top.id}`)).item;
@@ -251,25 +251,61 @@ try {
   await addPhoto();
   await expect(page.getByRole("img", { name: "衣物图片 2", exact: true })).toBeVisible();
   await button("下装 · 长裤").click();
+  const typePreviewPath = `**/api/items/${top.id}/type-change?*`;
+  const crowdedPlan = async (route) => {
+    const preview = await route.fetch();
+    assert.ok(preview.ok());
+    const plan = await preview.json();
+    const extras = Array.from({ length: 38 }, (_, index) => ({
+      id: crypto.randomUUID(),
+      name: `配饰 ${index + 1}`,
+      category: "accessory",
+      cleared: false,
+    }));
+    await route.fulfill({
+      json: {
+        ...plan,
+        outfits: Array.from({ length: 22 }, (_, index) => ({
+          id: crypto.randomUUID(),
+          name: `高容量穿搭 ${index + 1}`,
+          deleted: false,
+          items: [
+            { id: top.id, name: "待改类型衣物", category: "bottom", cleared: false },
+            { id: pants.id, name: `移除测试长裤 ${index + 1}`, category: "bottom", cleared: false },
+            ...extras,
+          ],
+          conflicts: [{ category: "bottom", label: "下装", limit: 1 }],
+        })),
+      },
+    });
+  };
+  await page.route(typePreviewPath, crowdedPlan);
+  const attemptedPatches = [];
+  const watchOversized = (request) => {
+    if (request.url().endsWith(`/api/items/${top.id}`) && request.method() === "PATCH") {
+      attemptedPatches.push(request);
+    }
+  };
+  page.on("request", watchOversized);
+  await button("保存衣物").click();
+  await expect(heading("确认类型变更")).toBeVisible();
+  for (let index = 1; index <= 22; index++) {
+    await button(`保留 移除测试长裤 ${index} · 下装`).click();
+  }
+  await button("确认类型变更并保存").click();
+  await expect(page.getByRole("alert")).toContainText("未提交保存");
+  assert.deepEqual(attemptedPatches, []);
+  await expect(button("移出 移除测试长裤 22 · 下装")).toHaveAttribute("aria-pressed", "false");
+  await expect(button("确认类型变更并保存")).toBeEnabled();
+  page.off("request", watchOversized);
+  await page.unroute(typePreviewPath, crowdedPlan);
+  await button("返回编辑").click();
+
   await button("保存衣物").click();
   await expect(heading("确认类型变更")).toBeVisible();
   await button("保留 另一端改名的长裤 · 下装").click();
   const excluded = button("移出 另一端改名的长裤 · 下装");
   const confirmType = button("确认类型变更并保存");
-  const tooLarge = (route) =>
-    route.request().method() === "PATCH"
-      ? route.fulfill({
-          status: 413,
-          json: { message: "修改内容过大，未提交保存，当前输入已保留。" },
-        })
-      : route.continue();
-  await page.route(`**/api/items/${top.id}`, tooLarge);
-  await confirmType.click();
-  await expect(page.getByRole("alert")).toContainText("未提交保存");
-  await expect(excluded).toHaveAttribute("aria-pressed", "false");
-  await expect(confirmType).toBeEnabled();
-  await page.unroute(`**/api/items/${top.id}`, tooLarge);
-
   let unavailableId;
   const unavailableAsset = async (route) => {
     if (route.request().method() !== "PATCH") return route.continue();
@@ -289,7 +325,7 @@ try {
           "--local",
           "--json",
           "--command",
-          `UPDATE assets SET status='deleting' WHERE id='${unavailableId}' AND status='ready'
+          `UPDATE assets SET status='deleting' WHERE id='${unavailableId}' AND user_id='${owner}' AND status='ready'
            AND NOT EXISTS(SELECT 1 FROM item_images WHERE asset_id='${unavailableId}')
            AND NOT EXISTS(SELECT 1 FROM outfit_images WHERE asset_id='${unavailableId}') RETURNING id`,
         ],
@@ -316,6 +352,14 @@ try {
   await expect(confirmType).toBeEnabled();
   await page.goBack();
   await button("继续编辑衣物").click();
+  await expect(excluded).toHaveAttribute("aria-pressed", "false");
+  await expect(confirmType).toBeEnabled();
+  const beforeRefresh = (await fixture(`/api/items/${top.id}`)).item;
+  await fixture("/api/scenes", { revision: beforeRefresh.revision, name: "另一端无关场景" });
+  await confirmType.click();
+  await button("刷新版本并保留输入").click();
+  await expect(page.getByRole("alert")).toContainText("当前输入已保留");
+  await button("保存衣物").click();
   await expect(excluded).toHaveAttribute("aria-pressed", "false");
   await expect(confirmType).toBeEnabled();
   await confirmType.click();
@@ -364,15 +408,21 @@ try {
   await field("品牌").fill("本地并发品牌");
   await field("备注").fill("本地独有备注");
   await button("将图片 2 设为主图").click();
+  await button("周末").click();
   const beforeConflict = (await fixture(`/api/items/${top.id}`)).item;
+  const newScene = await fixture("/api/scenes", {
+    revision: beforeConflict.revision,
+    name: "另一端新增场景",
+  });
   const remotePhoto = await upload(65, 30, "#956741");
   const remoteImages = [remotePhoto, beforeConflict.imageIds[0]];
   await fixture(
     `/api/items/${top.id}`,
     {
-      revision: beforeConflict.revision,
+      revision: newScene.revision,
       item: {
         ...itemInputSchema.strip().parse(beforeConflict),
+        sceneIds: [...beforeConflict.sceneIds, newScene.id],
         brand: "另一端品牌",
         purchasedOn: "2026-11-02",
         imageIds: remoteImages,
@@ -381,14 +431,24 @@ try {
     "PATCH",
   );
 
+  const scenesPath = "**/api/scenes";
+  const unavailableScenes = (route) => route.fulfill({ status: 503 });
+  await page.route(scenesPath, unavailableScenes);
   await button("保存衣物").click();
   await button("刷新版本并保留输入").click();
   await expect(heading("核对另一端的修改")).toBeVisible();
   await expect(page.getByText("本地草稿：本地并发品牌", { exact: true })).toBeVisible();
   await expect(page.getByText("另一端：另一端品牌", { exact: true })).toBeVisible();
   await expect(page.getByText("另一端：2026-11-02", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "本地草稿图片 1", exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "另一端图片 1", exact: true })).toBeVisible();
+  await expect(page.getByText(/另一端：.*1 个场景名称暂不可用/)).toBeVisible();
   await expect(button("确认并继续编辑")).toBeDisabled();
+  await expect(button("重新读取场景")).toBeVisible();
+  await page.unroute(scenesPath, unavailableScenes);
+  await button("重新读取场景").click();
+  await expect(page.getByText(/另一端：.*另一端新增场景/)).toBeVisible();
+  await button("采用另一端的场景").click();
   await button("保留草稿的品牌").click();
   await expect(button("确认并继续编辑")).toBeDisabled();
   await button("采用另一端图片").click();
@@ -403,6 +463,10 @@ try {
   assert.equal(afterConflict.notes, "本地独有备注");
   assert.equal(afterConflict.purchasedOn, "2026-11-02");
   assert.deepEqual(afterConflict.imageIds, remoteImages);
+  assert.ok(afterConflict.sceneIds.includes(newScene.id));
+  assert.ok(
+    !afterConflict.sceneIds.includes(initial.scenes.find(({ name }) => name === "周末").id),
+  );
 
   await button("返回衣橱").click();
   await button("另一端改名的长裤").click();

@@ -4,12 +4,13 @@ import { inspectOutfit } from "@palette/domain/outfit-rules";
 import { Text, View } from "nsh";
 import { OutfitStatusText } from "../outfits/presentation.tsx";
 import { Action, headerRole } from "../ui.tsx";
+import type { TypeChoices } from "./type-choices.ts";
 
 export function TypeImpact(props: {
   plan: TypeChangePlan;
   busy: boolean;
   error: string;
-  selections: Record<string, string[]>;
+  selections: TypeChoices;
   onToggle: (outfitId: string, itemId: string) => void;
   onCancel: () => void;
   onConfirm: () => void;

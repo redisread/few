@@ -31,6 +31,36 @@ export function ItemFacts(props: { fields: ItemEditFields; scenes: Scene[] }) {
   );
 }
 
+type ReviewPhoto = { id: string; url?: string };
+
+function PhotoOrder(props: { label: string; photos: ReviewPhoto[] }) {
+  return (
+    <View class="gap-2">
+      <Text class="font-semibold">
+        {props.label} {props.photos.length} 张
+      </Text>
+      <Each of={props.photos} key={(photo) => photo.id}>
+        {(photo, index) => (
+          <View class="gap-1">
+            <Text>{index() === 0 ? "主图" : `图片 ${index() + 1}`}</Text>
+            {photo().url ? (
+              <Image
+                role="image"
+                src={photo().url ?? ""}
+                accessibilityLabel={`${props.label}图片 ${index() + 1}`}
+                class="h-32 w-full"
+                style={{ objectFit: "contain" }}
+              />
+            ) : (
+              <Text>暂无预览</Text>
+            )}
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
 export function ReviewItemChanges(props: {
   draft: ItemEditFields;
   latest: ItemEditFields;
@@ -38,9 +68,12 @@ export function ReviewItemChanges(props: {
   scenes: Scene[];
   choices: FieldChoices;
   onChoose: (field: ItemField, choice: ConflictChoice) => void;
+  sceneNamesMissing: boolean;
+  scenesLoading: boolean;
+  retryScenes: () => void;
   photo?: {
-    latest: { id: string; url?: string }[];
-    draftCount: number;
+    latest: ReviewPhoto[];
+    draft: ReviewPhoto[];
     conflict: boolean;
     choice?: ConflictChoice;
     onChoose: (choice: ConflictChoice) => void;
@@ -89,29 +122,25 @@ export function ReviewItemChanges(props: {
           );
         }}
       </Each>
+      {props.sceneNamesMissing ? (
+        <View class="gap-2">
+          {props.scenesLoading ? (
+            <Text accessibilityLiveRegion="polite">正在读取场景名称…</Text>
+          ) : (
+            <>
+              <Text role="alert">请重新读取场景名称后核对。</Text>
+              <Action label="重新读取场景" onPress={props.retryScenes} />
+            </>
+          )}
+        </View>
+      ) : null}
       {props.photo ? (
         <View class="gap-2">
           <Text role={headerRole} class="font-semibold">
             图片
           </Text>
-          <Text>
-            本地草稿 {props.photo.draftCount} 张，另一端 {props.photo.latest.length} 张。
-          </Text>
-          <Each of={props.photo.latest} key={(photo) => photo.id}>
-            {(photo, index) =>
-              photo().url ? (
-                <Image
-                  role="image"
-                  src={photo().url ?? ""}
-                  accessibilityLabel={`另一端图片 ${index() + 1}`}
-                  class="h-32 w-full"
-                  style={{ objectFit: "contain" }}
-                />
-              ) : (
-                <Text>另一端图片 {index() + 1} 暂无预览。</Text>
-              )
-            }
-          </Each>
+          <PhotoOrder label="本地草稿" photos={props.photo.draft} />
+          <PhotoOrder label="另一端" photos={props.photo.latest} />
           {props.photo.conflict ? (
             <View class="flex-row flex-wrap gap-2">
               <Action

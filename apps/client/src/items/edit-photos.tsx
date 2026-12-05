@@ -14,6 +14,10 @@ type Photo = {
   square: boolean;
 };
 
+export function photoPreview(photo: Photo, existing: { id: string; url: string }[]) {
+  return photo.url ?? existing.find(({ id }) => id === photo.existingId)?.url;
+}
+
 export function createEditPhotos(
   api: Client,
   initialIds: string[],
@@ -178,9 +182,7 @@ export function EditPhotos(props: {
   disabled: boolean;
 }) {
   const photos = props.draft.photos;
-  function preview(photo: Photo) {
-    return photo.url ?? props.initialPreviews.find(({ id }) => id === photo.existingId)?.url;
-  }
+  const preview = (photo: Photo) => photoPreview(photo, props.initialPreviews);
 
   return (
     <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
