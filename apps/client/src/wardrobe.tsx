@@ -55,6 +55,7 @@ export function Wardrobe(props: {
   const busy = signal(false);
   const error = signal("");
   const saveUnknown = signal(false);
+  const returnsToStats = () => props.fromStats && !saveUnknown();
   const lifetime = new AbortController();
   const urls = new Set<string>();
   let read = new AbortController();
@@ -458,10 +459,14 @@ export function Wardrobe(props: {
                     disabled={busy()}
                     onPress={() => {
                       const destination = requestedDestination;
+                      const returnToStats = returnsToStats();
                       resetDraft();
                       if (destination !== null) navigate(destination);
-                      else if (props.fromStats) props.onFinishCreation(true);
-                      else void refresh();
+                      else if (returnToStats) props.onFinishCreation(true);
+                      else if (props.fromStats) {
+                        if (isWeb) UrlScheme.setUrl("#", { history: "replace" });
+                        navigate({ id: "" });
+                      } else void refresh();
                     }}
                   />
                   <Action
@@ -484,7 +489,7 @@ export function Wardrobe(props: {
                     primary
                   />
                   <Action
-                    label={props.fromStats ? "返回统计" : "返回衣橱"}
+                    label={returnsToStats() ? "返回统计" : "返回衣橱"}
                     onPress={closeEditor}
                     disabled={busy()}
                   />

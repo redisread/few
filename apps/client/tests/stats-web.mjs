@@ -31,9 +31,17 @@ async function putFixture(path, input) {
 }
 
 let { revision } = await putFixture("/api/bootstrap", {});
+const longSceneName = "W".repeat(40);
+const scene = await putFixture("/api/scenes", { revision, name: longSceneName });
 ({ revision } = await putFixture("/api/items", {
-  revision,
-  item: { name: "零元衬衫", typeId: "top_shirt", priceFen: 0, seasons: ["spring", "summer"] },
+  revision: scene.revision,
+  item: {
+    name: "零元衬衫",
+    typeId: "top_shirt",
+    priceFen: 0,
+    seasons: ["spring", "summer"],
+    sceneIds: [scene.id],
+  },
 }));
 ({ revision } = await putFixture("/api/items", {
   revision,
@@ -105,6 +113,18 @@ try {
   await expect(text("范围内已清理 1 件")).toBeVisible();
   await expect(text("失效 1 套")).toBeVisible();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const longScene = page.locator(`[aria-label="${longSceneName}"]`);
+  await expect(longScene).toBeVisible();
+  assert.ok(
+    await longScene.evaluate((label) => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const rects = Array.from(range.getClientRects());
+      return rects.length > 0 && rects.every((rect) => rect.right <= innerWidth);
+    }),
+    "a valid unbroken scene name wraps within the phone viewport",
+  );
+
   const largestChartControl = await button("类型数量 Top 8表格").boundingBox();
   assert.ok(largestChartControl && largestChartControl.x + largestChartControl.width <= 320);
   await button("季节分布表格").click();
@@ -300,6 +320,23 @@ try {
   await button("放弃草稿并返回").click();
   await expect(page).toHaveURL(/#stats\?from=2026-11-20$/);
   await expect(field("清理开始日期（YYYY-MM-DD）")).toHaveValue("2026-11-20");
+  await button("去添加衣物").click();
+  await field("衣物名称").fill("保存响应丢失后读回的衬衫");
+  await button("选择衣物类型").click();
+  await button("上装 · 衬衫").click();
+  const lostResult = async (route) => {
+    assert.equal(route.request().method(), "POST");
+    const reply = await route.fetch();
+    assert.ok(reply.ok(), "the Worker saved the item before the reply was lost");
+    await route.fulfill({ status: 503, json: { message: "本地模拟保存响应丢失" } });
+  };
+  await page.route(`**${localApiPrefix}/api/items`, lostResult);
+  await button("保存衣物").click();
+  await expect(text("请确认衣橱里是否已有该衣物，再决定是否重新录入。")).toBeVisible();
+  await page.unroute(`**${localApiPrefix}/api/items`, lostResult);
+  await button("返回衣橱").click();
+  await button("放弃草稿并返回").click();
+  await expect(button("保存响应丢失后读回的衬衫")).toBeVisible();
   assert.deepEqual(pageErrors, []);
   console.log("NSH 统计、日期历史、四入口、换号和草稿保护通过");
 } finally {

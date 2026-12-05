@@ -78,9 +78,9 @@ export function Distribution(props: {
           <Each of={props.rows} key={(row) => row.id}>
             {(row) => (
               <View class="gap-1">
-                <View class="flex-row flex-wrap justify-between gap-2">
-                  <Text class="text-[#263032]">{row().name}</Text>
-                  <Text class="text-[#526161]">
+                <View class="flex-row gap-2">
+                  <Text class="min-w-0 flex-1 text-[#263032]">{row().name}</Text>
+                  <Text class="shrink-0 text-[#526161]">
                     {row().count} 件 · {percent(row().count, props.total)}%
                   </Text>
                 </View>
