@@ -7,6 +7,7 @@ import { MAX_PHOTO_BYTES, MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "../
 type Photo = {
   key: string;
   existingId?: string;
+  unavailable?: boolean;
   draft?: UploadPhoto;
   source?: Blob;
   url?: string;
@@ -15,6 +16,7 @@ type Photo = {
 };
 
 export function photoPreview(photo: Photo, existing: { id: string; url: string }[]) {
+  if (photo.unavailable) return undefined;
   return photo.url ?? existing.find(({ id }) => id === photo.existingId)?.url;
 }
 
@@ -48,8 +50,8 @@ export function createEditPhotos(
     return { ...photo, source, url, turns, square, draft: { key: photo.key, bytes } };
   }
 
-  async function add(camera: boolean) {
-    const room = MAX_PHOTOS - photos().length;
+  async function add(camera: boolean, replacing?: Photo) {
+    const room = replacing ? 1 : MAX_PHOTOS - photos().length;
     if (!room) return;
     onBusy(true);
     try {
@@ -72,7 +74,14 @@ export function createEditPhotos(
           0,
           false,
         );
-        photos.update((current) => [...current, photo]);
+        if (replacing) {
+          release(replacing.url);
+          photos.update((current) =>
+            current.map((entry) => (entry.key === replacing.key ? photo : entry)),
+          );
+        } else {
+          photos.update((current) => [...current, photo]);
+        }
       }
     } catch (cause) {
       onError(cause, camera ? "无法拍照，请检查相机权限" : "无法读取图片，请重新选择");
@@ -154,10 +163,20 @@ export function createEditPhotos(
     });
   }
 
-  async function recheckUploads() {
+  const hasUnavailable = () => photos().some((photo) => photo.unavailable);
+
+  async function recheckAssets() {
     for (const photo of photos()) {
-      if (photo.draft?.ready && !(await api.hasAsset(photo.draft.ready, abort))) {
-        updateUpload(photo.key, { slot: undefined, ready: undefined });
+      const id = photo.draft ? photo.draft.ready : photo.existingId;
+      if (!id) continue;
+      const unavailable = !(await api.hasAsset(id, abort));
+      abort.throwIfAborted();
+      if (photo.draft) {
+        if (unavailable) updateUpload(photo.key, { slot: undefined, ready: undefined });
+      } else if ((photo.unavailable ?? false) !== unavailable) {
+        photos.update((current) =>
+          current.map((entry) => (entry.key === photo.key ? { ...entry, unavailable } : entry)),
+        );
       }
     }
   }
@@ -172,7 +191,8 @@ export function createEditPhotos(
     changed,
     rebase,
     uploadedIds,
-    recheckUploads,
+    hasUnavailable,
+    recheckAssets,
   };
 }
 
@@ -193,7 +213,9 @@ export function EditPhotos(props: {
       <Each of={photos()} key={(photo) => photo.key}>
         {(photo, index) => (
           <View class="gap-2">
-            {preview(photo()) ? (
+            {photo().unavailable ? (
+              <Text role="alert">图片 {index() + 1} 已不可用，请移除或重新选图。</Text>
+            ) : preview(photo()) ? (
               <Image
                 role="image"
                 src={preview(photo()) ?? ""}
@@ -205,25 +227,37 @@ export function EditPhotos(props: {
               <Text>图片 {index() + 1} 暂无预览。</Text>
             )}
             <View class="flex-row flex-wrap gap-2">
-              <Action
-                label={`旋转图片 ${index() + 1}`}
-                disabled={props.disabled}
-                onPress={() => props.draft.transform(photo(), true)}
-              />
-              <Action
-                label={
-                  photo().square ? `恢复图片 ${index() + 1} 原比例` : `方形裁剪图片 ${index() + 1}`
-                }
-                disabled={props.disabled}
-                onPress={() => props.draft.transform(photo(), false)}
-              />
-              {index() > 0 ? (
+              {photo().unavailable ? (
                 <Action
-                  label={`将图片 ${index() + 1} 设为主图`}
+                  label={`从相册替换图片 ${index() + 1}`}
                   disabled={props.disabled}
-                  onPress={() => props.draft.setCover(photo())}
+                  onPress={() => props.draft.add(false, photo())}
                 />
-              ) : null}
+              ) : (
+                <>
+                  <Action
+                    label={`旋转图片 ${index() + 1}`}
+                    disabled={props.disabled}
+                    onPress={() => props.draft.transform(photo(), true)}
+                  />
+                  <Action
+                    label={
+                      photo().square
+                        ? `恢复图片 ${index() + 1} 原比例`
+                        : `方形裁剪图片 ${index() + 1}`
+                    }
+                    disabled={props.disabled}
+                    onPress={() => props.draft.transform(photo(), false)}
+                  />
+                  {index() > 0 ? (
+                    <Action
+                      label={`将图片 ${index() + 1} 设为主图`}
+                      disabled={props.disabled}
+                      onPress={() => props.draft.setCover(photo())}
+                    />
+                  ) : null}
+                </>
+              )}
               <Action
                 label={`移除图片 ${index() + 1}`}
                 disabled={props.disabled}

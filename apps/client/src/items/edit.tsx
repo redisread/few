@@ -204,7 +204,7 @@ export function ItemEditor(props: {
   }
 
   async function save(resolutions?: TypeResolution[]) {
-    if (busy() || saveState() !== "ready") return;
+    if (busy() || saveState() !== "ready" || photos.hasUnavailable()) return;
     const validation = parseItemFields(fields(), []);
     if (!validation.item) {
       error.set(validation.error);
@@ -236,8 +236,16 @@ export function ItemEditor(props: {
       if (abort.aborted) return;
       if (cause instanceof ApiError && cause.code === mutationConflictCodes.asset) {
         try {
-          await photos.recheckUploads();
-          showError(cause, "图片槽位已变化，当前输入已保留，请重新保存。");
+          await photos.recheckAssets();
+          if (photos.hasUnavailable()) {
+            error.set(
+              typePlan()
+                ? "部分旧图已不可用，请返回编辑并移除或替换后保存。"
+                : "部分旧图已不可用，请移除或替换后保存。",
+            );
+          } else {
+            showError(cause, "图片槽位已变化，当前输入已保留，请重新保存。");
+          }
         } catch (recheckError) {
           showError(recheckError, "无法核对图片，当前输入已保留。");
         }
@@ -364,10 +372,13 @@ export function ItemEditor(props: {
               plan={plan()}
               busy={busy()}
               error={error()}
+              unavailablePhotos={photos.hasUnavailable()}
               selections={selections()}
               onToggle={toggleSelection}
               onCancel={() => {
-                previousTypeReview = null;
+                previousTypeReview = photos.hasUnavailable()
+                  ? { plan: plan(), choices: selections() }
+                  : null;
                 typePlan.set(null);
                 error.set("");
               }}
@@ -408,7 +419,7 @@ export function ItemEditor(props: {
               <Action
                 label={busy() ? "处理中…" : "保存衣物"}
                 onPress={() => save()}
-                disabled={busy()}
+                disabled={busy() || photos.hasUnavailable()}
                 primary
               />
             ) : null}

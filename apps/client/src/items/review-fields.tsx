@@ -11,7 +11,12 @@ import {
   itemFieldValue,
 } from "./edit-review.ts";
 
-export function ItemFacts(props: { fields: ItemEditFields; scenes: Scene[] }) {
+export function ItemFacts(props: {
+  fields: ItemEditFields;
+  scenes: Scene[];
+  scenesLoading: boolean;
+  onRetryScenes: () => void;
+}) {
   const filled = () =>
     itemFieldKeys.filter(
       (key) => key !== "name" && itemFieldValue(props.fields, key, props.scenes),
@@ -27,6 +32,13 @@ export function ItemFacts(props: { fields: ItemEditFields; scenes: Scene[] }) {
           </View>
         )}
       </Each>
+      {props.fields.sceneIds.some((id) => !props.scenes.some((scene) => scene.id === id)) ? (
+        <Action
+          label={props.scenesLoading ? "正在读取衣物场景…" : "重新读取衣物场景"}
+          disabled={props.scenesLoading}
+          onPress={props.onRetryScenes}
+        />
+      ) : null}
     </View>
   );
 }

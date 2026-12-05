@@ -51,14 +51,13 @@ export function itemFieldValue(fields: ItemEditFields, field: ItemField, scenes:
       return garmentTypes.find(({ id }) => id === fields.typeId)?.name;
     case "seasons":
       return fields.seasons.map((season) => seasonLabels[season]).join("、");
-    case "sceneIds": {
-      const names = fields.sceneIds
-        .map((id) => scenes.find((scene) => scene.id === id)?.name)
-        .filter(Boolean);
-      const missing = fields.sceneIds.length - names.length;
-      if (missing) names.push(`${missing} 个场景名称暂不可用`);
-      return names.join("、");
-    }
+    case "sceneIds":
+      return fields.sceneIds
+        .map(
+          (id, index) =>
+            scenes.find((scene) => scene.id === id)?.name ?? `场景 ${index + 1} 名称暂不可用`,
+        )
+        .join("、");
     default:
       return fields[field];
   }

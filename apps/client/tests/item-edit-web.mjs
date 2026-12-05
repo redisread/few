@@ -48,6 +48,33 @@ async function upload(width, height, background) {
   return id;
 }
 
+function retireUnattachedAsset(owner, id) {
+  assert.match(owner, /^[a-z0-9_-]{1,128}$/i);
+  assert.match(id, /^[0-9a-f-]{36}$/i);
+  // Simulate collection of a single unattached asset owned by this test account.
+  const result = JSON.parse(
+    execFileSync(
+      "corepack",
+      [
+        "pnpm",
+        "exec",
+        "wrangler",
+        "d1",
+        "execute",
+        "DB",
+        "--local",
+        "--json",
+        "--command",
+        `UPDATE assets SET status='deleting' WHERE id='${id}' AND user_id='${owner}' AND status='ready'
+         AND NOT EXISTS(SELECT 1 FROM item_images WHERE asset_id='${id}')
+         AND NOT EXISTS(SELECT 1 FROM outfit_images WHERE asset_id='${id}') RETURNING id`,
+      ],
+      { cwd: fileURLToPath(new URL("../../../", import.meta.url)), encoding: "utf8" },
+    ),
+  );
+  assert.deepEqual(result[0].results, [{ id }]);
+}
+
 const firstPhoto = await upload(60, 25, "#345678");
 const secondPhoto = await upload(42, 80, "#876543");
 const initial = await fixture("/api/bootstrap", {});
@@ -122,9 +149,9 @@ try {
   await expect(heading("编辑衣物")).toBeVisible();
   await expect(field("品牌")).toHaveValue("原品牌");
   await expect(page.getByRole("img", { name: "衣物图片 2", exact: true })).toBeVisible();
-  async function addPhoto() {
+  async function addPhoto(label = "从相册选图") {
     const chooser = page.waitForEvent("filechooser");
-    await button("从相册选图").click();
+    await button(label).click();
     await (await chooser).setFiles({
       name: "extra.jpg",
       mimeType: "image/jpeg",
@@ -310,29 +337,7 @@ try {
   const unavailableAsset = async (route) => {
     if (route.request().method() !== "PATCH") return route.continue();
     unavailableId = route.request().postDataJSON().item.imageIds[1];
-    assert.match(unavailableId, /^[0-9a-f-]{36}$/i);
-    // Simulate collection of this newly uploaded, unattached fixture asset before PATCH.
-    const result = JSON.parse(
-      execFileSync(
-        "corepack",
-        [
-          "pnpm",
-          "exec",
-          "wrangler",
-          "d1",
-          "execute",
-          "DB",
-          "--local",
-          "--json",
-          "--command",
-          `UPDATE assets SET status='deleting' WHERE id='${unavailableId}' AND user_id='${owner}' AND status='ready'
-           AND NOT EXISTS(SELECT 1 FROM item_images WHERE asset_id='${unavailableId}')
-           AND NOT EXISTS(SELECT 1 FROM outfit_images WHERE asset_id='${unavailableId}') RETURNING id`,
-        ],
-        { cwd: fileURLToPath(new URL("../../../", import.meta.url)), encoding: "utf8" },
-      ),
-    );
-    assert.deepEqual(result[0].results, [{ id: unavailableId }]);
+    retireUnattachedAsset(owner, unavailableId);
     const rejection = await route.fetch();
     assert.equal(rejection.status(), 409);
     assert.equal((await rejection.json()).code, "ASSET_UNAVAILABLE");
@@ -442,7 +447,7 @@ try {
   await expect(page.getByText("另一端：2026-11-02", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "本地草稿图片 1", exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "另一端图片 1", exact: true })).toBeVisible();
-  await expect(page.getByText(/另一端：.*1 个场景名称暂不可用/)).toBeVisible();
+  await expect(page.getByText(/另一端：.*场景 \d+ 名称暂不可用/)).toBeVisible();
   await expect(button("确认并继续编辑")).toBeDisabled();
   await expect(button("重新读取场景")).toBeVisible();
   await page.unroute(scenesPath, unavailableScenes);
@@ -467,6 +472,56 @@ try {
   assert.ok(
     !afterConflict.sceneIds.includes(initial.scenes.find(({ name }) => name === "周末").id),
   );
+
+  await button("编辑衣物").click();
+  await field("备注").fill("失效旧图恢复后保留");
+  await button("将图片 2 设为主图").click();
+  const extraScene = await fixture("/api/scenes", {
+    revision: afterConflict.revision,
+    name: "详情新增场景",
+  });
+  const expiredOldImage = afterConflict.imageIds[1];
+  await fixture(
+    `/api/items/${top.id}`,
+    {
+      revision: extraScene.revision,
+      item: {
+        ...itemInputSchema.strip().parse(afterConflict),
+        imageIds: [afterConflict.imageIds[0]],
+        sceneIds: [...afterConflict.sceneIds, extraScene.id],
+      },
+    },
+    "PATCH",
+  );
+  retireUnattachedAsset(owner, expiredOldImage);
+  await button("保存衣物").click();
+  await button("刷新版本并保留输入").click();
+  await expect(heading("核对另一端的修改")).toBeVisible();
+  await button("保留草稿图片").click();
+  await button("确认并继续编辑").click();
+  await button("保存衣物").click();
+  await expect(
+    page.getByText("图片 1 已不可用，请移除或重新选图。", { exact: true }),
+  ).toBeVisible();
+  await expect(button("保存衣物")).toBeDisabled();
+  await expect(field("备注")).toHaveValue("失效旧图恢复后保留");
+  await expect(page.getByRole("img", { name: "衣物图片 2", exact: true })).toBeVisible();
+  await addPhoto("从相册替换图片 1");
+  await expect(page.getByRole("img", { name: "衣物图片 1", exact: true })).toBeVisible();
+  await page.route(scenesPath, unavailableScenes);
+  await button("保存衣物").click();
+  await expect(heading("已编辑的衬衫")).toBeVisible();
+  const sceneDetails = page.getByText(/场景 \d+ 名称暂不可用/);
+  await expect(sceneDetails).toBeVisible();
+  await expect(sceneDetails).toContainText("另一端新增场景");
+  await page.unroute(scenesPath, unavailableScenes);
+  await button("重新读取衣物场景").click();
+  await expect(page.getByText(/详情新增场景/)).toBeVisible();
+  const afterReplacement = (await fixture(`/api/items/${top.id}`)).item;
+  assert.equal(afterReplacement.notes, "失效旧图恢复后保留");
+  assert.notEqual(afterReplacement.imageIds[0], expiredOldImage);
+  assert.equal(afterReplacement.imageIds[1], afterConflict.imageIds[0]);
+  assert.ok(afterReplacement.sceneIds.includes(extraScene.id));
 
   await button("返回衣橱").click();
   await button("另一端改名的长裤").click();

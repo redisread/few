@@ -10,6 +10,7 @@ export function TypeImpact(props: {
   plan: TypeChangePlan;
   busy: boolean;
   error: string;
+  unavailablePhotos: boolean;
   selections: TypeChoices;
   onToggle: (outfitId: string, itemId: string) => void;
   onCancel: () => void;
@@ -87,7 +88,7 @@ export function TypeImpact(props: {
       <Action
         label={props.busy ? "处理中…" : "确认类型变更并保存"}
         primary
-        disabled={props.busy || unresolved()}
+        disabled={props.busy || props.unavailablePhotos || unresolved()}
         onPress={props.onConfirm}
       />
     </View>

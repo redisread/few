@@ -48,6 +48,7 @@ export function Wardrobe(props: {
   const list = signal<ItemList | null>(null);
   const detail = signal<Item | null>(null);
   const detailScenes = signal<Scene[]>([]);
+  const detailScenesLoading = signal(false);
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
   const itemId = signal(deepLink());
   const editing = signal(props.fromStats);
@@ -116,10 +117,24 @@ export function Wardrobe(props: {
     }
   }
 
+  async function readDetailScenes(signal: AbortSignal) {
+    if (detailScenesLoading()) return;
+    detailScenesLoading.set(true);
+    try {
+      const { scenes } = await props.api.scenes(signal);
+      if (!signal.aborted) detailScenes.set(scenes);
+    } catch (cause) {
+      if (!signal.aborted && isAccountError(cause)) props.onAccountChange();
+    } finally {
+      if (!signal.aborted) detailScenesLoading.set(false);
+    }
+  }
+
   async function open(id: string, updateAddress = true) {
     lifecycle.set(null);
     read.abort();
     read = new AbortController();
+    detailScenesLoading.set(false);
     const { signal } = read;
     for (const photo of privatePhotos()) release(photo.url);
     privatePhotos.set([]);
@@ -142,14 +157,7 @@ export function Wardrobe(props: {
           const url = createUrl(blob);
           privatePhotos.update((photos) => [...photos, { id: imageId, url }]);
         }
-        if (item.sceneIds.length) {
-          try {
-            const { scenes } = await props.api.scenes(signal);
-            if (!signal.aborted) detailScenes.set(scenes);
-          } catch (cause) {
-            if (!signal.aborted && isAccountError(cause)) props.onAccountChange();
-          }
-        }
+        if (item.sceneIds.length) await readDetailScenes(signal);
       }, signal);
     } catch (cause) {
       if (!signal.aborted) notify(cause, "无法读取衣物或私有图片，可以重新加载");
@@ -572,7 +580,19 @@ export function Wardrobe(props: {
                     of={Array.of(detail()).filter((item) => item !== null)}
                     key={(item) => item.id}
                   >
-                    {(item) => <ItemFacts fields={itemFields(item())} scenes={detailScenes()} />}
+                    {(item) => (
+                      <ItemFacts
+                        fields={itemFields(item())}
+                        scenes={detailScenes()}
+                        scenesLoading={detailScenesLoading()}
+                        onRetryScenes={() => {
+                          const { signal } = read;
+                          void forOwner(() => readDetailScenes(signal), signal).catch((cause) => {
+                            if (!signal.aborted) notify(cause, "无法读取衣物场景，请重试。");
+                          });
+                        }}
+                      />
+                    )}
                   </Each>
                   {!detail()?.cleared ? (
                     <Action
