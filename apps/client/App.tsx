@@ -21,13 +21,6 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
   const outfits = signal(outfitLocation() !== null);
   const outfitApi = createClient(send, props.owner);
 
-  effect(() =>
-    isWeb
-      ? UrlScheme.on("change", () => {
-          if (outfitLocation()) outfits.set(true);
-        })
-      : undefined,
-  );
   return (
     <View>
       {outfits() ? (
@@ -43,8 +36,8 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
           owner={props.owner}
           onLogout={props.onLogout}
           onAccountChange={props.onAccountChange}
-          onOutfits={() => {
-            setOutfitLocation(null);
+          onOutfits={(updateAddress = true) => {
+            if (updateAddress) setOutfitLocation(null);
             outfits.set(true);
           }}
         />

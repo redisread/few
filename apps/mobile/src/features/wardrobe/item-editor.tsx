@@ -5,7 +5,7 @@ import {
   seasonLabels,
   seasons,
 } from "@palette/api/garment-types";
-import { bootstrapSchema, itemResponseSchema } from "@palette/api/item-contracts";
+import { bootstrapSchema } from "@palette/api/item-contracts";
 import { type ItemInput, itemInputSchema } from "@palette/api/item-input";
 import {
   createdSchema,
@@ -25,6 +25,7 @@ import { type DraftImage, ImageEditor, uploadImages } from "../media/image-edito
 import { priceToFen } from "../media/limits";
 import { useWardrobeAccess } from "./access";
 import { createFieldNavigator, isOptionalField } from "./form-navigation";
+import { itemEditResponseSchema } from "./item-edit-contract";
 export default function ItemEditor() {
   const [optionalExpanded, setOptionalExpanded] = useState(false);
   const [fieldError, setFieldError] = useState<{ field: string; message: string } | null>(null);
@@ -109,13 +110,13 @@ export default function ItemEditor() {
         signal: c.signal,
       });
       const current = id
-        ? (await api.request(`/api/items/${id}`, itemResponseSchema, { signal: c.signal })).item
+        ? await api.request(`/api/items/${id}`, itemEditResponseSchema, { signal: c.signal })
         : null;
       if (c.signal.aborted) return;
       setScenes(b.scenes);
       setRevision(current?.revision ?? b.revision);
       if (current) {
-        const { id: _, revision: __, createdAt: ___, updatedAt: ____, ...input } = current;
+        const { input } = current;
         setForm(input);
         setPrice(input.priceFen === null ? "" : (input.priceFen / 100).toFixed(2));
         setImages(input.imageIds.map((id) => ({ key: id, id })));

@@ -213,12 +213,12 @@ export function OutfitEditor(
             const saved = savedItems.get(item.id);
             if (saved) return saved;
             try {
-              const latest = await props.api.detail(item.id, abort);
+              const latest = await props.api.outfitCandidate(item.id, abort);
               if (latest.revision !== currentRevision) {
                 throw new Error("衣物版本在核对时变化");
               }
               const part = garmentTypes.find(({ id }) => id === latest.typeId)?.category;
-              if (part && latest.cleared === false) {
+              if (part && !latest.cleared) {
                 return {
                   ...latest,
                   category: part,

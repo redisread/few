@@ -146,9 +146,26 @@ try {
     new URL(response.url()).pathname.endsWith("/api/items"),
   );
   await Promise.all([login(first), wardrobeRead]);
-  const beforeOutfits = sessionReads;
   await button("穿搭").click();
   await button("全部 22").waitFor();
+  await page.goBack();
+  await heading("我的衣橱").waitFor();
+  const wardrobeHash = new URL(page.url()).hash;
+  await button("录入衣物").click();
+  const itemName = page.locator('input[aria-label="衣物名称"]');
+  await itemName.fill("前进时应保留的草稿");
+  await button("选择衣物类型").click();
+  await button("上装 · 衬衫").click();
+  await page.goForward();
+  await button("继续编辑").click();
+  assert.equal(await itemName.inputValue(), "前进时应保留的草稿");
+  await button("衬衫").waitFor();
+  assert.equal(new URL(page.url()).hash, wardrobeHash);
+  await page.goBack();
+  await button("放弃草稿并返回").click();
+  await button("全部 22").waitFor();
+  assert.equal(await itemName.count(), 0);
+  const beforeOutfits = sessionReads;
   assert.equal(await button("较早的草稿").count(), 0);
   await button("加载更多穿搭").click();
   await button("较早的草稿").waitFor();

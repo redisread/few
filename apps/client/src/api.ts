@@ -5,6 +5,7 @@ import {
   type ItemQuery,
   itemListSchema,
   itemResponseSchema,
+  outfitCandidateResponseSchema,
 } from "@palette/api/item-contracts";
 import { type outfitQuerySchema, saveOutfitSchema } from "@palette/api/outfit-contracts";
 import {
@@ -130,6 +131,10 @@ export function createClient(send: Send, expectedOwner?: string) {
     },
     async detail(id: string, signal?: AbortSignal) {
       return (await json(`/api/items/${uuid.parse(id)}`, itemResponseSchema, { signal })).item;
+    },
+    async outfitCandidate(id: string, signal: AbortSignal) {
+      return (await json(`/api/items/${uuid.parse(id)}`, outfitCandidateResponseSchema, { signal }))
+        .item;
     },
     createItem(revision: number, item: unknown, signal?: AbortSignal) {
       const data = createItemSchema.parse({ revision, item });
