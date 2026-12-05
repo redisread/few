@@ -9,12 +9,14 @@ import { Action, headerRole } from "../ui.tsx";
 import { EditItemFields } from "./edit-fields.tsx";
 import { itemFields, parseItemFields } from "./edit-input.ts";
 import { createEditPhotos, EditPhotos } from "./edit-photos.tsx";
+import { type ConflictChoice, type FieldChoices, mergeItemFields } from "./edit-review.ts";
+import { ReviewItemChanges } from "./review-fields.tsx";
 import { TypeImpact } from "./type-impact.tsx";
 
 type SaveState = "ready" | "stale" | "changed" | "unknown";
 
-function snapshot(item: ItemDetail) {
-  return JSON.stringify([itemFields(item), item.imageIds]);
+function sameImages(a: string[], b: string[]) {
+  return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
 export function ItemEditor(props: {
@@ -28,8 +30,8 @@ export function ItemEditor(props: {
   onAccountChange: () => void;
 }) {
   const item = props.item;
-  const original = itemFields(item);
-  const fields = signal(original);
+  const baseline = signal(item);
+  const fields = signal(itemFields(item));
   const revision = signal(item.revision);
   const scenes = signal<Scene[] | null>(null);
   const scenesError = signal("");
@@ -40,6 +42,11 @@ export function ItemEditor(props: {
   const selections = signal<Record<string, string[]>>({});
   const saveState = signal<SaveState>("ready");
   const error = signal("");
+  const remote = signal<typeof item | null>(null);
+  const fieldChoices = signal<FieldChoices>({});
+  const photoChoice = signal<ConflictChoice | undefined>(undefined);
+  const loadedPreviews = signal<{ id: string; url: string }[]>([]);
+  const previews = () => [...props.initialPreviews, ...loadedPreviews()];
   const lifetime = new AbortController();
   const abort = lifetime.signal;
   let handledExit = props.exitRequest;
@@ -64,7 +71,7 @@ export function ItemEditor(props: {
       return;
     }
     if (confirmDiscard()) return;
-    if (photos.changed() || JSON.stringify(fields()) !== JSON.stringify(original)) {
+    if (photos.changed() || JSON.stringify(fields()) !== JSON.stringify(itemFields(baseline()))) {
       confirmDiscard.set(true);
     } else props.onExit(false);
   }
@@ -100,9 +107,17 @@ export function ItemEditor(props: {
       if (latest.cleared) {
         saveState.set("changed");
         error.set("该衣物已清理，当前输入已保留。请返回详情核对。");
-      } else if (snapshot(latest) !== snapshot(item)) {
-        saveState.set("changed");
-        error.set("该衣物已在另一端修改。当前输入已保留，请返回详情核对后再编辑。");
+      } else if (
+        !sameImages(baseline().imageIds, latest.imageIds) ||
+        mergeItemFields(itemFields(baseline()), fields(), itemFields(latest)).changes.length
+      ) {
+        fieldChoices.set({});
+        photoChoice.set(undefined);
+        remote.set(latest);
+        if (latest.sceneIds.some((id) => !scenes()?.some((scene) => scene.id === id))) {
+          void readScenes();
+        }
+        void loadPreviews(latest.imageIds);
       } else {
         revision.set(latest.revision);
         saveState.set("ready");
@@ -113,6 +128,57 @@ export function ItemEditor(props: {
     } finally {
       if (!abort.aborted) setBusy(false);
     }
+  }
+
+  async function loadPreviews(ids: string[]) {
+    for (const id of ids) {
+      if (abort.aborted) return;
+      if (previews().some((photo) => photo.id === id)) continue;
+      try {
+        const blob = await props.api.image(id, abort);
+        abort.throwIfAborted();
+        if (previews().some((photo) => photo.id === id)) continue;
+        const url = URL.createObjectURL(blob);
+        loadedPreviews.update((all) => [...all, { id, url }]);
+      } catch (cause) {
+        if (isAccountError(cause)) {
+          if (!abort.aborted) props.onAccountChange();
+          return;
+        }
+      }
+    }
+  }
+
+  const review = () => {
+    const latest = remote();
+    if (!latest) return null;
+    const latestFields = itemFields(latest);
+    const { fields: merged, changes } = mergeItemFields(
+      itemFields(baseline()),
+      fields(),
+      latestFields,
+      fieldChoices(),
+    );
+    const photosChanged = !sameImages(baseline().imageIds, latest.imageIds);
+    const photoConflict = photosChanged && photos.changed() && !photos.matches(latest.imageIds);
+    const ready =
+      (!photoConflict || Boolean(photoChoice())) &&
+      changes.every(({ field, conflict }) => !conflict || fieldChoices()[field]);
+    return { latest, latestFields, merged, changes, photosChanged, photoConflict, ready };
+  };
+
+  function applyReview() {
+    const current = review();
+    if (!current?.ready) return;
+    const { latest, merged, photosChanged } = current;
+    const adoptPhotos = photosChanged && (!photos.changed() || photoChoice() === "remote");
+    photos.rebase(latest.imageIds, adoptPhotos);
+    fields.set(merged);
+    baseline.set(latest);
+    revision.set(latest.revision);
+    remote.set(null);
+    saveState.set("ready");
+    error.set("已核对最新版本。请检查草稿后再次保存。");
   }
 
   async function save(resolutions?: TypeResolution[]) {
@@ -126,7 +192,7 @@ export function ItemEditor(props: {
     let stage: "preview" | "upload" | "submit" = "preview";
     setBusy(true);
     try {
-      if (draft.typeId !== item.typeId && !resolutions) {
+      if (draft.typeId !== baseline().typeId && !resolutions) {
         const plan = await props.api.previewItemType(item.id, draft.typeId, abort);
         abort.throwIfAborted();
         if (plan.revision !== revision())
@@ -191,6 +257,7 @@ export function ItemEditor(props: {
     return () => {
       stopBack();
       lifetime.abort();
+      for (const { url } of loadedPreviews()) URL.revokeObjectURL(url);
     };
   });
   effect(() => {
@@ -228,6 +295,44 @@ export function ItemEditor(props: {
           <Action label="放弃修改并返回" onPress={() => props.onExit(false)} />
           <Action label="继续编辑衣物" onPress={keepEditing} />
         </View>
+      ) : remote() ? (
+        <Each
+          of={Array.of(review()).filter((value) => value !== null)}
+          key={(value) => value.latest.revision}
+        >
+          {(current) => (
+            <ReviewItemChanges
+              draft={fields()}
+              latest={current().latestFields}
+              changes={current().changes}
+              scenes={scenes() ?? []}
+              choices={fieldChoices()}
+              onChoose={(field, choice) =>
+                fieldChoices.update((all) => ({ ...all, [field]: choice }))
+              }
+              photo={
+                current().photosChanged
+                  ? {
+                      latest: current().latest.imageIds.map((id) => ({
+                        id,
+                        url: previews().find((photo) => photo.id === id)?.url,
+                      })),
+                      draftCount: photos.photos().length,
+                      conflict: current().photoConflict,
+                      choice: photoChoice(),
+                      onChoose: photoChoice.set,
+                    }
+                  : undefined
+              }
+              canApply={current().ready}
+              onApply={applyReview}
+              onCancel={() => {
+                remote.set(null);
+                error.set("衣橱已有更新，当前输入和照片已保留。");
+              }}
+            />
+          )}
+        </Each>
       ) : typePlan() ? (
         <Each of={activePlans()} key={(plan) => plan.revision}>
           {(plan) => (
@@ -254,11 +359,7 @@ export function ItemEditor(props: {
         </Each>
       ) : (
         <>
-          <EditPhotos
-            draft={photos}
-            initialPreviews={props.initialPreviews}
-            disabled={editDisabled()}
-          />
+          <EditPhotos draft={photos} initialPreviews={previews()} disabled={editDisabled()} />
           <EditItemFields
             fields={fields()}
             onChange={fields.set}

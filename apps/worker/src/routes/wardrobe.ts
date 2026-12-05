@@ -1,3 +1,4 @@
+import { wardrobeJsonLimit } from "@palette/api/http";
 import {
   createItemSchema,
   itemQuerySchema,
@@ -25,7 +26,7 @@ for (const path of ["/bootstrap", "/items", "/items/*", "/scenes", "/clearances"
   wardrobe.use(
     path,
     bodyLimit({
-      maxSize: 32 * 1024,
+      maxSize: wardrobeJsonLimit,
       onError: (c) => c.json({ message: "请求内容过大", requestId: c.get("requestId") }, 413),
     }),
   );

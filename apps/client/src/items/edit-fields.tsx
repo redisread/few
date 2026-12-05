@@ -112,11 +112,18 @@ export function EditItemFields(props: {
         </View>
       )}
       <Field
-        label="颜色"
+        label="颜色名称"
         value={props.fields.colorName}
         limit={40}
         disabled={props.disabled}
-        onChange={(colorName) => props.onChange({ ...props.fields, colorName, colorHex: null })}
+        onChange={(value) => change("colorName", value)}
+      />
+      <Field
+        label="颜色代码（#RRGGBB）"
+        value={props.fields.colorHex}
+        limit={7}
+        disabled={props.disabled}
+        onChange={(value) => change("colorHex", value)}
       />
       <Action
         label="选择颜色"

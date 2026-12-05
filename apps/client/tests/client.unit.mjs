@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "../src/api.ts";
 import { itemFields, parseItemFields } from "../src/items/edit-input.ts";
+import { mergeItemFields } from "../src/items/edit-review.ts";
 import { uploadPhotos } from "../src/upload.ts";
 
 const id = "12345678-1234-4234-8234-123456789012";
@@ -308,6 +309,28 @@ test("edits items with a pinned owner, validated type plan and opening revision"
   assert.equal(body.item.colorHex, "#252525");
 });
 
+test("rejects an oversized edit before calling the transport", async () => {
+  const calls = [];
+  const api = createClient(async (path) => {
+    calls.push(path);
+    return Response.json({ id, revision: 10 });
+  });
+  const resolutions = Array.from({ length: 18 }, () => ({
+    outfitId: crypto.randomUUID(),
+    keepItemIds: Array.from({ length: 40 }, () => crypto.randomUUID()),
+  }));
+  await assert.rejects(
+    api.updateItem(
+      id,
+      9,
+      { name: "衬衫", typeId: "bottom_trousers", notes: "中".repeat(1800) },
+      resolutions,
+    ),
+    { status: 413 },
+  );
+  assert.deepEqual(calls, []);
+});
+
 test("preserves exact prices and optional fields when editing an item", () => {
   const item = {
     imageIds: [id],
@@ -350,4 +373,30 @@ test("keeps the clearance state when reading a garment detail for editing", asyn
     });
   });
   assert.equal((await api.detail(id)).cleared, true);
+});
+
+test("merges distinct edits and requires a choice only when both values changed", () => {
+  const base = itemFields({
+    name: "衬衫",
+    typeId: "top_shirt",
+    colorName: "原色名",
+    colorHex: "#223344",
+    brand: "原品牌",
+    notes: "原记录",
+    priceFen: null,
+    purchasedOn: null,
+    seasons: ["spring", "summer"],
+    sceneIds: [],
+  });
+  const draft = { ...base, colorName: "本地颜色", brand: "本地品牌" };
+  const latest = { ...base, brand: "远端品牌", notes: "远端记录", seasons: ["summer", "spring"] };
+  const review = mergeItemFields(base, draft, latest);
+  assert.deepEqual(review.changes, [
+    { field: "brand", conflict: true },
+    { field: "notes", conflict: false },
+  ]);
+  assert.equal(review.fields.colorName, "本地颜色");
+  assert.equal(review.fields.brand, "本地品牌");
+  assert.equal(review.fields.notes, "远端记录");
+  assert.equal(mergeItemFields(base, draft, latest, { brand: "remote" }).fields.brand, "远端品牌");
 });

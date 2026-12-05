@@ -1,9 +1,12 @@
 import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/garment-types";
+import type { Scene } from "@palette/api/item-contracts";
 import { itemInputSchema } from "@palette/api/item-input";
 import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
 import { ItemEditor } from "./items/edit.tsx";
+import { itemFields } from "./items/edit-input.ts";
+import { ItemFacts } from "./items/review-fields.tsx";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { ClearanceHistory } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
@@ -44,6 +47,7 @@ export function Wardrobe(props: {
 }) {
   const list = signal<ItemList | null>(null);
   const detail = signal<Item | null>(null);
+  const detailScenes = signal<Scene[]>([]);
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
   const itemId = signal(deepLink());
   const editing = signal(props.fromStats);
@@ -137,6 +141,14 @@ export function Wardrobe(props: {
           signal.throwIfAborted();
           const url = createUrl(blob);
           privatePhotos.update((photos) => [...photos, { id: imageId, url }]);
+        }
+        if (item.sceneIds.length) {
+          try {
+            const { scenes } = await props.api.scenes(signal);
+            if (!signal.aborted) detailScenes.set(scenes);
+          } catch (cause) {
+            if (!signal.aborted && isAccountError(cause)) props.onAccountChange();
+          }
         }
       }, signal);
     } catch (cause) {
@@ -556,6 +568,12 @@ export function Wardrobe(props: {
                   <Text role={headerRole} class="text-xl font-semibold">
                     {detail()?.name}
                   </Text>
+                  <Each
+                    of={Array.of(detail()).filter((item) => item !== null)}
+                    key={(item) => item.id}
+                  >
+                    {(item) => <ItemFacts fields={itemFields(item())} scenes={detailScenes()} />}
+                  </Each>
                   {!detail()?.cleared ? (
                     <Action
                       label="编辑衣物"

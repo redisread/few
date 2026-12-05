@@ -21,14 +21,10 @@ export function createEditPhotos(
   onBusy: (value: boolean) => void,
   onError: (cause: unknown, fallback: string) => void,
 ) {
-  const photos = signal<Photo[]>(
-    initialIds.map((id) => ({
-      existingId: id,
-      key: id,
-      turns: 0,
-      square: false,
-    })),
-  );
+  const existingPhotos = (ids: string[]): Photo[] =>
+    ids.map((id) => ({ existingId: id, key: id, turns: 0, square: false }));
+  const photos = signal(existingPhotos(initialIds));
+  const original = signal(initialIds);
   const previews = new Set<string>();
 
   function release(url: string | undefined) {
@@ -112,12 +108,24 @@ export function createEditPhotos(
     photos.update((current) => [photo, ...current.filter((entry) => entry.key !== photo.key)]);
   }
 
-  function changed() {
+  function matches(ids: string[]) {
     const current = photos();
     return (
-      current.length !== initialIds.length ||
-      current.some((photo, index) => photo.draft || photo.existingId !== initialIds[index])
+      current.length === ids.length &&
+      current.every((photo, index) => !photo.draft && photo.existingId === ids[index])
     );
+  }
+
+  function changed() {
+    return !matches(original());
+  }
+
+  function rebase(ids: string[], adopt: boolean) {
+    if (adopt) {
+      for (const photo of photos()) release(photo.url);
+      photos.set(existingPhotos(ids));
+    }
+    original.set(ids);
   }
 
   function updateUpload(key: string, patch: Partial<Pick<UploadPhoto, "slot" | "ready">>) {
@@ -150,7 +158,18 @@ export function createEditPhotos(
     }
   }
 
-  return { photos, add, transform, remove, setCover, changed, uploadedIds, recheckUploads };
+  return {
+    photos,
+    add,
+    transform,
+    remove,
+    setCover,
+    matches,
+    changed,
+    rebase,
+    uploadedIds,
+    recheckUploads,
+  };
 }
 
 export function EditPhotos(props: {

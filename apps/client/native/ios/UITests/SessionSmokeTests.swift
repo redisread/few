@@ -169,7 +169,13 @@ final class SessionSmokeTests: XCTestCase {
         }
         try login(app, email: accounts.first, password: accounts.password)
         let alternate = "Palette Edit QA"
-        let initial = app.buttons[accounts.editableItem].waitForExistence(timeout: 5) ? accounts.editableItem : alternate
+        let item = app.buttons.matching(NSPredicate(
+            format: "label == %@ OR label == %@",
+            accounts.editableItem,
+            alternate
+        )).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 15))
+        let initial = item.label
         tapButton(initial, in: app)
         tapButton("编辑衣物", in: app)
         let name = app.textFields.firstMatch

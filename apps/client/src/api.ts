@@ -1,4 +1,4 @@
-import { expectedOwnerHeader } from "@palette/api/http";
+import { expectedOwnerHeader, wardrobeJsonLimit } from "@palette/api/http";
 import {
   bootstrapSchema,
   createItemSchema,
@@ -199,11 +199,16 @@ export function createClient(send: Send, expectedOwner?: string) {
       signal?: AbortSignal,
     ) {
       const input = updateItemSchema.parse({ revision, item, resolutions });
-      const updated = await json(
-        `/api/items/${uuid.parse(id)}`,
-        createdSchema,
-        post(input, signal, "PATCH"),
-      );
+      const body = JSON.stringify(input);
+      if (new TextEncoder().encode(body).byteLength > wardrobeJsonLimit) {
+        throw new ApiError(413, "修改内容过大，未提交保存，当前输入已保留。");
+      }
+      const updated = await json(`/api/items/${uuid.parse(id)}`, createdSchema, {
+        method: "PATCH",
+        body,
+        type: "application/json",
+        signal,
+      });
       if (updated.id !== id) throw new ApiError(502, "保存结果与当前衣物不一致");
       return updated;
     },

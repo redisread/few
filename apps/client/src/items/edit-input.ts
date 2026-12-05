@@ -5,7 +5,7 @@ export type ItemEditFields = {
   name: string;
   typeId: ItemInput["typeId"];
   colorName: string;
-  colorHex: string | null;
+  colorHex: string;
   brand: string;
   purchasedOn: string;
   price: string;
@@ -20,7 +20,7 @@ export function itemFields(item: ItemDetail): ItemEditFields {
     name: item.name,
     typeId: item.typeId,
     colorName: item.colorName ?? "",
-    colorHex: item.colorHex,
+    colorHex: item.colorHex ?? "",
     brand: item.brand ?? "",
     purchasedOn: item.purchasedOn ?? "",
     price: price === null ? "" : `${price / 100n}.${String(price % 100n).padStart(2, "0")}`,
@@ -31,7 +31,7 @@ export function itemFields(item: ItemDetail): ItemEditFields {
 }
 
 export function parseItemFields(fields: ItemEditFields, imageIds: string[]) {
-  const { price, purchasedOn, ...item } = fields;
+  const { price, purchasedOn, colorHex, ...item } = fields;
   const amount = price.trim();
   let priceFen: number | null = null;
   if (amount) {
@@ -46,9 +46,14 @@ export function parseItemFields(fields: ItemEditFields, imageIds: string[]) {
   if (date && !itemInputSchema.shape.purchasedOn.safeParse(date).success) {
     return { error: "购入日期请填写有效日期（YYYY-MM-DD）。" };
   }
+  const hex = colorHex.trim();
+  if (hex && !itemInputSchema.shape.colorHex.safeParse(hex).success) {
+    return { error: "颜色代码请填写六位十六进制值（#RRGGBB）。" };
+  }
   const parsed = itemInputSchema.safeParse({
     ...item,
     imageIds,
+    colorHex: hex || null,
     priceFen,
     purchasedOn: date || null,
   });

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { itemInputSchema } from "@palette/api/item-input";
 import { chromium, expect } from "@playwright/test";
 import sharp from "sharp";
 import { serveWeb } from "../scripts/serve-web.mjs";
@@ -60,6 +61,8 @@ const top = await fixture("/api/items", {
     typeId: "top_shirt",
     imageIds: [firstPhoto, secondPhoto],
     brand: "原品牌",
+    colorName: "原来的色名",
+    colorHex: "#252525",
   },
 });
 const pants = await fixture("/api/items", {
@@ -147,8 +150,7 @@ try {
   await longSceneButton.click();
   await expect(longSceneButton).toHaveAttribute("aria-pressed", "true");
   await button("上班").click();
-  await button("选择颜色").click();
-  await button("黑色").click();
+  await field("颜色名称").fill("墨色");
   await fixture(
     `/api/items/${pants.id}`,
     {
@@ -185,6 +187,7 @@ try {
   assert.equal(firstSave.brand, "本地验证品牌");
   assert.equal(firstSave.purchasedOn, "2026-10-24");
   assert.equal(firstSave.priceFen, 1999);
+  assert.equal(firstSave.colorName, "墨色");
   assert.equal(firstSave.colorHex, "#252525");
   assert.equal(firstSave.notes, "保留输入的备注\n第二行");
   assert.deepEqual(firstSave.seasons, ["spring"]);
@@ -244,6 +247,7 @@ try {
 
   await button("移除图片 3").click();
   await button("移除图片 2").click();
+  await field("颜色代码（#RRGGBB）").fill("#223344");
   await addPhoto();
   await expect(page.getByRole("img", { name: "衣物图片 2", exact: true })).toBeVisible();
   await button("下装 · 长裤").click();
@@ -252,6 +256,20 @@ try {
   await button("保留 另一端改名的长裤 · 下装").click();
   const excluded = button("移出 另一端改名的长裤 · 下装");
   const confirmType = button("确认类型变更并保存");
+  const tooLarge = (route) =>
+    route.request().method() === "PATCH"
+      ? route.fulfill({
+          status: 413,
+          json: { message: "修改内容过大，未提交保存，当前输入已保留。" },
+        })
+      : route.continue();
+  await page.route(`**/api/items/${top.id}`, tooLarge);
+  await confirmType.click();
+  await expect(page.getByRole("alert")).toContainText("未提交保存");
+  await expect(excluded).toHaveAttribute("aria-pressed", "false");
+  await expect(confirmType).toBeEnabled();
+  await page.unroute(`**/api/items/${top.id}`, tooLarge);
+
   let unavailableId;
   const unavailableAsset = async (route) => {
     if (route.request().method() !== "PATCH") return route.continue();
@@ -304,6 +322,8 @@ try {
   await expect(heading("已编辑的衬衫")).toBeVisible();
   const afterTypeChange = (await fixture(`/api/items/${top.id}`)).item;
   assert.equal(afterTypeChange.typeId, "bottom_trousers");
+  assert.equal(afterTypeChange.colorName, "墨色");
+  assert.equal(afterTypeChange.colorHex, "#223344");
   assert.equal(afterTypeChange.imageIds.length, 2);
   assert.equal(afterTypeChange.imageIds[0], firstSave.imageIds[0]);
   assert.notEqual(afterTypeChange.imageIds[1], unavailableId);
@@ -337,6 +357,52 @@ try {
   await expect(field("品牌")).toHaveValue("保存结果核对品牌");
   await button("返回衣物详情").click();
   await expect(page).toHaveURL(new RegExp(`#item=${top.id}$`));
+
+  await expect(page.getByText("保存结果核对品牌", { exact: true })).toBeVisible();
+
+  await button("编辑衣物").click();
+  await field("品牌").fill("本地并发品牌");
+  await field("备注").fill("本地独有备注");
+  await button("将图片 2 设为主图").click();
+  const beforeConflict = (await fixture(`/api/items/${top.id}`)).item;
+  const remotePhoto = await upload(65, 30, "#956741");
+  const remoteImages = [remotePhoto, beforeConflict.imageIds[0]];
+  await fixture(
+    `/api/items/${top.id}`,
+    {
+      revision: beforeConflict.revision,
+      item: {
+        ...itemInputSchema.strip().parse(beforeConflict),
+        brand: "另一端品牌",
+        purchasedOn: "2026-11-02",
+        imageIds: remoteImages,
+      },
+    },
+    "PATCH",
+  );
+
+  await button("保存衣物").click();
+  await button("刷新版本并保留输入").click();
+  await expect(heading("核对另一端的修改")).toBeVisible();
+  await expect(page.getByText("本地草稿：本地并发品牌", { exact: true })).toBeVisible();
+  await expect(page.getByText("另一端：另一端品牌", { exact: true })).toBeVisible();
+  await expect(page.getByText("另一端：2026-11-02", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "另一端图片 1", exact: true })).toBeVisible();
+  await expect(button("确认并继续编辑")).toBeDisabled();
+  await button("保留草稿的品牌").click();
+  await expect(button("确认并继续编辑")).toBeDisabled();
+  await button("采用另一端图片").click();
+  await button("确认并继续编辑").click();
+  await expect(field("品牌")).toHaveValue("本地并发品牌");
+  await expect(field("备注")).toHaveValue("本地独有备注");
+  await expect(field("购入日期（YYYY-MM-DD）")).toHaveValue("2026-11-02");
+  await button("保存衣物").click();
+  await expect(heading("已编辑的衬衫")).toBeVisible();
+  const afterConflict = (await fixture(`/api/items/${top.id}`)).item;
+  assert.equal(afterConflict.brand, "本地并发品牌");
+  assert.equal(afterConflict.notes, "本地独有备注");
+  assert.equal(afterConflict.purchasedOn, "2026-11-02");
+  assert.deepEqual(afterConflict.imageIds, remoteImages);
 
   await button("返回衣橱").click();
   await button("另一端改名的长裤").click();
