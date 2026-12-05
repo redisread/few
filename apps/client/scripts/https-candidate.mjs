@@ -47,7 +47,7 @@ async function bundleAssets(root) {
     if (entry.isDirectory() && browserDir.test(entry.name)) {
       const browser = resolve(root, entry.name);
       for (const script of await readdir(browser, { withFileTypes: true })) {
-        if (script.isFile() && /^[a-z][a-z-]*\.js$/.test(script.name)) {
+        if (script.isFile() && /^[a-z][a-z0-9-]*\.js$/.test(script.name)) {
           assets.set(`/${entry.name}/${script.name}`, resolve(browser, script.name));
         }
       }

@@ -37,10 +37,13 @@ node apps/client/tests/run-registration-worker.mjs --https-candidate \
 
 ```sh
 NODE_EXTRA_CA_CERTS="$candidate_dir/cert.pem" \
+  node --experimental-vm-modules apps/client/tests/https-candidate-assets.mjs \
+  "$candidate_dir/web/Palette 衣谱"
+NODE_EXTRA_CA_CERTS="$candidate_dir/cert.pem" \
   node apps/client/tests/https-candidate-web.mjs "$candidate_dir"
 ```
 
-若需要另一个终端共享临时设置，可在启动前用 `umask 077` 把临时值写入候选目录内文件，在两个终端读取后导出。Chromium 使用本次证书的公钥指纹及临时浏览器资料目录。重新运行整套回归前请停止并重启候选 Worker，避免前一轮触发既有登录限流。停止 Worker 时自动释放临时数据，证书目录由启动者清理。
+若需要另一个终端共享临时设置，可在启动前用 `umask 077` 把临时值写入候选目录内文件，在两个终端读取后导出。资源回归读取实际打包的运行文件，逐一核对 HTTPS 响应的类型、原字节和 JavaScript 的本地导入，避免把回退页误认成模块。Chromium 使用本次证书的公钥指纹及临时浏览器资料目录。重新运行整套回归前请停止并重启候选 Worker，避免前一轮触发既有登录限流。停止 Worker 时自动释放临时数据，证书目录由启动者清理。
 
 候选沿用 `/manifest.webmanifest` 的 `id=/`、`start_url=/`、`scope=/` 和图标。使用安装后启动测试可在命令末尾加 `--install`，用桌面 Chromium 开发者协议安装，在临时浏览器配置中选择独立窗口，确认启动地址和登录后卸载。验收使用同一临时浏览器配置中新装的候选。已安装的生产主屏幕图标升级、Safari 及手机真机安装尚未验收。
 
