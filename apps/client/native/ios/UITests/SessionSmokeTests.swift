@@ -68,6 +68,38 @@ final class SessionSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testClearsAndRestoresAnItemFromTrash() throws {
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
+        let app = XCUIApplication()
+        app.launch()
+        if app.buttons["退出登录"].waitForExistence(timeout: 2) {
+            app.buttons["退出登录"].tap()
+        }
+        try login(app, email: accounts.first, password: accounts.password)
+        tapButton(accounts.privateItem, in: app)
+        tapButton("清理衣物", in: app)
+        tapButton("确认清理", in: app)
+        tapButton("清理历史", in: app, scrollDown: false)
+        tapButton("恢复 \(accounts.privateItem)", in: app)
+        tapButton("恢复为在用", in: app)
+        XCTAssertTrue(app.staticTexts["暂无已清理衣物"].waitForExistence(timeout: 15))
+        tapButton("返回衣橱", in: app, scrollDown: false)
+        tapButton(accounts.privateItem, in: app)
+        tapButton("移入回收站", in: app)
+        tapButton("仅删除这件衣物", in: app)
+        tapButton("回收站", in: app, scrollDown: false)
+        tapButton("单项恢复 \(accounts.privateItem)", in: app)
+        tapButton("确认恢复", in: app)
+        XCTAssertTrue(app.staticTexts["恢复完成"].waitForExistence(timeout: 15))
+        tapButton("完成", in: app)
+        XCTAssertTrue(app.staticTexts["回收站为空"].waitForExistence(timeout: 15))
+        tapButton("返回衣橱", in: app, scrollDown: false)
+        XCTAssertTrue(app.buttons[accounts.privateItem].waitForExistence(timeout: 15))
+        tapButton("退出登录", in: app, scrollDown: false)
+    }
+
+    @MainActor
     private func tapButton(_ label: String, in app: XCUIApplication, scrollDown: Bool = true) {
         let button = app.buttons[label]
         XCTAssertTrue(button.waitForExistence(timeout: 15), label)

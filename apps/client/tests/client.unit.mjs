@@ -153,3 +153,55 @@ test("reads outfit status and uses the opening revision to patch an outfit", asy
   assert.equal(calls[3].init.method, "POST");
   assert.equal(JSON.parse(calls[3].init.body).outfit.name, "未命名穿搭");
 });
+
+test("uses the preview revision and pins the owner for lifecycle mutations", async () => {
+  const requests = [];
+  const api = createClient(async (path, init) => {
+    requests.push([path, init.method, init.body && JSON.parse(init.body), init.headers]);
+    if (path.endsWith("/impact")) {
+      return Response.json({
+        item: { id, name: "衬衫" },
+        outfits: [],
+        clearance: null,
+        revision: 7,
+      });
+    }
+    if (path.endsWith("/delete")) return Response.json({ revision: 9, batchId: secondId });
+    if (path.includes("/trash/")) {
+      return Response.json({
+        revision: 10,
+        restoredItems: [{ id, name: "衬衫" }],
+        restoredOutfits: [],
+        blockedOutfits: [{ id: secondId, name: "通勤", dependencies: [{ id, name: "长裤" }] }],
+      });
+    }
+    return Response.json({ revision: 8 });
+  }, "owner-one");
+  const impact = await api.itemImpact(id);
+  await api.clearItem(id, {
+    revision: impact.revision,
+    clearedOn: "2026-12-05",
+    disposition: "sold",
+    reason: " 试穿 ",
+  });
+  await api.deleteItem(id, 8, true);
+  const preview = await api.restorePreview("batch", secondId);
+  assert.equal(preview.blockedOutfits[0].dependencies[0].name, "长裤");
+  await api.restoreTrash("batch", secondId, preview.revision);
+  assert.deepEqual(
+    requests.map(([path, method, body]) => [path, method, body]),
+    [
+      [`/api/items/${id}/impact`, "GET", undefined],
+      [
+        `/api/items/${id}/clearance`,
+        "POST",
+        { revision: 7, clearedOn: "2026-12-05", disposition: "sold", reason: "试穿" },
+      ],
+      [`/api/items/${id}/delete`, "POST", { revision: 8, cascade: true }],
+      [`/api/trash/batch/${secondId}/preview`, "GET", undefined],
+      [`/api/trash/batch/${secondId}/restore`, "POST", { revision: 10 }],
+    ],
+  );
+  for (const request of requests)
+    assert.equal(request[3].get("X-Palette-Expected-Owner"), "owner-one");
+});

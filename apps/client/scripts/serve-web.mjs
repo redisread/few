@@ -23,7 +23,14 @@ const apiPath =
 
 const outfitPath = /^\/api\/outfits(?:\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/i;
 
+const lifecycleRead =
+  /^\/api\/(?:clearances|trash\/batches|items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/impact|trash\/(?:item|outfit|batch)\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/preview)$/i;
+const lifecycleWrite =
+  /^\/api\/(?:items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(?:clearance(?:\/restore)?|delete)|trash\/(?:item|outfit|batch)\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/restore)$/i;
+
 function allowedMethod(method, path) {
+  if (lifecycleRead.test(path)) return method === "GET";
+  if (lifecycleWrite.test(path)) return method === "POST";
   if (outfitPath.test(path)) {
     return method === "GET" || (path === "/api/outfits" ? method === "POST" : method === "PATCH");
   }
@@ -42,7 +49,9 @@ export async function serveWeb(dist) {
 
     if (url.pathname.startsWith(`${localApiPrefix}/`)) {
       const path = url.pathname.slice(localApiPrefix.length);
-      if (!apiPath.test(path) && !outfitPath.test(path)) return res.writeHead(404).end();
+      if (![apiPath, outfitPath, lifecycleRead, lifecycleWrite].some((route) => route.test(path))) {
+        return res.writeHead(404).end();
+      }
       const site = req.headers["sec-fetch-site"];
       if (
         (req.headers.origin && req.headers.origin !== localWebOrigin) ||

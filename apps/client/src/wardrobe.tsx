@@ -2,6 +2,10 @@ import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/g
 import { itemInputSchema } from "@palette/api/item-input";
 import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { ApiError, type Client } from "./api.ts";
+import { LifecycleDialog } from "./lifecycle/dialog.tsx";
+import { ClearanceHistory } from "./lifecycle/history.tsx";
+import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
+import { Trash } from "./lifecycle/trash.tsx";
 import { outfitLocation } from "./outfits/route.ts";
 import { isAccountError, withOwner } from "./owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
@@ -23,6 +27,7 @@ function deepLink() {
 
 export function Wardrobe(props: {
   api: Client;
+  lifecycleApi: Client;
   owner: string;
   onLogout: () => void;
   onOutfits: (updateAddress?: boolean) => void;
@@ -33,6 +38,8 @@ export function Wardrobe(props: {
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
   const itemId = signal(deepLink());
   const editing = signal(false);
+  const lifecycle = signal<ItemAction | "history" | "trash" | null>(null);
+  const lifecycleBusy = signal(false);
   const confirmDiscard = signal(false);
   const showTypes = signal(false);
   const name = signal("");
@@ -91,6 +98,7 @@ export function Wardrobe(props: {
   }
 
   async function open(id: string, updateAddress = true) {
+    lifecycle.set(null);
     read.abort();
     read = new AbortController();
     const { signal } = read;
@@ -119,6 +127,12 @@ export function Wardrobe(props: {
     } catch (cause) {
       if (!signal.aborted) notify(cause, "无法读取衣物或私有图片，可以重新加载");
     }
+  }
+
+  function closeLifecycle() {
+    if (lifecycleBusy()) return;
+    if (!itemId()) void open("", false);
+    else lifecycle.set(null);
   }
 
   function navigate(destination: Destination) {
@@ -270,7 +284,9 @@ export function Wardrobe(props: {
           const destination: Destination = outfitLocation()
             ? { page: "outfits" }
             : { page: "wardrobe", id: deepLink() };
-          if (editing()) {
+          if (lifecycleBusy()) {
+            UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
+          } else if (editing()) {
             if (busy()) {
               UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
             } else if (name() || photos().length || type()) {
@@ -456,6 +472,17 @@ export function Wardrobe(props: {
               />
             )}
           </Each>
+          {detail() ? (
+            <View class="flex-row flex-wrap gap-2">
+              <Action label="清理衣物" onPress={() => lifecycle.set("clear")} disabled={busy()} />
+              <Action
+                label="移入回收站"
+                onPress={() => lifecycle.set("delete")}
+                disabled={busy()}
+              />
+              <Text>不再使用的衣物可清理留档，误录的衣物可移入回收站。</Text>
+            </View>
+          ) : null}
           {error() ? <Action label="重新加载详情" onPress={() => open(itemId(), false)} /> : null}
         </View>
       ) : (
@@ -470,12 +497,16 @@ export function Wardrobe(props: {
               primary
             />
             <Action label="穿搭" onPress={() => props.onOutfits()} />
+            <Action label="清理历史" onPress={() => lifecycle.set("history")} disabled={busy()} />
+            <Action label="回收站" onPress={() => lifecycle.set("trash")} disabled={busy()} />
             <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
           </View>
           {!list() && busy() ? <Text accessibilityLiveRegion="polite">正在读取衣橱…</Text> : null}
           {list()?.items.length === 0 ? <Text>衣橱暂无衣物</Text> : null}
           <Each of={list()?.items} key={(item) => item.id}>
-            {(item) => <Action label={item().name} onPress={() => open(item().id)} />}
+            {(item) => (
+              <Action label={item().name} onPress={() => open(item().id)} disabled={busy()} />
+            )}
           </Each>
           {list()?.nextCursor ? (
             <Action
@@ -486,6 +517,47 @@ export function Wardrobe(props: {
           ) : null}
         </View>
       )}
+      {lifecycle() ? (
+        <LifecycleDialog
+          title={
+            lifecycle() === "history"
+              ? "清理历史"
+              : lifecycle() === "trash"
+                ? "回收站"
+                : "确认衣物操作"
+          }
+          busy={lifecycleBusy()}
+          onClose={closeLifecycle}
+        >
+          {lifecycle() === "history" ? (
+            <ClearanceHistory
+              api={props.lifecycleApi}
+              onAccountChange={props.onAccountChange}
+              onMutation={lifecycleBusy.set}
+              onBack={closeLifecycle}
+              mutationPending={lifecycleBusy()}
+            />
+          ) : lifecycle() === "trash" ? (
+            <Trash
+              api={props.lifecycleApi}
+              onAccountChange={props.onAccountChange}
+              onMutation={lifecycleBusy.set}
+              onBack={closeLifecycle}
+              mutationPending={lifecycleBusy()}
+            />
+          ) : lifecycle() === "clear" || lifecycle() === "delete" ? (
+            <ItemActionPanel
+              api={props.lifecycleApi}
+              onAccountChange={props.onAccountChange}
+              onMutation={lifecycleBusy.set}
+              id={itemId()}
+              action={lifecycle() === "delete" ? "delete" : "clear"}
+              onBack={closeLifecycle}
+              onDone={() => open("")}
+            />
+          ) : null}
+        </LifecycleDialog>
+      ) : null}
     </View>
   );
 }

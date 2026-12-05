@@ -102,9 +102,14 @@ final class PaletteTransport {
         return switch (method) {
             case "GET" -> path.equals("/api/auth/get-session") || path.equals("/api/items")
                 || path.matches("/api/items/" + UUID) || path.matches("/api/assets/" + UUID + "/content")
-                || path.equals("/api/outfits") || path.matches("/api/outfits/" + UUID);
+                || path.equals("/api/outfits") || path.matches("/api/outfits/" + UUID)
+                || path.equals("/api/clearances") || path.equals("/api/trash/batches")
+                || path.matches("/api/items/" + UUID + "/impact")
+                || path.matches("/api/trash/(item|outfit|batch)/" + UUID + "/preview");
             case "POST" -> Arrays.asList("/api/auth/sign-in/email", "/api/auth/sign-out",
-                "/api/bootstrap", "/api/items", "/api/assets", "/api/outfits").contains(path);
+                "/api/bootstrap", "/api/items", "/api/assets", "/api/outfits").contains(path)
+                || path.matches("/api/items/" + UUID + "/(clearance(/restore)?|delete)")
+                || path.matches("/api/trash/(item|outfit|batch)/" + UUID + "/restore");
             case "PATCH" -> path.matches("/api/outfits/" + UUID);
             case "PUT" -> path.matches("/api/assets/" + UUID + "/content");
             default -> false;

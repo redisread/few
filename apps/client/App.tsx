@@ -19,13 +19,13 @@ const unconfirmedLogoutMessage = "退出尚未确认，衣橱已隐藏。请重�
 
 function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange: () => void }) {
   const outfits = signal(outfitLocation() !== null);
-  const outfitApi = createClient(send, props.owner);
+  const ownerApi = createClient(send, props.owner);
 
   return (
     <View>
       {outfits() ? (
         <Outfits
-          api={outfitApi}
+          api={ownerApi}
           onLogout={props.onLogout}
           onAccountChange={props.onAccountChange}
           onWardrobe={() => outfits.set(false)}
@@ -33,6 +33,7 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
       ) : (
         <Wardrobe
           api={api}
+          lifecycleApi={ownerApi}
           owner={props.owner}
           onLogout={props.onLogout}
           onAccountChange={props.onAccountChange}
