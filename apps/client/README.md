@@ -71,11 +71,12 @@ node apps/client/tests/account-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 
 录入或编辑衣物时，可在「场景」选择「新增场景」，输入名称后「创建并选用」。新场景立即存入当前账号并勾选；与衣物的关联在保存衣物后生效。放弃衣物草稿时，已创建的场景仍可在其他表单选用。
 
-本轮迁移在用衣物编辑。清理历史仍可查看、恢复和移入回收站，已清理衣物的编辑入口留待历史详情迁移。照片支持居中方裁和旋转，裁剪框缩放与位置调整留待图片编辑迁移。
+在「清理历史」打开当前已清理的衣物，可用同一个编辑器修改并返回原历史详情。保存衣物会保留清理日期和状态。另一端恢复、重新清理或移入回收站后，页面会保留当前输入、停止保存，并提示返回核对。照片支持居中方裁和旋转，裁剪框缩放与位置调整留待图片编辑迁移。
 
 ```sh
 node apps/client/tests/item-edit-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 node apps/client/tests/inline-scenes-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
+node apps/client/tests/cleared-item-edit-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 ```
 
 ## 主导航与统计
@@ -104,7 +105,7 @@ xcodebuild -project PaletteNative.xcodeproj -scheme PaletteNative \
   -parallel-testing-enabled NO test
 ```
 
-本地测试生成两名测试账号和一张合成私图，覆盖终止进程再启动、会话恢复、重新读取私图、换账号、新建穿搭草稿与编辑保存、清理与恢复，以及资料修改、回收站返回和在用衣物改名后读回私图。模拟器的签名使用本仓库的模拟器专用标识，不需要开发者证书。相机取景与系统相册权限仍需真机验收。
+本地测试生成两名测试账号和一张合成私图，覆盖终止进程再启动、会话恢复、重新读取私图、换账号、新建穿搭草稿与编辑保存、清理与恢复，以及资料修改、回收站返回和在用衣物改名后读回私图。清理历史编辑使用独立夹具，运行 `node apps/client/tests/local-accounts.mjs --history` 后单独执行 `testEditsClearedItemAndReopensHistoryDetail`。模拟器的签名使用本仓库的模拟器专用标识，不需要开发者证书。相机取景与系统相册权限仍需真机验收。
 
 ## Android 本地构建
 
@@ -122,4 +123,4 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 
 ## 边界
 
-这批保留原 Web 和 Expo 客户端。新增客户端只支持本地开发和验证，真机需要另行配置可访问的 HTTPS 测试后端。未提交的表单与上传进度保留在当前编辑页。已保存的穿搭草稿可从穿搭列表重开。Web 可重开穿搭详情地址。编辑时请用页面内的「返回」离开表单。如果最终保存结果未知，允许回衣橱检查，暂停重复提交。当前裁剪是居中方形，任意裁剪区域、清理历史中的衣物编辑入口、穿搭收藏修改与复制删除、注册属于后续切片。
+这批保留原 Web 和 Expo 客户端。新增客户端只支持本地开发和验证，真机需要另行配置可访问的 HTTPS 测试后端。未提交的表单与上传进度保留在当前编辑页。已保存的穿搭草稿可从穿搭列表重开。Web 可重开穿搭详情地址。编辑时请用页面内的「返回」离开表单。如果最终保存结果未知，允许回衣橱检查，暂停重复提交。当前裁剪是居中方形，任意裁剪区域、穿搭收藏修改与复制删除、注册属于后续切片。

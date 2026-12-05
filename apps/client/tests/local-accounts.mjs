@@ -33,7 +33,7 @@ export async function account() {
   return email;
 }
 
-async function seedPrivatePhoto(email) {
+async function seedPrivatePhoto(email, withHistory) {
   const signIn = await fetch(`${origin}/api/auth/sign-in/email`, {
     method: "POST",
     headers: { Origin: origin, "Content-Type": "application/json" },
@@ -57,37 +57,60 @@ async function seedPrivatePhoto(email) {
     return response.json();
   }
   const { revision } = await post("/api/bootstrap", {});
-  const { id } = await post("/api/assets", {});
-  const jpeg = await sharp({
-    create: { width: 48, height: 24, channels: 3, background: "#285566" },
-  })
-    .jpeg()
-    .toBuffer();
-  const uploaded = await fetch(`${origin}/api/assets/${id}/content`, {
-    method: "PUT",
-    headers: { Cookie: cookie, Origin: origin, "Content-Type": "image/jpeg" },
-    body: jpeg,
-    redirect: "error",
-  });
-  assert.ok(uploaded.ok, `fixture upload: ${uploaded.status}`);
+  async function image(width, background) {
+    const { id } = await post("/api/assets", {});
+    const jpeg = await sharp({ create: { width, height: 24, channels: 3, background } })
+      .jpeg()
+      .toBuffer();
+    const uploaded = await fetch(`${origin}/api/assets/${id}/content`, {
+      method: "PUT",
+      headers: { Cookie: cookie, Origin: origin, "Content-Type": "image/jpeg" },
+      body: jpeg,
+      redirect: "error",
+    });
+    assert.ok(uploaded.ok, `fixture upload: ${uploaded.status}`);
+    await uploaded.body?.cancel();
+    return id;
+  }
+  const id = await image(48, "#285566");
   const privateItem = "iOS 私图验证";
   const editableItem = "iOS 编辑私图";
   const created = await post("/api/items", {
     revision,
     item: { name: privateItem, typeId: "top_shirt", imageIds: [id] },
   });
-  await post("/api/items", {
+  const editable = await post("/api/items", {
     revision: created.revision,
     item: { name: editableItem, typeId: "top_shirt", imageIds: [id] },
   });
+  const fixtures = { privateItem, editableItem };
+  if (withHistory) {
+    const clearedItem = "History fixture";
+    const historyPhotos = [id, await image(64, "#963451")];
+    const historical = await post("/api/items", {
+      revision: editable.revision,
+      item: { name: clearedItem, typeId: "top_shirt", imageIds: historyPhotos },
+    });
+    const outfit = await post("/api/outfits", {
+      revision: historical.revision,
+      outfit: { name: "Historical fixture outfit", itemIds: [historical.id] },
+    });
+    await post(`/api/items/${historical.id}/clearance`, {
+      revision: outfit.revision,
+      clearedOn: "2026-04-16",
+      disposition: "donated",
+      reason: "Local history fixture",
+    });
+    Object.assign(fixtures, { clearedItem, historyItemId: historical.id, historyPhotos });
+  }
   await post("/api/auth/sign-out", {});
-  return { privateItem, editableItem };
+  return fixtures;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const first = await account();
   const second = await account();
-  const items = await seedPrivatePhoto(first);
+  const items = await seedPrivatePhoto(first, process.argv.includes("--history"));
   const root = new URL("../native/ios/.local/Accounts.json", import.meta.url);
   await writeFile(root, JSON.stringify({ first, second, password, ...items }), { mode: 0o600 });
 }

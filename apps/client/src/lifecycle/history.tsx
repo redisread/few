@@ -8,10 +8,13 @@ import { type LifecycleOwner, lifecycleRequest } from "./request.ts";
 export function ClearanceHistory(
   props: LifecycleOwner & {
     onBack: () => void;
+    onOpen: (entry: ClearanceEntry) => void;
+    scope: "current" | "all";
+    onScopeChange: (scope: "current" | "all") => void;
     mutationPending: boolean;
   },
 ) {
-  const scope = signal<"current" | "all">("current");
+  const scope = () => props.scope;
   const page = signal<HistoryPage<ClearanceEntry> | null>(null);
   const target = signal<{ id: string; clearanceId: string; action: ItemAction } | null>(null);
   const request = lifecycleRequest(props);
@@ -19,7 +22,7 @@ export function ClearanceHistory(
   function load(nextScope = scope(), cursor: string | null = null) {
     if (request.busy()) return;
     if (nextScope !== scope()) page.set(null);
-    scope.set(nextScope);
+    props.onScopeChange(nextScope);
     return request.run(
       async (abort) => {
         const result = await props.api.clearances(nextScope, cursor, abort);
@@ -87,7 +90,15 @@ export function ClearanceHistory(
           <Each of={page()?.entries} key={(entry) => entry.id}>
             {(entry) => (
               <View class="gap-2 rounded-2xl bg-[#FFFEF9] p-4">
-                <Text class="font-semibold">{entry().name}</Text>
+                {entry().restoredAt === null ? (
+                  <Action
+                    label={`查看 ${entry().name}`}
+                    disabled={request.busy()}
+                    onPress={() => props.onOpen(entry())}
+                  />
+                ) : (
+                  <Text class="font-semibold">{entry().name}</Text>
+                )}
                 <Text>
                   {entry().clearedOn} · {dispositionLabels[entry().disposition]}
                 </Text>
