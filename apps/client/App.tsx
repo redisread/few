@@ -1,5 +1,5 @@
 import type { StatsQuery } from "@palette/api/stats";
-import { effect, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
+import { effect, Keyboard, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
 import { z } from "zod";
 import { Account } from "./src/account.tsx";
 import { ApiError, createClient } from "./src/api.ts";
@@ -204,6 +204,7 @@ function App() {
   }
 
   function showAuth(mode: AuthMode) {
+    Keyboard.dismiss();
     authMode.set(mode);
     password.set("");
     authMessage.set("");
@@ -224,6 +225,7 @@ function App() {
       error.set("密码需要 10–128 个字符");
       return;
     }
+    Keyboard.dismiss();
     working.set(true);
     try {
       await withAccountLock(async () => {
@@ -353,7 +355,7 @@ function App() {
           {(id) => <SignedIn owner={id()} onLogout={logout} onAccountChange={accountChanged} />}
         </Each>
       ) : (
-        <Scroll class="flex-1 bg-[#F6F5EE]">
+        <Scroll class="flex-1 bg-[#F6F5EE]" keyboardShouldPersistTaps="handled">
           <View class="w-full max-w-2xl self-center gap-6 px-5 pb-10 pt-[env(safe-area-inset-top)]">
             <View class="gap-1 pt-6">
               <Text class="text-lg font-semibold text-[#234547]">Palette 衣谱</Text>
