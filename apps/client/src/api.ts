@@ -6,13 +6,20 @@ import {
   itemListSchema,
   itemResponseSchema,
   outfitCandidateResponseSchema,
+  revisionInputSchema,
 } from "@palette/api/item-contracts";
+import { type ClearanceInput, clearanceSchema, deleteItemSchema } from "@palette/api/lifecycle";
 import { type outfitQuerySchema, saveOutfitSchema } from "@palette/api/outfit-contracts";
 import {
   assetSchema,
+  clearancePageSchema,
   createdSchema,
+  impactSchema,
+  mutationSchema,
   outfitResponseSchema,
   outfitsSchema,
+  restoreSchema,
+  trashBatchesSchema,
 } from "@palette/api/responses";
 import { z } from "zod";
 
@@ -34,6 +41,7 @@ export class ApiError extends Error {
   }
 }
 
+export type RestoreKind = "item" | "outfit" | "batch";
 export type OutfitFilter = z.infer<typeof outfitQuerySchema>["filter"];
 
 type Send = (path: string, init: RequestInit) => Promise<Response>;
@@ -139,6 +147,50 @@ export function createClient(send: Send, expectedOwner?: string) {
     createItem(revision: number, item: unknown, signal?: AbortSignal) {
       const data = createItemSchema.parse({ revision, item });
       return json("/api/items", createdSchema, post(data, signal));
+    },
+    itemImpact(id: string, signal?: AbortSignal) {
+      return json(`/api/items/${uuid.parse(id)}/impact`, impactSchema, { signal });
+    },
+    clearItem(id: string, input: ClearanceInput, signal?: AbortSignal) {
+      return json(
+        `/api/items/${uuid.parse(id)}/clearance`,
+        mutationSchema,
+        post(clearanceSchema.parse(input), signal),
+      );
+    },
+    restoreClearance(id: string, revision: number, signal?: AbortSignal) {
+      return json(
+        `/api/items/${uuid.parse(id)}/clearance/restore`,
+        mutationSchema,
+        post(revisionInputSchema.parse({ revision }), signal),
+      );
+    },
+    deleteItem(id: string, revision: number, cascade: boolean, signal?: AbortSignal) {
+      return json(
+        `/api/items/${uuid.parse(id)}/delete`,
+        mutationSchema,
+        post(deleteItemSchema.parse({ revision, cascade }), signal),
+      );
+    },
+    clearances(scope: "current" | "all", cursor: string | null, signal?: AbortSignal) {
+      const query = new URLSearchParams({ scope });
+      if (cursor) query.set("cursor", cursor);
+      return json(`/api/clearances?${query}`, clearancePageSchema, { signal });
+    },
+    trashBatches(cursor: string | null, signal?: AbortSignal) {
+      const query = new URLSearchParams();
+      if (cursor) query.set("cursor", cursor);
+      return json(`/api/trash/batches?${query}`, trashBatchesSchema, { signal });
+    },
+    restorePreview(kind: RestoreKind, id: string, signal?: AbortSignal) {
+      return json(`/api/trash/${kind}/${uuid.parse(id)}/preview`, restoreSchema, { signal });
+    },
+    restoreTrash(kind: RestoreKind, id: string, revision: number, signal?: AbortSignal) {
+      return json(
+        `/api/trash/${kind}/${uuid.parse(id)}/restore`,
+        restoreSchema,
+        post(revisionInputSchema.parse({ revision }), signal),
+      );
     },
     outfits(filter: OutfitFilter, cursor: string | null, signal?: AbortSignal) {
       const query = new URLSearchParams({ filter });

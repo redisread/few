@@ -2,6 +2,9 @@ import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/g
 import { itemInputSchema } from "@palette/api/item-input";
 import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { ApiError, type Client } from "./api.ts";
+import { ClearanceHistory } from "./lifecycle/history.tsx";
+import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
+import { Trash } from "./lifecycle/trash.tsx";
 import { outfitLocation } from "./outfits/route.ts";
 import { isAccountError, withOwner } from "./owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
@@ -23,6 +26,7 @@ function deepLink() {
 
 export function Wardrobe(props: {
   api: Client;
+  lifecycleApi: Client;
   owner: string;
   onLogout: () => void;
   onOutfits: (updateAddress?: boolean) => void;
@@ -33,6 +37,7 @@ export function Wardrobe(props: {
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
   const itemId = signal(deepLink());
   const editing = signal(false);
+  const lifecycle = signal<ItemAction | "history" | "trash" | null>(null);
   const confirmDiscard = signal(false);
   const showTypes = signal(false);
   const name = signal("");
@@ -91,6 +96,7 @@ export function Wardrobe(props: {
   }
 
   async function open(id: string, updateAddress = true) {
+    lifecycle.set(null);
     read.abort();
     read = new AbortController();
     const { signal } = read;
@@ -435,6 +441,27 @@ export function Wardrobe(props: {
             </View>
           )}
         </View>
+      ) : lifecycle() === "history" ? (
+        <ClearanceHistory
+          api={props.lifecycleApi}
+          onAccountChange={props.onAccountChange}
+          onBack={() => open("")}
+        />
+      ) : lifecycle() === "trash" ? (
+        <Trash
+          api={props.lifecycleApi}
+          onAccountChange={props.onAccountChange}
+          onBack={() => open("")}
+        />
+      ) : lifecycle() === "clear" || lifecycle() === "delete" ? (
+        <ItemActionPanel
+          api={props.lifecycleApi}
+          onAccountChange={props.onAccountChange}
+          id={itemId()}
+          action={lifecycle() === "delete" ? "delete" : "clear"}
+          onBack={() => lifecycle.set(null)}
+          onDone={() => open("")}
+        />
       ) : itemId() ? (
         <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
           <Action label="返回衣橱" onPress={() => open("")} />
@@ -456,6 +483,12 @@ export function Wardrobe(props: {
               />
             )}
           </Each>
+          {detail() ? (
+            <View class="flex-row flex-wrap gap-2">
+              <Action label="清理衣物" onPress={() => lifecycle.set("clear")} />
+              <Action label="移入回收站" onPress={() => lifecycle.set("delete")} />
+            </View>
+          ) : null}
           {error() ? <Action label="重新加载详情" onPress={() => open(itemId(), false)} /> : null}
         </View>
       ) : (
@@ -470,6 +503,8 @@ export function Wardrobe(props: {
               primary
             />
             <Action label="穿搭" onPress={() => props.onOutfits()} />
+            <Action label="清理历史" onPress={() => lifecycle.set("history")} />
+            <Action label="回收站" onPress={() => lifecycle.set("trash")} />
             <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
           </View>
           {!list() && busy() ? <Text accessibilityLiveRegion="polite">正在读取衣橱…</Text> : null}
