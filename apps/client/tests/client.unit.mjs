@@ -574,3 +574,19 @@ test("recovers the registration email state from the known Better Auth failures"
     code: "MAIL_DELIVERY_FAILED",
   });
 });
+
+test("requests a password reset for the entered email with a fixed Web callback", async () => {
+  const requests = [];
+  const client = createClient(async (path, init) => {
+    requests.push({ path, method: init.method, body: JSON.parse(init.body) });
+    return new Response(null, { status: 204 });
+  });
+  await client.requestPasswordReset("  local@example.com  ");
+  assert.deepEqual(requests, [
+    {
+      path: "/api/auth/request-password-reset",
+      method: "POST",
+      body: { email: "local@example.com", redirectTo: "/reset-password" },
+    },
+  ]);
+});

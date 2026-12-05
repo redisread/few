@@ -34,7 +34,7 @@ export async function account() {
   return email;
 }
 
-async function seedPrivatePhoto(email, { withHistory, withCrop }) {
+export async function seedPrivatePhoto(email, { withHistory, withCrop } = {}) {
   const signIn = await fetch(`${origin}/api/auth/sign-in/email`, {
     method: "POST",
     headers: { Origin: origin, "Content-Type": "application/json" },
@@ -86,7 +86,7 @@ async function seedPrivatePhoto(email, { withHistory, withCrop }) {
     revision: created.revision,
     item: { name: editableItem, typeId: "top_shirt", imageIds: [id] },
   });
-  const fixtures = { privateItem, editableItem };
+  const fixtures = { privateItem, editableItem, privateItemId: created.id, privatePhotoId: id };
   if (withHistory) {
     const clearedItem = "History fixture";
     const historyPhotos = [id, await image(64, "#963451")];

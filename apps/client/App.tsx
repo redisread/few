@@ -31,10 +31,23 @@ import { Wardrobe } from "./src/wardrobe.tsx";
 import { returnToPreviousWebPage } from "./src/web-navigation.js";
 
 const api = createClient(send);
-type AuthMode = "login" | "signup" | "verify";
+type AuthMode = "login" | "signup" | "verify" | "forgot";
+const authTitles = {
+  login: "登录衣橱",
+  signup: "注册衣谱",
+  verify: "验证邮箱",
+  forgot: "找回密码",
+};
+const emailActions = {
+  signup: "注册并发送验证邮件",
+  verify: "重新发送验证邮件",
+  forgot: "发送密码重置邮件",
+};
 const emailAddress = z.email();
 const registrationPassword = z.string().min(10).max(128);
 const checkMail = "如果这个邮箱需要验证，请打开收件箱或垃圾邮件中的验证链接，然后返回衣谱登录。";
+const resetMail =
+  "如果这个邮箱已注册，请打开收件箱或垃圾邮件中的重置链接。设置新密码后，返回衣谱登录。";
 type State = "loading" | "signed-out" | "signed-in" | "locked" | "unavailable";
 const unconfirmedLogoutMessage = "退出尚未确认，衣橱已隐藏。请重新退出后再切换账号";
 
@@ -208,6 +221,11 @@ function App() {
     announceAccountChange();
   }
 
+  function emailActionLabel() {
+    const mode = authMode();
+    return mode === "login" ? "" : emailActions[mode];
+  }
+
   function showAuth(mode: AuthMode) {
     Keyboard.dismiss();
     authMode.set(mode);
@@ -216,7 +234,7 @@ function App() {
     error.set("");
   }
 
-  async function sendVerification(mode: "signup" | "verify") {
+  async function sendAuthEmail(mode: keyof typeof emailActions) {
     if (working() || state() !== "signed-out" || authMode() !== mode) return;
     authMessage.set("");
     error.set("");
@@ -237,22 +255,25 @@ function App() {
         operation.signal.throwIfAborted();
         if (restorePending) return;
         if (mode === "signup") await api.signUp(address.data, secret, operation.signal);
-        else await api.resendVerification(address.data, operation.signal);
+        else if (mode === "verify") await api.resendVerification(address.data, operation.signal);
+        else await api.requestPasswordReset(address.data, operation.signal);
         if (operation.signal.aborted || restorePending) return;
-        showAuth("verify");
+        if (mode !== "forgot") showAuth("verify");
         email.set(address.data);
-        authMessage.set(checkMail);
+        authMessage.set(mode === "forgot" ? resetMail : checkMail);
       });
     } catch (cause) {
       if (operation.signal.aborted || restorePending) return;
-      if (cause instanceof ApiError && cause.code === "MAIL_DELIVERY_FAILED") {
+      if (mode !== "forgot" && cause instanceof ApiError && cause.code === "MAIL_DELIVERY_FAILED") {
         showAuth("verify");
         error.set("验证邮件暂时未能发送，请稍后重新发送。");
       } else {
         error.set(
           cause instanceof ApiError && cause.status === 429
             ? "尝试次数太多，请稍后重试。"
-            : "暂时无法完成，请稍后重试。已有账号可以直接登录。",
+            : mode === "forgot"
+              ? "暂时无法申请重置，请稍后重试。"
+              : "暂时无法完成，请稍后重试。已有账号可以直接登录。",
         );
       }
     } finally {
@@ -378,11 +399,7 @@ function App() {
             {state() === "signed-out" ? (
               <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-5">
                 <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
-                  {authMode() === "signup"
-                    ? "注册衣谱"
-                    : authMode() === "verify"
-                      ? "验证邮箱"
-                      : "登录衣橱"}
+                  {authTitles[authMode()]}
                 </Text>
                 {authMode() === "verify" && !authMessage() ? (
                   <Text>打开验证邮件中的链接，完成后返回登录。</Text>
@@ -391,19 +408,24 @@ function App() {
                   label="邮箱地址"
                   kind="email"
                   value={email()}
-                  onChange={email.set}
+                  onChange={(value) => {
+                    email.set(value);
+                    if (authMode() === "forgot") {
+                      authMessage.set("");
+                      error.set("");
+                    }
+                  }}
+                  onSubmit={authMode() === "forgot" ? () => sendAuthEmail("forgot") : undefined}
                   disabled={working() || authMode() === "verify"}
                 />
-                {authMode() !== "verify" ? (
+                {authMode() === "login" || authMode() === "signup" ? (
                   <Field
                     label="密码"
                     kind="password"
                     newPassword={authMode() === "signup"}
                     value={password()}
                     onChange={password.set}
-                    onSubmit={() =>
-                      authMode() === "signup" ? sendVerification("signup") : login()
-                    }
+                    onSubmit={() => (authMode() === "signup" ? sendAuthEmail("signup") : login())}
                     disabled={working()}
                   />
                 ) : null}
@@ -420,6 +442,11 @@ function App() {
                       primary
                     />
                     <Action
+                      label="忘记密码？"
+                      onPress={() => showAuth("forgot")}
+                      disabled={working()}
+                    />
+                    <Action
                       label="注册账号"
                       onPress={() => showAuth("signup")}
                       disabled={working()}
@@ -428,16 +455,11 @@ function App() {
                 ) : (
                   <>
                     <Action
-                      label={
-                        working()
-                          ? "正在发送…"
-                          : authMode() === "signup"
-                            ? "注册并发送验证邮件"
-                            : "重新发送验证邮件"
-                      }
-                      onPress={() =>
-                        sendVerification(authMode() === "signup" ? "signup" : "verify")
-                      }
+                      label={working() ? "正在发送…" : emailActionLabel()}
+                      onPress={() => {
+                        const mode = authMode();
+                        if (mode !== "login") return sendAuthEmail(mode);
+                      }}
                       disabled={working()}
                       primary
                     />

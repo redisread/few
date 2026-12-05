@@ -21,12 +21,13 @@ const betterAuthName = /^better-auth\.[\w.-]+$/;
 const apiPath =
   /^\/api\/(?:auth\/(?:get-session|sign-in\/email|sign-out)|bootstrap|items(?:\/[0-9a-f-]{36})?|assets(?:\/[0-9a-f-]{36}\/content)?)$/i;
 const updateProfilePath = "/api/auth/update-user";
-const emailVerificationPaths = new Set([
+const sessionlessAuthPaths = new Set([
   "/api/auth/sign-up/email",
   "/api/auth/send-verification-email",
+  "/api/auth/request-password-reset",
 ]);
 const matchedMethods = new Map([
-  ...Array.from(emailVerificationPaths, (path) => [path, ["POST"]]),
+  ...Array.from(sessionlessAuthPaths, (path) => [path, ["POST"]]),
   ["/api/me", ["GET"]],
   ["/api/stats", ["GET"]],
   ["/api/scenes", ["GET", "POST"]],
@@ -93,7 +94,7 @@ export async function serveWeb(dist) {
         const upstream = cookie.slice(cookiePrefix.length);
         return betterAuthName.test(upstream.slice(0, upstream.indexOf("="))) ? [upstream] : [];
       });
-      if (!emailVerificationPaths.has(path) && cookiesFromBrowser.length) {
+      if (!sessionlessAuthPaths.has(path) && cookiesFromBrowser.length) {
         headers.set("Cookie", cookiesFromBrowser.join("; "));
       }
       const reply = await fetch(backend + path + url.search, {
@@ -106,7 +107,7 @@ export async function serveWeb(dist) {
       if (reply.status >= 300 && reply.status < 400) return res.writeHead(502).end();
       // 保存名称不会改变会话。迟到的资料响应不能覆盖另一个标签页的登录。
       const cookies =
-        path === updateProfilePath || emailVerificationPaths.has(path)
+        path === updateProfilePath || sessionlessAuthPaths.has(path)
           ? []
           : reply.headers.getSetCookie();
       const discardAuthBody =
