@@ -28,6 +28,15 @@ const browser = await chromium.launch();
 try {
   const context = await browser.newContext({ viewport: { width: 320, height: 720 } });
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.paletteAccountBroadcasts = 0;
+    const postMessage = BroadcastChannel.prototype.postMessage;
+    BroadcastChannel.prototype.postMessage = function (value) {
+      if (this.name === "palette-account-v1" && value === "changed")
+        window.paletteAccountBroadcasts++;
+      return postMessage.call(this, value);
+    };
+  });
   const button = (name) => page.getByRole("button", { name, exact: true });
   const field = (label) => page.locator(`input[aria-label="${label}"]`);
   const heading = (name) => page.getByRole("heading", { name, exact: true });
@@ -136,6 +145,7 @@ try {
   await otherTab.getByRole("button", { name: "注册账号", exact: true }).click();
   const otherPassword = otherTab.locator('input[aria-label="密码"]');
   await otherPassword.fill(password);
+  const broadcastsBeforeFailure = await page.evaluate(() => window.paletteAccountBroadcasts);
   await page.route(path("sign-in/email"), (route) =>
     route.fulfill({
       status: 503,
@@ -144,6 +154,7 @@ try {
   );
   await signIn(fresh, 503);
   await heading("验证邮箱").waitFor();
+  assert.equal(await page.evaluate(() => window.paletteAccountBroadcasts), broadcastsBeforeFailure);
   await expect(otherTab.getByRole("heading", { name: "注册衣谱", exact: true })).toBeVisible();
   await expect(otherPassword).toHaveValue(password);
 
