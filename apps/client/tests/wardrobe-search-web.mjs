@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
+import sharp from "sharp";
 import { serveWeb } from "../scripts/serve-web.mjs";
 import { localWebOrigin as origin } from "../src/web-account.js";
 import { password } from "./local-accounts.mjs";
@@ -89,7 +90,28 @@ try {
   await page.goto(origin);
   await login(first);
   await expect(button("场景外衬衫")).toBeVisible();
-  await button("筛选").click();
+  async function hasFocusBorder(target) {
+    const pixels = await sharp(await target.screenshot())
+      .removeAlpha()
+      .raw()
+      .toBuffer();
+    for (let i = 0; i < pixels.length; i += 3) {
+      if (pixels[i] === 17 && pixels[i + 1] === 129 && pixels[i + 2] === 123) return true;
+    }
+    return false;
+  }
+  const searchFrame = searchBox.locator("..");
+  assert.equal(await hasFocusBorder(searchFrame), false);
+  assert.equal(await hasFocusBorder(button("筛选")), false);
+  await searchBox.focus();
+  await expect(searchBox).toBeFocused();
+  await expect.poll(() => hasFocusBorder(searchFrame)).toBe(true);
+  await page.keyboard.press("Tab");
+  await expect(button("搜索")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(button("筛选")).toBeFocused();
+  await expect.poll(() => hasFocusBorder(button("筛选"))).toBe(true);
+  await page.keyboard.press("Enter");
   await button("春").click();
   await button("夏").click();
   await expect(button("春")).toContainText("已选 春");
