@@ -1,10 +1,19 @@
+import { expectedOwnerHeader } from "@palette/api/http";
 import {
   bootstrapSchema,
   createItemSchema,
+  type ItemQuery,
   itemListSchema,
   itemResponseSchema,
+  outfitCandidateResponseSchema,
 } from "@palette/api/item-contracts";
-import { assetSchema, createdSchema } from "@palette/api/responses";
+import { type outfitQuerySchema, saveOutfitSchema } from "@palette/api/outfit-contracts";
+import {
+  assetSchema,
+  createdSchema,
+  outfitResponseSchema,
+  outfitsSchema,
+} from "@palette/api/responses";
 import { z } from "zod";
 
 const sessionSchema = z
@@ -13,31 +22,38 @@ const sessionSchema = z
   })
   .nullable();
 const uuid = z.uuid();
-const failureSchema = z.object({ message: z.string() });
+const failureSchema = z.object({ message: z.string(), code: z.string().optional() });
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly code?: string;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
+export type OutfitFilter = z.infer<typeof outfitQuerySchema>["filter"];
+
 type Send = (path: string, init: RequestInit) => Promise<Response>;
 type Input = {
-  method?: "GET" | "POST" | "PUT";
+  method?: "GET" | "POST" | "PUT" | "PATCH";
   body?: BodyInit;
   type?: string;
   signal?: AbortSignal;
 };
 
-export function createClient(send: Send) {
+export function createClient(send: Send, expectedOwner?: string) {
   async function response(path: string, input: Input = {}) {
     const timeout = AbortSignal.timeout(input.type === "image/jpeg" ? 60_000 : 15_000);
+    const headers = new Headers();
+    if (input.type) headers.set("Content-Type", input.type);
+    if (expectedOwner) headers.set(expectedOwnerHeader, expectedOwner);
     return send(path, {
       method: input.method ?? "GET",
       body: input.body,
-      headers: input.type ? { "Content-Type": input.type } : undefined,
+      headers,
       signal: input.signal ? AbortSignal.any([input.signal, timeout]) : timeout,
       cache: "no-store",
       redirect: "error",
@@ -47,7 +63,11 @@ export function createClient(send: Send) {
   async function expectOk(reply: Response) {
     if (reply.ok) return;
     const failure = failureSchema.safeParse(await reply.json().catch(() => null));
-    throw new ApiError(reply.status, failure.success ? failure.data.message : "请求未完成");
+    throw new ApiError(
+      reply.status,
+      failure.success ? failure.data.message : "请求未完成",
+      failure.success ? failure.data.code : undefined,
+    );
   }
 
   async function json<T>(path: string, schema: z.ZodType<T>, input?: Input) {
@@ -58,8 +78,8 @@ export function createClient(send: Send) {
     return parsed.data;
   }
 
-  const post = (body: unknown, signal?: AbortSignal): Input => ({
-    method: "POST",
+  const post = (body: unknown, signal?: AbortSignal, method: "POST" | "PATCH" = "POST"): Input => ({
+    method,
     body: JSON.stringify(body),
     type: "application/json",
     signal,
@@ -97,17 +117,45 @@ export function createClient(send: Send) {
     bootstrap(signal: AbortSignal) {
       return json("/api/bootstrap", bootstrapSchema, post({}, signal));
     },
-    list(cursor: string | null, signal?: AbortSignal) {
+    list(
+      cursor: string | null,
+      signal?: AbortSignal,
+      filters: Partial<Omit<ItemQuery, "cursor" | "limit">> = {},
+    ) {
       const query = new URLSearchParams({ limit: "30" });
       if (cursor) query.set("cursor", cursor);
+      for (const [name, value] of Object.entries(filters)) {
+        if (value) query.set(name, value);
+      }
       return json(`/api/items?${query}`, itemListSchema, { signal });
     },
     async detail(id: string, signal?: AbortSignal) {
       return (await json(`/api/items/${uuid.parse(id)}`, itemResponseSchema, { signal })).item;
     },
+    async outfitCandidate(id: string, signal: AbortSignal) {
+      return (await json(`/api/items/${uuid.parse(id)}`, outfitCandidateResponseSchema, { signal }))
+        .item;
+    },
     createItem(revision: number, item: unknown, signal?: AbortSignal) {
       const data = createItemSchema.parse({ revision, item });
       return json("/api/items", createdSchema, post(data, signal));
+    },
+    outfits(filter: OutfitFilter, cursor: string | null, signal?: AbortSignal) {
+      const query = new URLSearchParams({ filter });
+      if (cursor) query.set("cursor", cursor);
+      return json(`/api/outfits?${query}`, outfitsSchema, { signal });
+    },
+    async outfit(id: string, signal?: AbortSignal) {
+      return (await json(`/api/outfits/${uuid.parse(id)}`, outfitResponseSchema, { signal }))
+        .outfit;
+    },
+    saveOutfit(id: string | null, revision: number, outfit: unknown, signal?: AbortSignal) {
+      const data = saveOutfitSchema.parse({ revision, outfit });
+      return json(
+        id ? `/api/outfits/${uuid.parse(id)}` : "/api/outfits",
+        createdSchema,
+        post(data, signal, id ? "PATCH" : "POST"),
+      );
     },
     async allocateAsset(signal: AbortSignal) {
       return (await json("/api/assets", assetSchema, post({}, signal))).id;

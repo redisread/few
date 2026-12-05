@@ -91,6 +91,9 @@ export const itemDetailSchema = itemInputSchema
   })
   .strip();
 export const itemResponseSchema = z.object({ item: itemDetailSchema });
+export const outfitCandidateResponseSchema = z.object({
+  item: itemDetailSchema.extend({ cleared: z.boolean() }),
+});
 export const bootstrapSchema = z.object({
   revision: revisionSchema,
   scenes: z.array(z.object({ id: z.uuid(), name: z.string(), sortOrder: z.number().int() })),

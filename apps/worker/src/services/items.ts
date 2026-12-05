@@ -2,7 +2,7 @@ import type { ItemInput } from "@palette/api/item-input";
 import { itemImages } from "@palette/db/schema/assets";
 import { itemScenes, itemSeasons, items } from "@palette/db/schema/items";
 import { wardrobeRevisions } from "@palette/db/schema/revision";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { commitWardrobeChange } from "../db/commit";
 import { itemRelations, validateScenes } from "./item-writes";
@@ -29,7 +29,13 @@ export async function getItem(db: D1Database, userId: string, id: string) {
   // 单个 batch 读取同一数据库快照，避免主体与属性来自不同版本。
   const [entities, seasons, scenes, images, versions] = await orm.batch([
     orm
-      .select()
+      .select({
+        ...getTableColumns(items),
+        cleared:
+          sql`EXISTS(SELECT 1 FROM item_clearances c WHERE c.user_id=${userId} AND c.item_id=${id} AND c.restored_at IS NULL)`.mapWith(
+            Boolean,
+          ),
+      })
       .from(items)
       .where(
         and(

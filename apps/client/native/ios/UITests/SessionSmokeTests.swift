@@ -43,6 +43,42 @@ final class SessionSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testCreatesAndEditsAnOutfitDraft() throws {
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
+        let app = XCUIApplication()
+        app.launch()
+        if app.buttons["退出登录"].waitForExistence(timeout: 2) {
+            app.buttons["退出登录"].tap()
+        }
+        try login(app, email: accounts.first, password: accounts.password)
+        tapButton("穿搭", in: app)
+        tapButton("新建穿搭", in: app)
+        tapButton("上装", in: app)
+        tapButton("添加 \(accounts.privateItem)", in: app)
+        tapButton("保存草稿", in: app)
+        XCTAssertTrue(app.staticTexts["未命名穿搭"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts[accounts.privateItem].exists)
+        tapButton("编辑穿搭", in: app)
+        tapButton("移除 \(accounts.privateItem)", in: app)
+        tapButton("保存草稿", in: app)
+        XCTAssertTrue(app.staticTexts["尚未加入衣物"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts[accounts.privateItem].exists)
+        tapButton("退出登录", in: app, scrollDown: false)
+    }
+
+    @MainActor
+    private func tapButton(_ label: String, in app: XCUIApplication, scrollDown: Bool = true) {
+        let button = app.buttons[label]
+        XCTAssertTrue(button.waitForExistence(timeout: 15), label)
+        for _ in 0..<5 where !button.isHittable {
+            if scrollDown { app.swipeUp() } else { app.swipeDown() }
+        }
+        XCTAssertTrue(button.isHittable, label)
+        button.tap()
+    }
+
+    @MainActor
     private func login(_ app: XCUIApplication, email: String, password: String) throws {
         let emailField = app.descendants(matching: .any)["palette-input-email"].firstMatch
         let passwordField = app.descendants(matching: .any)["palette-input-password"].firstMatch

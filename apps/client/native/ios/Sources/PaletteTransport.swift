@@ -102,6 +102,12 @@ final class PaletteTransport {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("no-cache, no-store", forHTTPHeaderField: "Cache-Control")
+        if let owner = fields["expectedOwner"] as? String {
+            guard owner.range(of: "^[a-zA-Z0-9_-]{1,128}$", options: .regularExpression) != nil else {
+                throw BridgeError.invalidRequest
+            }
+            request.setValue(owner, forHTTPHeaderField: "X-Palette-Expected-Owner")
+        }
         if !signingIn, let cookie = try keychain.read() {
             request.setValue(cookie, forHTTPHeaderField: "Cookie")
         }
@@ -174,11 +180,16 @@ final class PaletteTransport {
         switch (method, path) {
         case ("POST", "/api/auth/sign-in/email"), ("POST", "/api/auth/sign-out"),
              ("GET", "/api/auth/get-session"), ("GET", "/api/items"),
-             ("POST", "/api/bootstrap"), ("POST", "/api/items"), ("POST", "/api/assets"):
+             ("POST", "/api/bootstrap"), ("POST", "/api/items"), ("POST", "/api/assets"),
+             ("GET", "/api/outfits"), ("POST", "/api/outfits"):
             return true
         default:
             let parts = path.split(separator: "/")
             if parts.count == 3, parts[0] == "api", parts[1] == "items", method == "GET" {
+                return UUID(uuidString: String(parts[2])) != nil
+            }
+            if parts.count == 3, parts[0] == "api", parts[1] == "outfits",
+               method == "GET" || method == "PATCH" {
                 return UUID(uuidString: String(parts[2])) != nil
             }
             if parts.count == 4, parts[0] == "api", parts[1] == "assets", parts[3] == "content",

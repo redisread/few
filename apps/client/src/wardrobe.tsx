@@ -2,12 +2,15 @@ import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/g
 import { itemInputSchema } from "@palette/api/item-input";
 import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { ApiError, type Client } from "./api.ts";
-import { capturePhoto, isWeb, renderPhoto, withAccountLock } from "./platform.ts";
+import { outfitLocation } from "./outfits/route.ts";
+import { isAccountError, withOwner } from "./owner.ts";
+import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
 import { Action, Field, headerRole } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
 
 type ItemList = Awaited<ReturnType<Client["list"]>>;
 type Item = Awaited<ReturnType<Client["detail"]>>;
+type Destination = { page: "wardrobe"; id: string } | { page: "outfits" };
 type Photo = UploadPhoto & { url: string; file: Blob; turns: number; square: boolean };
 
 function deepLink() {
@@ -18,12 +21,11 @@ function deepLink() {
     : "";
 }
 
-class AccountChanged extends Error {}
-
 export function Wardrobe(props: {
   api: Client;
   owner: string;
   onLogout: () => void;
+  onOutfits: (updateAddress?: boolean) => void;
   onAccountChange: () => void;
 }) {
   const list = signal<ItemList | null>(null);
@@ -42,7 +44,7 @@ export function Wardrobe(props: {
   const lifetime = new AbortController();
   const urls = new Set<string>();
   let read = new AbortController();
-  let requestedDetail: string | null = null;
+  let requestedDestination: Destination | null = null;
 
   function createUrl(blob: Blob) {
     const url = URL.createObjectURL(blob);
@@ -53,18 +55,13 @@ export function Wardrobe(props: {
     if (urls.delete(url)) URL.revokeObjectURL(url);
   }
 
-  async function withOwner<T>(operation: () => Promise<T>, signal = lifetime.signal) {
-    return withAccountLock(async () => {
-      signal.throwIfAborted();
-      if ((await props.api.session(signal))?.id !== props.owner) throw new AccountChanged();
-      signal.throwIfAborted();
-      return operation();
-    });
+  function forOwner<T>(operation: () => Promise<T>, signal = lifetime.signal) {
+    return withOwner(props.api, props.owner, signal, operation);
   }
 
   function notify(cause: unknown, fallback: string) {
     if (lifetime.signal.aborted) return;
-    if (cause instanceof AccountChanged || (cause instanceof ApiError && cause.status === 401)) {
+    if (isAccountError(cause)) {
       props.onAccountChange();
       return;
     }
@@ -76,7 +73,7 @@ export function Wardrobe(props: {
     busy.set(true);
     error.set("");
     try {
-      const result = await withOwner(() => props.api.list(cursor, lifetime.signal));
+      const result = await forOwner(() => props.api.list(cursor, lifetime.signal));
       lifetime.signal.throwIfAborted();
       if (cursor) {
         const items = list()?.items ?? [];
@@ -108,7 +105,7 @@ export function Wardrobe(props: {
       return;
     }
     try {
-      await withOwner(async () => {
+      await forOwner(async () => {
         const item = await props.api.detail(id, signal);
         signal.throwIfAborted();
         detail.set(item);
@@ -124,6 +121,11 @@ export function Wardrobe(props: {
     }
   }
 
+  function navigate(destination: Destination) {
+    if (destination.page === "outfits") props.onOutfits(false);
+    else void open(destination.id, false);
+  }
+
   function resetDraft() {
     for (const photo of photos()) release(photo.url);
     photos.set([]);
@@ -132,7 +134,7 @@ export function Wardrobe(props: {
     saveUnknown.set(false);
     showTypes.set(false);
     confirmDiscard.set(false);
-    requestedDetail = null;
+    requestedDestination = null;
     editing.set(false);
   }
 
@@ -224,7 +226,7 @@ export function Wardrobe(props: {
     error.set("");
     let submitted = false;
     try {
-      const result = await withOwner(async () => {
+      const result = await forOwner(async () => {
         const revision = (await props.api.bootstrap(lifetime.signal)).revision;
         const imageIds = await uploadPhotos(props.api, photos(), updateUpload, lifetime.signal);
         lifetime.signal.throwIfAborted();
@@ -265,19 +267,21 @@ export function Wardrobe(props: {
     });
     const stopNavigation = isWeb
       ? UrlScheme.on("change", () => {
+          const destination: Destination = outfitLocation()
+            ? { page: "outfits" }
+            : { page: "wardrobe", id: deepLink() };
           if (editing()) {
-            const id = deepLink();
             if (busy()) {
               UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
             } else if (name() || photos().length || type()) {
-              requestedDetail = id;
+              requestedDestination = destination;
               confirmDiscard.set(true);
             } else {
               resetDraft();
-              void open(id, false);
+              navigate(destination);
             }
           } else {
-            void open(deepLink(), false);
+            navigate(destination);
           }
         })
       : () => {};
@@ -402,19 +406,19 @@ export function Wardrobe(props: {
                 label="放弃草稿并返回"
                 disabled={busy()}
                 onPress={() => {
-                  const destination = requestedDetail;
+                  const destination = requestedDestination;
                   resetDraft();
                   if (destination === null) void refresh();
-                  else void open(destination, false);
+                  else navigate(destination);
                 }}
               />
               <Action
                 label="继续编辑"
                 onPress={() => {
-                  if (requestedDetail !== null && isWeb) {
+                  if (requestedDestination !== null && isWeb) {
                     UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
                   }
-                  requestedDetail = null;
+                  requestedDestination = null;
                   confirmDiscard.set(false);
                 }}
               />
@@ -465,6 +469,7 @@ export function Wardrobe(props: {
               }}
               primary
             />
+            <Action label="穿搭" onPress={() => props.onOutfits()} />
             <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
           </View>
           {!list() && busy() ? <Text accessibilityLiveRegion="polite">正在读取衣橱…</Text> : null}

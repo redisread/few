@@ -51,6 +51,10 @@ final class PaletteTransport {
             connection.setConnectTimeout(timeout);
             connection.setReadTimeout(timeout);
             connection.setRequestProperty("Cache-Control", "no-cache, no-store");
+            if (fields.get("expectedOwner") instanceof String owner) {
+                if (!owner.matches("[a-zA-Z0-9_-]{1,128}")) throw new IllegalArgumentException("账号格式无效");
+                connection.setRequestProperty("X-Palette-Expected-Owner", owner);
+            }
             String cookie = signIn ? null : session.read();
             if (cookie != null) connection.setRequestProperty("Cookie", cookie);
             if (!method.equals("GET")) writeBody(connection, method, fields);
@@ -97,9 +101,11 @@ final class PaletteTransport {
         if (path == null) return false;
         return switch (method) {
             case "GET" -> path.equals("/api/auth/get-session") || path.equals("/api/items")
-                || path.matches("/api/items/" + UUID) || path.matches("/api/assets/" + UUID + "/content");
+                || path.matches("/api/items/" + UUID) || path.matches("/api/assets/" + UUID + "/content")
+                || path.equals("/api/outfits") || path.matches("/api/outfits/" + UUID);
             case "POST" -> Arrays.asList("/api/auth/sign-in/email", "/api/auth/sign-out",
-                "/api/bootstrap", "/api/items", "/api/assets").contains(path);
+                "/api/bootstrap", "/api/items", "/api/assets", "/api/outfits").contains(path);
+            case "PATCH" -> path.matches("/api/outfits/" + UUID);
             case "PUT" -> path.matches("/api/assets/" + UUID + "/content");
             default -> false;
         };

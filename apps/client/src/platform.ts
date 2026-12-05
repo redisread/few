@@ -1,3 +1,4 @@
+import { expectedOwnerHeader } from "@palette/api/http";
 import { host, platform, UrlScheme } from "nsh";
 import {
   announceWebAccountChange,
@@ -38,6 +39,7 @@ export async function send(path: string, init: RequestInit): Promise<Response> {
       path,
       method: init.method,
       contentType: new Headers(init.headers).get("Content-Type"),
+      expectedOwner: new Headers(init.headers).get(expectedOwnerHeader),
       body: data,
     },
     { timeout: content instanceof Uint8Array ? 60_000 : 15_000 },

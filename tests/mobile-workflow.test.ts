@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { bootstrapSchema, itemResponseSchema } from "@palette/api/item-contracts";
+import { itemInputSchema } from "@palette/api/item-input";
 import {
   assetSchema,
   clearancePageSchema,
@@ -17,6 +18,7 @@ import {
 } from "@palette/api/responses";
 import { expect, it } from "vitest";
 import { createApi } from "../apps/mobile/src/data/api";
+import { itemEditResponseSchema } from "../apps/mobile/src/features/wardrobe/item-edit-contract";
 import { createWardrobeReader } from "../apps/mobile/src/features/wardrobe/reader";
 import { app } from "../apps/worker/src/index";
 import { imageBytes } from "./fixtures/image";
@@ -86,6 +88,28 @@ it("原生真实闭环：上传编辑、类型冲突、穿搭收藏、清理恢�
     },
   });
   revision = top.revision;
+  const editingResponse = await app.request(
+    `${origin}/api/items/${top.id}`,
+    { headers: { cookie: owner.cookie } },
+    env,
+  );
+  expect(editingResponse.status).toBe(200);
+  const editingJson = await editingResponse.json<{ item: { cleared: boolean } }>();
+  expect(editingJson.item.cleared).toBe(false);
+  const editor = itemEditResponseSchema.parse(editingJson);
+  const changed = { ...editor.input, name: "原生上装改名", imageIds: [] };
+  expect(itemInputSchema.safeParse({ ...changed, cleared: false }).success).toBe(false);
+  const savedItem = await api.request(`/api/items/${top.id}`, mutationSchema, {
+    method: "PATCH",
+    body: {
+      revision: editor.revision,
+      item: { ...itemInputSchema.parse(changed), imageIds: editor.input.imageIds },
+    },
+  });
+  revision = savedItem.revision;
+  expect((await api.request(`/api/items/${top.id}`, itemResponseSchema)).item.name).toBe(
+    "原生上装改名",
+  );
   const bottom = await api.request("/api/items", createdSchema, {
     method: "POST",
     body: { revision, item: { name: "原生下装", typeId: "bottom_trousers" } },

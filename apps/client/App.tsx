@@ -1,5 +1,7 @@
 import { effect, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
 import { ApiError, createClient } from "./src/api.ts";
+import { Outfits } from "./src/outfits/index.tsx";
+import { outfitLocation, setOutfitLocation } from "./src/outfits/route.ts";
 import {
   announceAccountChange,
   connectionAvailable,
@@ -14,6 +16,35 @@ import { Wardrobe } from "./src/wardrobe.tsx";
 const api = createClient(send);
 type State = "loading" | "signed-out" | "signed-in" | "locked" | "unavailable";
 const unconfirmedLogoutMessage = "退出尚未确认，衣橱已隐藏。请重新退出后再切换账号";
+
+function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange: () => void }) {
+  const outfits = signal(outfitLocation() !== null);
+  const outfitApi = createClient(send, props.owner);
+
+  return (
+    <View>
+      {outfits() ? (
+        <Outfits
+          api={outfitApi}
+          onLogout={props.onLogout}
+          onAccountChange={props.onAccountChange}
+          onWardrobe={() => outfits.set(false)}
+        />
+      ) : (
+        <Wardrobe
+          api={api}
+          owner={props.owner}
+          onLogout={props.onLogout}
+          onAccountChange={props.onAccountChange}
+          onOutfits={(updateAddress = true) => {
+            if (updateAddress) setOutfitLocation(null);
+            outfits.set(true);
+          }}
+        />
+      )}
+    </View>
+  );
+}
 
 function App() {
   const state = signal<State>("loading");
@@ -158,9 +189,7 @@ function App() {
           <Text class="text-lg font-semibold text-[#234547]">Palette 衣谱</Text>
         </View>
         <Each of={state() === "signed-in" && owner() ? [owner() ?? ""] : []}>
-          {(id) => (
-            <Wardrobe api={api} owner={id()} onLogout={logout} onAccountChange={accountChanged} />
-          )}
+          {(id) => <SignedIn owner={id()} onLogout={logout} onAccountChange={accountChanged} />}
         </Each>
         {state() === "loading" || (working() && state() === "locked") ? (
           <Text accessibilityLiveRegion="polite">正在确认会话…</Text>
