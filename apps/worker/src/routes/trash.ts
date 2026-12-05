@@ -3,11 +3,11 @@ import { trashBatchQuerySchema, trashQuerySchema } from "@palette/api/lifecycle"
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import { type AppEnv, HttpError, readJson } from "../../src/server/http";
-import { requireUser } from "../../src/server/middleware/require-user";
-import { listTrash } from "../../src/server/services/lifecycle-read";
-import { previewRestoration, restoreDeleted } from "../../src/server/services/restorations";
-import { listTrashBatches } from "../../src/server/services/trash-batches";
+import { type AppEnv, HttpError, readJson } from "../http";
+import { requireUser } from "../middleware/require-user";
+import { listTrash } from "../services/lifecycle-read";
+import { previewRestoration, restoreDeleted } from "../services/restorations";
+import { listTrashBatches } from "../services/trash-batches";
 export const trashApi = new Hono<AppEnv>();
 trashApi.use(
   "*",

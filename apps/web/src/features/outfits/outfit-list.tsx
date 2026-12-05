@@ -1,4 +1,5 @@
 import type { OutfitList } from "@palette/api/outfit-contracts";
+import { inspectOutfit, missingPartsText } from "@palette/domain/outfit-rules";
 import { Plus, Star } from "lucide-react";
 import {
   Link,
@@ -8,13 +9,13 @@ import {
   useSearchParams,
 } from "react-router";
 import { Button } from "../../components/ui/button";
-import { inspectOutfit, missingPartsText, outfitStatusLabels } from "../../domain/outfit-rules";
 import { api } from "../../lib/http";
 import { collectionSearch, useCollectionHref } from "../../navigation/collection-navigation";
 import { authenticated } from "../../navigation/loaders";
 import { CollectionRefreshNotice, useCollectionData } from "../../navigation/use-collection-data";
 import { OutfitCardActions } from "./outfit-card-actions";
 import { OutfitPreview } from "./outfit-preview";
+import { outfitStatusLabels } from "./outfit-status-labels";
 export const loader = ({ request }: LoaderFunctionArgs) =>
   authenticated(() =>
     api<OutfitList>(`/outfits${collectionSearch(new URL(request.url).search, true)}`, {

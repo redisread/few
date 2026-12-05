@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
 import { itemInputSchema } from "@palette/api/item-input";
 import { expect, it } from "vitest";
-import { initializeRevision } from "../apps/web/src/server/db/commit";
-import { clearItem, restoreClearance } from "../apps/web/src/server/services/clearances";
-import { deleteItem } from "../apps/web/src/server/services/deletions";
-import { createItem } from "../apps/web/src/server/services/items";
-import { listClearances, listTrash } from "../apps/web/src/server/services/lifecycle-read";
-import { restoreDeleted } from "../apps/web/src/server/services/restorations";
-import { listTrashBatches } from "../apps/web/src/server/services/trash-batches";
+import { initializeRevision } from "../apps/worker/src/db/commit";
+import { clearItem, restoreClearance } from "../apps/worker/src/services/clearances";
+import { deleteItem } from "../apps/worker/src/services/deletions";
+import { createItem } from "../apps/worker/src/services/items";
+import { listClearances, listTrash } from "../apps/worker/src/services/lifecycle-read";
+import { restoreDeleted } from "../apps/worker/src/services/restorations";
+import { listTrashBatches } from "../apps/worker/src/services/trash-batches";
 
 it("历史分页不重复，已删除内容仅在回收站展示，旧事件仍可查询", async () => {
   const userId = crypto.randomUUID();
@@ -72,7 +72,7 @@ it("历史分页不重复，已删除内容仅在回收站展示，旧事件仍�
 });
 
 it("批次分页保留全部联动成员，部分恢复后的跨批次依赖正确", async () => {
-  const { saveOutfit } = await import("../apps/web/src/server/services/outfits");
+  const { saveOutfit } = await import("../apps/worker/src/services/outfits");
   const userId = crypto.randomUUID();
   await env.DB.prepare("INSERT INTO user(id,name,email) VALUES(?,?,?)")
     .bind(userId, "批次", `${userId}@example.com`)

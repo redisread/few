@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { app } from "../apps/web/src/server/index";
-import * as mailService from "../apps/web/src/server/services/email";
+import { app } from "../apps/worker/src/index";
+import * as mailService from "../apps/worker/src/services/email";
 
 const origin = "http://localhost:5173";
 afterEach(() => vi.restoreAllMocks());

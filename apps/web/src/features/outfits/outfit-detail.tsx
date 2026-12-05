@@ -1,5 +1,6 @@
 import { categories, categoryLabels, garmentTypes } from "@palette/api/garment-types";
 import type { OutfitDetail } from "@palette/api/outfit-contracts";
+import { inspectOutfit, missingPartsText } from "@palette/domain/outfit-rules";
 import { Copy, Pencil, Star } from "lucide-react";
 import { useState } from "react";
 import {
@@ -11,7 +12,6 @@ import {
   useRevalidator,
 } from "react-router";
 import { Button } from "../../components/ui/button";
-import { inspectOutfit, missingPartsText, outfitStatusLabels } from "../../domain/outfit-rules";
 import { api } from "../../lib/http";
 import { useDialogData } from "../../navigation/async-dialog";
 import { useCollectionHref } from "../../navigation/collection-navigation";
@@ -21,6 +21,7 @@ import { assetUrl } from "../media/upload-image";
 import { GarmentPlaceholder } from "../wardrobe/garment-placeholder";
 import { DeleteOutfit } from "./delete-outfit";
 import { OutfitPreview } from "./outfit-preview";
+import { outfitStatusLabels } from "./outfit-status-labels";
 export const loader = ({ params, request }: LoaderFunctionArgs) =>
   authenticated(() =>
     api<{ outfit: OutfitDetail }>(`/outfits/${params.id}`, { signal: request.signal }),

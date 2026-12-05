@@ -4,8 +4,8 @@ import {
   type TypeResolution,
   typeResolutionsSchema,
 } from "@palette/api/type-changes";
+import { inspectOutfit } from "@palette/domain/outfit-rules";
 import { type SQL, sql } from "drizzle-orm";
-import { inspectOutfit } from "../../domain/outfit-rules";
 import { prepared } from "../db/commit";
 import { HttpError } from "../http";
 export async function previewTypeChange(

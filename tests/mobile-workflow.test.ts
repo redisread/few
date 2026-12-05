@@ -18,7 +18,7 @@ import {
 import { expect, it } from "vitest";
 import { createApi } from "../apps/mobile/src/data/api";
 import { createWardrobeReader } from "../apps/mobile/src/features/wardrobe/reader";
-import { app } from "../apps/web/src/server/index";
+import { app } from "../apps/worker/src/index";
 import { imageBytes } from "./fixtures/image";
 
 const origin = "http://localhost:5173";

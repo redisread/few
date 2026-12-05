@@ -5,7 +5,7 @@ import {
   commitWardrobeChange,
   initializeRevision,
   RevisionConflict,
-} from "../apps/web/src/server/db/commit";
+} from "../apps/worker/src/db/commit";
 
 async function owner() {
   const id = crypto.randomUUID();

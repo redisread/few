@@ -1,7 +1,7 @@
 import type { Category } from "@palette/api/garment-types";
 import type { OutfitInput } from "@palette/api/outfit-contracts";
+import { inspectOutfit } from "@palette/domain/outfit-rules";
 import { type SQL, sql } from "drizzle-orm";
-import { inspectOutfit } from "../../domain/outfit-rules";
 import { commitWardrobeChange, prepared, RevisionConflict } from "../db/commit";
 import { HttpError } from "../http";
 import { getOutfit } from "./outfit-read";

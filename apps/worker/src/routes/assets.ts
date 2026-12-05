@@ -1,8 +1,8 @@
 import { Hono } from "hono";
-import type { AppEnv } from "../../src/server/http";
-import { requireUser } from "../../src/server/middleware/require-user";
-import { allocateAsset, readAsset, uploadAsset } from "../../src/server/services/assets";
-import { readUploadBody } from "../../src/server/services/upload-body";
+import type { AppEnv } from "../http";
+import { requireUser } from "../middleware/require-user";
+import { allocateAsset, readAsset, uploadAsset } from "../services/assets";
+import { readUploadBody } from "../services/upload-body";
 export const assetsApi = new Hono<AppEnv>();
 assetsApi.use("*", requireUser);
 assetsApi.post("/", async (c) =>

@@ -2,11 +2,11 @@ import { revisionInputSchema } from "@palette/api/item-contracts";
 import { favoriteSchema, outfitQuerySchema, saveOutfitSchema } from "@palette/api/outfit-contracts";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { type AppEnv, HttpError, readJson } from "../../src/server/http";
-import { requireUser } from "../../src/server/middleware/require-user";
-import { deleteOutfit } from "../../src/server/services/deletions";
-import { getOutfit, listOutfits } from "../../src/server/services/outfit-read";
-import { copyOutfit, saveOutfit, setOutfitFavorite } from "../../src/server/services/outfits";
+import { type AppEnv, HttpError, readJson } from "../http";
+import { requireUser } from "../middleware/require-user";
+import { deleteOutfit } from "../services/deletions";
+import { getOutfit, listOutfits } from "../services/outfit-read";
+import { copyOutfit, saveOutfit, setOutfitFavorite } from "../services/outfits";
 export const outfitsApi = new Hono<AppEnv>();
 outfitsApi.use(
   "*",

@@ -2,10 +2,10 @@ import { env } from "cloudflare:workers";
 import { bootstrapSchema, itemListSchema, itemResponseSchema } from "@palette/api/item-contracts";
 import { itemInputSchema } from "@palette/api/item-input";
 import { expect, it } from "vitest";
-import { app } from "../apps/web/src/server/index";
-import { allocateAsset, uploadAsset } from "../apps/web/src/server/services/assets";
-import { bootstrap } from "../apps/web/src/server/services/bootstrap";
-import { createItem } from "../apps/web/src/server/services/items";
+import { app } from "../apps/worker/src/index";
+import { allocateAsset, uploadAsset } from "../apps/worker/src/services/assets";
+import { bootstrap } from "../apps/worker/src/services/bootstrap";
+import { createItem } from "../apps/worker/src/services/items";
 import { imageBytes } from "./fixtures/image";
 
 const origin = "http://localhost:5173";

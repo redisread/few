@@ -10,12 +10,12 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
-import { outfitStatusLabels } from "../../domain/outfit-rules";
 import { api } from "../../lib/http";
 import { useDialogData } from "../../navigation/async-dialog";
 import { authenticated } from "../../navigation/loaders";
 import { RouteDialog } from "../../navigation/route-dialog";
 import { assetUrl } from "../media/upload-image";
+import { outfitStatusLabels } from "../outfits/outfit-status-labels";
 import { GarmentPlaceholder } from "./garment-placeholder";
 import { ItemActions } from "./item-actions";
 export async function itemDetailLoader({ params, request }: LoaderFunctionArgs) {

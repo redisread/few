@@ -8,17 +8,17 @@ import { clearanceQuerySchema, clearanceSchema, deleteItemSchema } from "@palett
 import { typeChangeQuerySchema, updateItemSchema } from "@palette/api/type-changes";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { type AppEnv, HttpError, readJson } from "../../src/server/http";
-import { requireUser } from "../../src/server/middleware/require-user";
-import { bootstrap, readWardrobe } from "../../src/server/services/bootstrap";
-import { clearItem, itemImpact, restoreClearance } from "../../src/server/services/clearances";
-import { deleteItem } from "../../src/server/services/deletions";
-import { copyItem, updateItem } from "../../src/server/services/item-edit";
-import { listItems } from "../../src/server/services/item-list";
-import { createItem, getItem } from "../../src/server/services/items";
-import { listClearances } from "../../src/server/services/lifecycle-read";
-import { createScene } from "../../src/server/services/scenes";
-import { previewTypeChange } from "../../src/server/services/type-changes";
+import { type AppEnv, HttpError, readJson } from "../http";
+import { requireUser } from "../middleware/require-user";
+import { bootstrap, readWardrobe } from "../services/bootstrap";
+import { clearItem, itemImpact, restoreClearance } from "../services/clearances";
+import { deleteItem } from "../services/deletions";
+import { copyItem, updateItem } from "../services/item-edit";
+import { listItems } from "../services/item-list";
+import { createItem, getItem } from "../services/items";
+import { listClearances } from "../services/lifecycle-read";
+import { createScene } from "../services/scenes";
+import { previewTypeChange } from "../services/type-changes";
 
 export const wardrobe = new Hono<AppEnv>();
 for (const path of ["/bootstrap", "/items", "/items/*", "/scenes", "/clearances"]) {
