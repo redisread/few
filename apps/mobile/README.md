@@ -41,7 +41,7 @@ node scripts/run-toolchain.mjs pnpm check:mobile
 node scripts/run-toolchain.mjs pnpm check:architecture
 ```
 
-前者检查原生 TypeScript 并分别生成 iOS/Android JavaScript bundle；这不能替代真实原生编译、模拟器或真机测试。CI 同样执行此检查。Expo SDK 兼容版本独立于 Web 的 React/TypeScript，不升级 Web 来迁就原生。
+迁移到 NSH 期间，手动运行第一条命令可检查 Expo 类型并生成 iOS 和 Android bundle。CI 保留第二条仓库架构检查，暂停旧端专属检查和 APK 构建。原生编译、模拟器与真机验证各自单独执行。Expo SDK 兼容版本独立于 Web 的 React/TypeScript，不升级 Web 来迁就原生。
 
 依赖新增时先用 `node scripts/run-toolchain.mjs pnpm --filter @palette/mobile exec expo install --check` 检查兼容性；按 SDK 推荐版本通过根工具入口的 `pnpm --filter @palette/mobile add --save-exact …` 安装，避免 Expo 子进程命中其他全局 pnpm。pnpm 保留独立依赖布局，未添加手工 Metro 路径补丁。
 
@@ -87,7 +87,3 @@ Android 模拟器连接本机服务需配置 `http://10.0.2.2:5173`；iPhone 真
 每次新增原生模块都需重新运行 `mobile:ios` / `mobile:android`。`expo export` 只证明两平台 JavaScript 可打包，不代表 Android 原生构建或真机相机已验收；本次实际结果查看根目录 `tasks/evidence.md`。
 
 参考：[ImagePicker](https://docs.expo.dev/versions/latest/sdk/imagepicker/)、[ImageManipulator](https://docs.expo.dev/versions/latest/sdk/imagemanipulator/)。返回保护使用当前 Expo Router 自带的 `usePreventRemove`，不另装一套导航库。
-
-迁移到 NSH 期间，CI 不再为旧 Expo 客户端自动导出 bundle 或构建 APK。若需验证旧客户端，在仓库根目录手动运行 `node scripts/run-toolchain.mjs pnpm check:mobile`；它仍包含 Expo 类型检查和双平台导出。
-
-用 `node scripts/run-toolchain.mjs pnpm check:icons` 可手动核验 Web 和 Expo 图标。
