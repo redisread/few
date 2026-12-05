@@ -22,6 +22,11 @@ import {
 import { RecentOutfitItems } from "./recent-items.tsx";
 
 type Photo = UploadPhoto & { url: string };
+type QuickReplacement = {
+  candidateId: string;
+  displacedIds: ReadonlySet<string>;
+  canceled: boolean;
+};
 const modifiedElsewhere = "另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本";
 
 function sameItems(left: OutfitItem[], right: OutfitItem[]) {
@@ -41,7 +46,7 @@ export function OutfitEditor(
   const unavailable = signal<string[]>([]);
   const recentRefresh = signal(0);
   const replacementRepairs = signal<Category[]>([]);
-  const replacementCandidates = new Map<Category, string | null>();
+  const replacementCandidates = new Map<Category, QuickReplacement>();
   const name = signal(original?.name ?? "");
   const items = signal<OutfitItem[]>(original?.items ?? []);
   const imageId = signal(original?.imageId ?? null);
@@ -135,8 +140,9 @@ export function OutfitEditor(
 
   function removeMember(id: string) {
     const member = items().find((item) => item.id === id);
-    if (member && replacementCandidates.get(member.category) === id) {
-      replacementCandidates.set(member.category, null);
+    const replacement = member && replacementCandidates.get(member.category);
+    if (member && replacement?.candidateId === id) {
+      replacementCandidates.set(member.category, { ...replacement, canceled: true });
     }
     unavailable.update((ids) => ids.filter((candidate) => candidate !== id));
     items.update((all) => all.filter((item) => item.id !== id));
@@ -175,8 +181,19 @@ export function OutfitEditor(
     if (kept.length >= 40) {
       return "一套穿搭最多 40 件单品";
     }
-    if (kept.length < selected.length || replacementCandidates.has(item.category)) {
-      replacementCandidates.set(item.category, item.id);
+    const previousReplacement = replacementCandidates.get(item.category);
+    if (kept.length < selected.length || previousReplacement) {
+      const displacedIds = new Set(previousReplacement?.displacedIds);
+      if (replacing) {
+        for (const previous of selected) {
+          if (previous.category === item.category) displacedIds.add(previous.id);
+        }
+      }
+      replacementCandidates.set(item.category, {
+        candidateId: item.id,
+        displacedIds,
+        canceled: false,
+      });
     }
     unavailable.update((ids) => ids.filter((id) => kept.some((member) => member.id === id)));
     if (acceptedRevision === null && observedRevision !== undefined) {
@@ -238,14 +255,23 @@ export function OutfitEditor(
     try {
       const before = source();
       const current = before ? await props.api.outfit(before.id, abort) : null;
+      const selected = items();
+      const keptIds = new Set(selected.map((item) => item.id));
+      const displacedIds = new Set(
+        [...replacementCandidates.values()].flatMap(({ displacedIds }) => [...displacedIds]),
+      );
       if (
         before &&
         current &&
         (current.name !== before.name ||
           current.imageId !== before.imageId ||
           !sameItems(current.items, before.items) ||
-          (replacementCandidates.size > 0 &&
-            current.items.some((item, index) => item.category !== before.items[index]?.category)))
+          current.items.some(
+            (item, index) =>
+              displacedIds.has(item.id) &&
+              !keptIds.has(item.id) &&
+              item.category !== before.items[index]?.category,
+          ))
       ) {
         saveState.set("changed");
         return;
@@ -254,36 +280,48 @@ export function OutfitEditor(
       const savedItems = new Map(current?.items.map((item) => [item.id, item]));
       const blocked: string[] = [];
       const review = new Set(replacementRepairs());
-      for (const [part, candidate] of replacementCandidates) {
-        if (candidate === null) review.add(part);
+      const checkedCancellations: Category[] = [];
+
+      async function readCandidate(id: string) {
+        try {
+          const latest = await props.api.outfitCandidate(id, abort);
+          if (latest.revision !== currentRevision) throw new Error("衣物版本在核对时变化");
+          return latest;
+        } catch (cause) {
+          if (cause instanceof ApiError && cause.status === 404) return null;
+          throw cause;
+        }
       }
+
+      for (const [part, replacement] of replacementCandidates) {
+        if (!replacement.canceled) continue;
+        const saved = savedItems.get(replacement.candidateId);
+        const candidate = saved ?? (await readCandidate(replacement.candidateId));
+        const category =
+          candidate && garmentTypes.find(({ id }) => id === candidate.typeId)?.category;
+        if (!candidate || candidate.cleared || category !== part) review.add(part);
+        else if (!review.has(part)) checkedCancellations.push(part);
+      }
+
       const refreshed: OutfitItem[] = [];
-      const selected = items();
       for (let offset = 0; offset < selected.length; offset += 4) {
         const batch = await Promise.all(
           selected.slice(offset, offset + 4).map(async (item) => {
-            const replacing = replacementCandidates.get(item.category) === item.id;
+            const replacing = replacementCandidates.get(item.category)?.candidateId === item.id;
             const stillFits = (category: Category, cleared: boolean) =>
               !replacing || (!cleared && category === item.category);
             const saved = savedItems.get(item.id);
             if (saved && stillFits(saved.category, saved.cleared)) return saved;
             if (!saved) {
-              try {
-                const latest = await props.api.outfitCandidate(item.id, abort);
-                if (latest.revision !== currentRevision) {
-                  throw new Error("衣物版本在核对时变化");
-                }
-                const part = garmentTypes.find(({ id }) => id === latest.typeId)?.category;
-                if (part && !latest.cleared && stillFits(part, false)) {
-                  return {
-                    ...latest,
-                    category: part,
-                    imageId: latest.imageIds[0] ?? null,
-                    cleared: false,
-                  };
-                }
-              } catch (cause) {
-                if (!(cause instanceof ApiError) || cause.status !== 404) throw cause;
+              const latest = await readCandidate(item.id);
+              const part = latest && garmentTypes.find(({ id }) => id === latest.typeId)?.category;
+              if (latest && part && !latest.cleared && stillFits(part, false)) {
+                return {
+                  ...latest,
+                  category: part,
+                  imageId: latest.imageIds[0] ?? null,
+                  cleared: false,
+                };
               }
             }
             if (replacing) review.add(item.category);
@@ -298,6 +336,7 @@ export function OutfitEditor(
       unavailable.set(blocked);
       itemPage.set(null);
       replacementRepairs.set([...review]);
+      for (const part of checkedCancellations) replacementCandidates.delete(part);
       recentRefresh.update((value) => value + 1);
       source.set(current);
       revision.set(currentRevision);
