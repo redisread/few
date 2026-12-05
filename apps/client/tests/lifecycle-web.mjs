@@ -109,10 +109,11 @@ try {
   const restoreEndpoint = `**${localApiPrefix}/api/items/${top}/clearance/restore`;
   const restoreStarted = Promise.withResolvers();
   const releaseRestore = Promise.withResolvers();
+  const restoreDispatched = Promise.withResolvers();
   const holdRestore = async (route) => {
     restoreStarted.resolve();
     await releaseRestore.promise;
-    await route.continue();
+    await route.continue().then(restoreDispatched.resolve, restoreDispatched.reject);
   };
   await page.route(restoreEndpoint, holdRestore);
   try {
@@ -120,9 +121,10 @@ try {
     await restoreStarted.promise;
     await page.goBack();
     await text("以下 1 套穿搭会重新判断状态").waitFor();
-    assert.match(page.url(), /#clearances(?:\?visit=[a-f0-9-]+)?$/);
+    await page.waitForURL(/#clearances(?:\?visit=[a-f0-9-]+)?$/);
   } finally {
     releaseRestore.resolve();
+    await restoreDispatched.promise;
     await page.unroute(restoreEndpoint, holdRestore);
   }
   await text("暂无已清理衣物").waitFor();
