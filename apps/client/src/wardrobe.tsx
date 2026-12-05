@@ -2,7 +2,8 @@ import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/g
 import { itemInputSchema } from "@palette/api/item-input";
 import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { ApiError, type Client } from "./api.ts";
-import { capturePhoto, isWeb, renderPhoto, withAccountLock } from "./platform.ts";
+import { isAccountError, withOwner } from "./owner.ts";
+import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
 import { Action, Field, headerRole } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
 
@@ -18,12 +19,11 @@ function deepLink() {
     : "";
 }
 
-class AccountChanged extends Error {}
-
 export function Wardrobe(props: {
   api: Client;
   owner: string;
   onLogout: () => void;
+  onOutfits: () => void;
   onAccountChange: () => void;
 }) {
   const list = signal<ItemList | null>(null);
@@ -53,18 +53,13 @@ export function Wardrobe(props: {
     if (urls.delete(url)) URL.revokeObjectURL(url);
   }
 
-  async function withOwner<T>(operation: () => Promise<T>, signal = lifetime.signal) {
-    return withAccountLock(async () => {
-      signal.throwIfAborted();
-      if ((await props.api.session(signal))?.id !== props.owner) throw new AccountChanged();
-      signal.throwIfAborted();
-      return operation();
-    });
+  function forOwner<T>(operation: () => Promise<T>, signal = lifetime.signal) {
+    return withOwner(props.api, props.owner, signal, operation);
   }
 
   function notify(cause: unknown, fallback: string) {
     if (lifetime.signal.aborted) return;
-    if (cause instanceof AccountChanged || (cause instanceof ApiError && cause.status === 401)) {
+    if (isAccountError(cause)) {
       props.onAccountChange();
       return;
     }
@@ -76,7 +71,7 @@ export function Wardrobe(props: {
     busy.set(true);
     error.set("");
     try {
-      const result = await withOwner(() => props.api.list(cursor, lifetime.signal));
+      const result = await forOwner(() => props.api.list(cursor, lifetime.signal));
       lifetime.signal.throwIfAborted();
       if (cursor) {
         const items = list()?.items ?? [];
@@ -108,7 +103,7 @@ export function Wardrobe(props: {
       return;
     }
     try {
-      await withOwner(async () => {
+      await forOwner(async () => {
         const item = await props.api.detail(id, signal);
         signal.throwIfAborted();
         detail.set(item);
@@ -224,7 +219,7 @@ export function Wardrobe(props: {
     error.set("");
     let submitted = false;
     try {
-      const result = await withOwner(async () => {
+      const result = await forOwner(async () => {
         const revision = (await props.api.bootstrap(lifetime.signal)).revision;
         const imageIds = await uploadPhotos(props.api, photos(), updateUpload, lifetime.signal);
         lifetime.signal.throwIfAborted();
@@ -465,6 +460,7 @@ export function Wardrobe(props: {
               }}
               primary
             />
+            <Action label="穿搭" onPress={props.onOutfits} />
             <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
           </View>
           {!list() && busy() ? <Text accessibilityLiveRegion="polite">正在读取衣橱…</Text> : null}

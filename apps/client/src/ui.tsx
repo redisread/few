@@ -10,12 +10,13 @@ export function Action(props: {
   onPress: () => void;
   disabled?: boolean;
   primary?: boolean;
+  selected?: boolean;
 }) {
   return (
     <View
       role="button"
       accessibilityLabel={props.label}
-      accessibilityState={{ disabled: props.disabled ?? false }}
+      accessibilityState={{ disabled: props.disabled ?? false, selected: props.selected }}
       onPress={() => {
         if (!props.disabled) props.onPress();
       }}

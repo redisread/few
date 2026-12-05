@@ -174,11 +174,16 @@ final class PaletteTransport {
         switch (method, path) {
         case ("POST", "/api/auth/sign-in/email"), ("POST", "/api/auth/sign-out"),
              ("GET", "/api/auth/get-session"), ("GET", "/api/items"),
-             ("POST", "/api/bootstrap"), ("POST", "/api/items"), ("POST", "/api/assets"):
+             ("POST", "/api/bootstrap"), ("POST", "/api/items"), ("POST", "/api/assets"),
+             ("GET", "/api/outfits"), ("POST", "/api/outfits"):
             return true
         default:
             let parts = path.split(separator: "/")
             if parts.count == 3, parts[0] == "api", parts[1] == "items", method == "GET" {
+                return UUID(uuidString: String(parts[2])) != nil
+            }
+            if parts.count == 3, parts[0] == "api", parts[1] == "outfits",
+               method == "GET" || method == "PATCH" {
                 return UUID(uuidString: String(parts[2])) != nil
             }
             if parts.count == 4, parts[0] == "api", parts[1] == "assets", parts[3] == "content",

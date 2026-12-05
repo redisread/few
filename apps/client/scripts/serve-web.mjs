@@ -21,6 +21,15 @@ const betterAuthName = /^better-auth\.[\w.-]+$/;
 const apiPath =
   /^\/api\/(?:auth\/(?:get-session|sign-in\/email|sign-out)|bootstrap|items(?:\/[0-9a-f-]{36})?|assets(?:\/[0-9a-f-]{36}\/content)?)$/i;
 
+const outfitPath = /^\/api\/outfits(?:\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/i;
+
+function allowedMethod(method, path) {
+  if (outfitPath.test(path)) {
+    return method === "GET" || (path === "/api/outfits" ? method === "POST" : method === "PATCH");
+  }
+  return method === "GET" || method === "POST" || method === "PUT";
+}
+
 export async function serveWeb(dist) {
   const root = resolve(dist);
   if (!(await stat(resolve(root, "index.html"))).isFile())
@@ -33,7 +42,7 @@ export async function serveWeb(dist) {
 
     if (url.pathname.startsWith(`${localApiPrefix}/`)) {
       const path = url.pathname.slice(localApiPrefix.length);
-      if (!apiPath.test(path)) return res.writeHead(404).end();
+      if (!apiPath.test(path) && !outfitPath.test(path)) return res.writeHead(404).end();
       const site = req.headers["sec-fetch-site"];
       if (
         (req.headers.origin && req.headers.origin !== localWebOrigin) ||
@@ -42,7 +51,7 @@ export async function serveWeb(dist) {
       ) {
         return res.writeHead(403).end();
       }
-      if (req.method !== "GET" && req.method !== "POST" && req.method !== "PUT") {
+      if (!allowedMethod(req.method, path)) {
         return res.writeHead(405).end();
       }
       const headers = new Headers({ Origin: backend });

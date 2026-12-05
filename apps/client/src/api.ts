@@ -1,10 +1,17 @@
+import type { Category } from "@palette/api/garment-types";
 import {
   bootstrapSchema,
   createItemSchema,
   itemListSchema,
   itemResponseSchema,
 } from "@palette/api/item-contracts";
-import { assetSchema, createdSchema } from "@palette/api/responses";
+import { type outfitQuerySchema, saveOutfitSchema } from "@palette/api/outfit-contracts";
+import {
+  assetSchema,
+  createdSchema,
+  outfitResponseSchema,
+  outfitsSchema,
+} from "@palette/api/responses";
 import { z } from "zod";
 
 const sessionSchema = z
@@ -23,9 +30,11 @@ export class ApiError extends Error {
   }
 }
 
+export type OutfitFilter = z.infer<typeof outfitQuerySchema>["filter"];
+
 type Send = (path: string, init: RequestInit) => Promise<Response>;
 type Input = {
-  method?: "GET" | "POST" | "PUT";
+  method?: "GET" | "POST" | "PUT" | "PATCH";
   body?: BodyInit;
   type?: string;
   signal?: AbortSignal;
@@ -58,8 +67,8 @@ export function createClient(send: Send) {
     return parsed.data;
   }
 
-  const post = (body: unknown, signal?: AbortSignal): Input => ({
-    method: "POST",
+  const post = (body: unknown, signal?: AbortSignal, method: "POST" | "PATCH" = "POST"): Input => ({
+    method,
     body: JSON.stringify(body),
     type: "application/json",
     signal,
@@ -97,9 +106,10 @@ export function createClient(send: Send) {
     bootstrap(signal: AbortSignal) {
       return json("/api/bootstrap", bootstrapSchema, post({}, signal));
     },
-    list(cursor: string | null, signal?: AbortSignal) {
+    list(cursor: string | null, signal?: AbortSignal, category?: Category) {
       const query = new URLSearchParams({ limit: "30" });
       if (cursor) query.set("cursor", cursor);
+      if (category) query.set("category", category);
       return json(`/api/items?${query}`, itemListSchema, { signal });
     },
     async detail(id: string, signal?: AbortSignal) {
@@ -108,6 +118,23 @@ export function createClient(send: Send) {
     createItem(revision: number, item: unknown, signal?: AbortSignal) {
       const data = createItemSchema.parse({ revision, item });
       return json("/api/items", createdSchema, post(data, signal));
+    },
+    outfits(filter: OutfitFilter, cursor: string | null, signal?: AbortSignal) {
+      const query = new URLSearchParams({ filter });
+      if (cursor) query.set("cursor", cursor);
+      return json(`/api/outfits?${query}`, outfitsSchema, { signal });
+    },
+    async outfit(id: string, signal?: AbortSignal) {
+      return (await json(`/api/outfits/${uuid.parse(id)}`, outfitResponseSchema, { signal }))
+        .outfit;
+    },
+    saveOutfit(id: string | null, revision: number, outfit: unknown, signal?: AbortSignal) {
+      const data = saveOutfitSchema.parse({ revision, outfit });
+      return json(
+        id ? `/api/outfits/${uuid.parse(id)}` : "/api/outfits",
+        createdSchema,
+        post(data, signal, id ? "PATCH" : "POST"),
+      );
     },
     async allocateAsset(signal: AbortSignal) {
       return (await json("/api/assets", assetSchema, post({}, signal))).id;
