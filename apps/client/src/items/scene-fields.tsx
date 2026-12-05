@@ -55,7 +55,7 @@ export function ItemSceneFields(props: {
             onChange={draft.name.set}
             disabled={props.disabled || !!draft.uncertain()}
             onSubmit={() => {
-              if (!unavailable() && draft.catalog()) void draft.submit();
+              if (!props.disabled && draft.canSubmit()) void draft.submit();
             }}
           />
           <View class="flex-row flex-wrap gap-2">
@@ -63,7 +63,7 @@ export function ItemSceneFields(props: {
               label={
                 draft.creating() ? "正在处理…" : draft.uncertain() ? "核对创建结果" : "创建并选用"
               }
-              disabled={unavailable() || !draft.catalog()}
+              disabled={props.disabled || !draft.canSubmit()}
               primary
               onPress={() => void draft.submit()}
             />
@@ -77,7 +77,7 @@ export function ItemSceneFields(props: {
       ) : (
         <Action
           label="新增场景"
-          disabled={unavailable() || !draft.catalog()}
+          disabled={props.disabled || !draft.canSubmit()}
           onPress={draft.showCreate}
         />
       )}

@@ -130,13 +130,24 @@ try {
   const beforeRemote = await owned("/api/scenes");
   await owned("/api/scenes", { revision: beforeRemote.revision, name: "另一端的场景" });
   await field("场景名称").fill("编辑旅行");
+  const sceneEndpoint = `**${localApiPrefix}/api/scenes`;
+  const failConflictRefresh = (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ status: 503, json: { message: "fixture catalog unavailable" } })
+      : route.continue();
+  await page.route(sceneEndpoint, failConflictRefresh);
   const mismatch = page.waitForResponse(sceneWrite);
   await button("创建并选用").click();
   assert.equal((await mismatch).status(), 409);
-  await expect(page.getByRole("alert")).toContainText("衣橱版本已变化");
+  await expect(page.getByText("衣橱版本已变化。已保留输入，请核对场景后再创建。")).toBeVisible();
+  await expect(page.getByText("无法读取场景，已选场景会保留。")).toBeVisible();
   await expect(field("场景名称")).toHaveValue("编辑旅行");
   await expect(field("品牌")).toHaveValue("填写中的品牌");
+  await expect(button("创建并选用")).toBeDisabled();
+  await page.unroute(sceneEndpoint, failConflictRefresh);
+  await button("重新读取场景").click();
   await expect(button("另一端的场景")).toBeVisible();
+  await expect(button("创建并选用")).toBeEnabled();
 
   const retried = page.waitForResponse(sceneWrite);
   await button("创建并选用").click();
@@ -159,7 +170,6 @@ try {
   assert.deepEqual(new Set(edited.sceneIds), new Set([...original.sceneIds, afterScene[0].id]));
 
   await openEdit("带场景的衬衫");
-  const sceneEndpoint = `**${localApiPrefix}/api/scenes`;
   let scenePosts = 0;
   let sceneReads = 0;
   let createdSceneId;
@@ -228,8 +238,16 @@ try {
   await button("录入衣物", other).click();
   await expect(button("容量夹具 96", other)).toBeVisible();
   await expect(button("只存场景不关联", other)).toHaveCount(0);
+  for (let index = 1; index <= 30; index++) {
+    await button(`容量夹具 ${index}`, other).click();
+  }
   await button("新增场景", other).click();
   await field("场景名称", other).fill("超出上限");
+  await button("创建并选用", other).click();
+  await expect(other.getByRole("alert")).toContainText("一件衣物最多可选 30 个场景");
+  await button("容量夹具 1", other).click();
+  await expect(other.getByRole("alert")).toHaveCount(0);
+  await expect(field("场景名称", other)).toHaveValue("超出上限");
   await button("创建并选用", other).click();
   await expect(other.getByRole("alert")).toContainText("每个账户最多 100 个场景");
   assert.equal((await secondOwned("/api/scenes")).scenes.length, 100);

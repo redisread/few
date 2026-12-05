@@ -30,9 +30,12 @@ export function createItemScenes(props: {
   const name = signal("");
   const readError = signal("");
   const error = signal("");
+  const selectionLimit = signal(false);
   const notice = signal("");
   const uncertain = signal<{ name: string; revision: number } | null>(null);
   let generation = 0;
+  const canSubmit = () =>
+    !creating() && !loading() && !!catalog() && (!!uncertain() || !readError());
 
   function reset() {
     generation++;
@@ -43,6 +46,7 @@ export function createItemScenes(props: {
     name.set("");
     readError.set("");
     error.set("");
+    selectionLimit.set(false);
     notice.set("");
     uncertain.set(null);
   }
@@ -74,11 +78,11 @@ export function createItemScenes(props: {
     if (selected.includes(id)) props.onSelect(selected.filter((value) => value !== id));
     else if (selected.length < MAX_ITEM_SCENES) props.onSelect([...selected, id]);
     else {
-      error.set(`一件衣物最多可选 ${MAX_ITEM_SCENES} 个场景。`);
+      selectionLimit.set(true);
       return;
     }
+    selectionLimit.set(false);
     notice.set("");
-    if (!open()) error.set("");
   }
 
   function selectCreated(id: string, before: number, after: number) {
@@ -110,9 +114,10 @@ export function createItemScenes(props: {
   }
 
   async function submit() {
-    if (creating() || loading()) return;
+    if (!canSubmit()) return;
     const current = catalog();
     if (!current) return;
+    selectionLimit.set(false);
     const value = sceneInputSchema.shape.name.safeParse(name());
     if (!uncertain()) {
       if (!value.success || !sceneNameKey(value.data)) {
@@ -122,7 +127,7 @@ export function createItemScenes(props: {
         return;
       }
       if (props.selected().length >= MAX_ITEM_SCENES) {
-        error.set(`一件衣物最多可选 ${MAX_ITEM_SCENES} 个场景，请先取消一个已选场景。`);
+        selectionLimit.set(true);
         return;
       }
       if (current.scenes.some((scene) => sceneNameKey(scene.name) === sceneNameKey(value.data))) {
@@ -172,6 +177,7 @@ export function createItemScenes(props: {
   }
 
   function showCreate() {
+    selectionLimit.set(false);
     error.set("");
     notice.set("");
     open.set(true);
@@ -181,6 +187,7 @@ export function createItemScenes(props: {
     if (creating() || uncertain()) return;
     open.set(false);
     name.set("");
+    selectionLimit.set(false);
     error.set("");
   }
 
@@ -191,11 +198,15 @@ export function createItemScenes(props: {
     open,
     name,
     readError,
-    error,
+    error: () =>
+      selectionLimit()
+        ? `一件衣物最多可选 ${MAX_ITEM_SCENES} 个场景，请先取消一个已选场景。`
+        : error(),
     notice,
     uncertain,
     read,
     reset,
+    canSubmit,
     toggle,
     submit,
     showCreate,
