@@ -42,6 +42,7 @@ const profileResponseSchema = z.object({
   isDemo: z.boolean(),
 });
 const uuid = z.uuid();
+const verificationCallback = "/login?verified=1";
 const failureSchema = z.object({ message: z.string(), code: z.string().optional() });
 
 export class ApiError extends Error {
@@ -119,6 +120,25 @@ export function createClient(send: Send, expectedOwner?: string) {
       });
       if (data && !data.user.emailVerified) throw new ApiError(403, "请先验证邮箱");
       return data?.user ?? null;
+    },
+    async signUp(email: string, password: string, signal?: AbortSignal) {
+      const reply = await response(
+        "/api/auth/sign-up/email",
+        post(
+          { email: email.trim(), password, name: "衣谱用户", callbackURL: verificationCallback },
+          signal,
+        ),
+      );
+      await expectOk(reply);
+      await reply.body?.cancel();
+    },
+    async resendVerification(email: string, signal?: AbortSignal) {
+      const reply = await response(
+        "/api/auth/send-verification-email",
+        post({ email: email.trim(), callbackURL: verificationCallback }, signal),
+      );
+      await expectOk(reply);
+      await reply.body?.cancel();
     },
     async signIn(email: string, password: string, signal?: AbortSignal) {
       const reply = await response(

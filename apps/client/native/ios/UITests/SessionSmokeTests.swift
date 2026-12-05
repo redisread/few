@@ -374,6 +374,52 @@ final class SessionSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testRegistersAndVerifiesEmail() throws {
+        struct RegistrationAccounts: Decodable {
+            let first: String
+            let second: String
+            let password: String
+            let registration: Bool?
+        }
+        continueAfterFailure = false
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(RegistrationAccounts.self, from: Data(contentsOf: fixture))
+        guard accounts.registration == true else {
+            throw XCTSkip("Use registration-native.mjs to seed local registration accounts.")
+        }
+        let app = XCUIApplication()
+        app.launch()
+        if app.buttons["我的"].waitForExistence(timeout: 2) { signOut(app) }
+        tapButton("注册账号", in: app)
+        let email = app.textFields.firstMatch
+        let password = app.secureTextFields.firstMatch
+        XCTAssertTrue(email.waitForExistence(timeout: 10))
+        email.tap()
+        email.typeText(accounts.first)
+        password.tap()
+        password.typeText(accounts.password)
+        XCTAssertEqual((password.value as? String)?.count, accounts.password.count, "注册密码已输入")
+        password.typeText("\n")
+        XCTAssertTrue(app.staticTexts["验证邮箱"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["我的衣橱"].exists)
+
+        tapButton("返回登录", in: app)
+        try login(app, email: accounts.first, password: accounts.password)
+        XCTAssertTrue(app.staticTexts["请先验证邮箱，再返回衣谱登录。"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["我的衣橱"].exists)
+        tapButton("重新发送验证邮件", in: app)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "如果这个邮箱需要验证")).firstMatch.waitForExistence(timeout: 15))
+        tapButton("返回登录", in: app)
+        try login(app, email: accounts.first, password: accounts.password)
+        XCTAssertTrue(app.staticTexts["衣橱暂无衣物"].waitForExistence(timeout: 15))
+        tapButton("我的", in: app)
+        XCTAssertTrue(app.staticTexts["登录邮箱：" + accounts.first].waitForExistence(timeout: 15))
+        tapButton("退出登录", in: app)
+        try login(app, email: accounts.second, password: accounts.password)
+        XCTAssertTrue(app.staticTexts["衣橱暂无衣物"].waitForExistence(timeout: 15))
+    }
+
+    @MainActor
     private func signOut(_ app: XCUIApplication) {
         tapButton("我的", in: app, scrollDown: false)
         tapButton("退出登录", in: app)
@@ -400,8 +446,10 @@ final class SessionSmokeTests: XCTestCase {
         let nativePassword = app.secureTextFields.firstMatch
         XCTAssertTrue(nativeEmail.exists)
         XCTAssertTrue(nativePassword.exists)
-        nativeEmail.tap()
-        nativeEmail.typeText(email)
+        if nativeEmail.value as? String != email {
+            nativeEmail.tap()
+            nativeEmail.typeText(email)
+        }
         XCTAssertEqual((nativeEmail.value as? String)?.count, email.count, "邮箱字段已经输入")
         nativePassword.tap()
         nativePassword.typeText(password)

@@ -4,6 +4,7 @@ import { type AccessibilityRole, Text, View } from "nsh";
 export const headerRole: AccessibilityRole = "header";
 
 import { Input } from "nsh/base";
+import { isWeb } from "./platform.ts";
 
 export function Action(props: {
   label: string;
@@ -41,6 +42,7 @@ export function Field(props: {
   value: string;
   onChange: (value: string) => void;
   kind?: "email" | "password";
+  newPassword?: boolean;
   disabled?: boolean;
   limit?: number;
   multiline?: boolean;
@@ -62,7 +64,15 @@ export function Field(props: {
         autoCapitalize={props.kind ? "none" : "sentences"}
         autoCorrect={!props.kind}
         autoComplete={
-          props.kind === "email" ? "email" : props.kind === "password" ? "current-password" : "off"
+          props.kind === "email"
+            ? "email"
+            : props.kind === "password"
+              ? props.newPassword
+                ? isWeb
+                  ? "new-password"
+                  : "off"
+                : "current-password"
+              : "off"
         }
         maxLength={props.limit}
         multiline={props.multiline}

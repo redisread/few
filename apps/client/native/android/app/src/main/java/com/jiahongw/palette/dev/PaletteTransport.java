@@ -40,6 +40,8 @@ final class PaletteTransport {
         }
         String endpoint = route.getRawPath();
         boolean signIn = endpoint.equals("/api/auth/sign-in/email");
+        boolean emailVerification = endpoint.equals("/api/auth/sign-up/email")
+            || endpoint.equals("/api/auth/send-verification-email");
         boolean signOut = endpoint.equals("/api/auth/sign-out");
         int timeout = method.equals("PUT") ? 60_000 : 15_000;
 
@@ -55,7 +57,7 @@ final class PaletteTransport {
                 if (!owner.matches("[a-zA-Z0-9_-]{1,128}")) throw new IllegalArgumentException("账号格式无效");
                 connection.setRequestProperty("X-Palette-Expected-Owner", owner);
             }
-            String cookie = signIn ? null : session.read();
+            String cookie = signIn || emailVerification ? null : session.read();
             if (cookie != null) connection.setRequestProperty("Cookie", cookie);
             if (!method.equals("GET")) writeBody(connection, method, fields);
 
@@ -73,7 +75,7 @@ final class PaletteTransport {
                 } else if (signOut) {
                     session.remove();
                     bytes = new byte[0];
-                } else if (endpoint.equals("/api/auth/update-user")) {
+                } else if (emailVerification || endpoint.equals("/api/auth/update-user")) {
                     bytes = new byte[0];
                 } else if (endpoint.equals("/api/auth/get-session")) {
                     Object decoded = new JSONTokener(new String(bytes, StandardCharsets.UTF_8)).nextValue();
@@ -110,7 +112,8 @@ final class PaletteTransport {
                 || path.matches("/api/items/" + UUID + "/(impact|type-change)")
                 || path.matches("/api/trash/(item|outfit|batch)/" + UUID + "/preview");
             case "POST" -> Arrays.asList("/api/auth/sign-in/email", "/api/auth/sign-out", "/api/auth/update-user",
-                "/api/bootstrap", "/api/items", "/api/assets", "/api/outfits", "/api/scenes").contains(path)
+                "/api/auth/sign-up/email", "/api/auth/send-verification-email", "/api/bootstrap", "/api/items",
+                "/api/assets", "/api/outfits", "/api/scenes").contains(path)
                 || path.matches("/api/items/" + UUID + "/(clearance(/restore)?|delete)")
                 || path.matches("/api/trash/(item|outfit|batch)/" + UUID + "/restore");
             case "PATCH" -> path.matches("/api/(outfits|items)/" + UUID);
