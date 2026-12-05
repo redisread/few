@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "CLOUDFLARE_ENV=production vite build",
-    "typecheck": "tsc --noEmit && tsc -p apps/worker/tsconfig.json && tsc -p packages/api/tsconfig.json && tsc -p tsconfig.packages.json && corepack pnpm --filter @palette/mobile typecheck",
+    "typecheck": "tsc --noEmit && tsc -p apps/worker/tsconfig.json && tsc -p packages/api/tsconfig.json && tsc -p tsconfig.packages.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "biome check apps packages scripts tests *.ts",

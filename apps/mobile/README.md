@@ -88,4 +88,4 @@ Android 模拟器连接本机服务需配置 `http://10.0.2.2:5173`；iPhone 真
 
 参考：[ImagePicker](https://docs.expo.dev/versions/latest/sdk/imagepicker/)、[ImageManipulator](https://docs.expo.dev/versions/latest/sdk/imagemanipulator/)。返回保护使用当前 Expo Router 自带的 `usePreventRemove`，不另装一套导航库。
 
-CI 的 `android` 作业在预装 Android SDK/JDK 的 Ubuntu runner 上生成原生工程并编译独立 arm64 APK（包含 JS，无需 Metro），成功后保存为 `palette-android-internal` 构建产物，保留7天。它连接生产服务、使用开发签名，仅供自用体验，不是商店发布制品；不能把签名私钥或个人账号密码放入 CI。iOS 真机仍需你的 Apple 签名与设备配置。
+迁移到 NSH 期间，CI 不再为旧 Expo 客户端自动导出 bundle 或构建 APK。若需验证旧客户端，手动运行 `pnpm check:mobile`；它仍包含 Expo 类型检查和双平台导出。
