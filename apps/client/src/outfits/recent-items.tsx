@@ -116,7 +116,7 @@ export function RecentOutfitItems(
       </View>
       {props.replacementReview.length ? (
         <Text role="alert" class="text-[#9A332D]">
-          快捷替换衣物已换部位或不可用，请重新选择
+          快捷替换需要复核，请重新选择
           {props.replacementReview.map((part) => categoryLabels[part]).join("、")}。
         </Text>
       ) : null}

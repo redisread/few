@@ -59,7 +59,9 @@ export function OutfitEditor(
   const inspection = () => inspectOutfit(previewItems());
   const replacementReview = () => {
     const available = previewItems();
-    return replacementRepairs().filter((part) => !available.some((item) => item.category === part));
+    return replacementRepairs().filter(
+      (part) => !available.some((item) => !item.cleared && item.category === part),
+    );
   };
   const hasUnavailable = () => items().some(({ id }) => unavailable().includes(id));
   const selectedIds = () => new Set(items().map(({ id }) => id));
@@ -241,7 +243,9 @@ export function OutfitEditor(
         current &&
         (current.name !== before.name ||
           current.imageId !== before.imageId ||
-          !sameItems(current.items, before.items))
+          !sameItems(current.items, before.items) ||
+          (replacementCandidates.size > 0 &&
+            current.items.some((item, index) => item.category !== before.items[index]?.category)))
       ) {
         saveState.set("changed");
         return;

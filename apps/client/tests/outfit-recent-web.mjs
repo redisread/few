@@ -59,6 +59,10 @@ for (const [mode, name] of [
   versionOutfits.push({ id: outfit.id, name, mode });
   revision = outfit.revision;
 }
+const displacedOutfit = await api("/api/outfits", {
+  revision,
+  outfit: { name: "原成员已换部位", itemIds: [a.id, b.id, c.id] },
+});
 const server = await serveWeb(dist);
 const browser = await chromium.launch();
 
@@ -278,7 +282,7 @@ try {
     await expect(recent(candidate)).toHaveCount(0);
     assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
     if (outfit.mode !== "unchecked") {
-      await expect(page.getByRole("alert")).toContainText("快捷替换衣物已换部位");
+      await expect(page.getByRole("alert")).toContainText("快捷替换需要复核");
       await expect(page.getByText("请完成快捷替换后再保存。")).toBeVisible();
       await expect(button("保存草稿")).toBeDisabled();
       if (outfit.mode !== "removed") await button(`移除 ${candidate.name}`).click();
@@ -307,7 +311,7 @@ try {
       await button("保存穿搭").click();
       assert.equal((await secondConflict).status(), 409);
       await button("核对最新版本").click();
-      await expect(page.getByRole("alert")).toContainText("快捷替换衣物已换部位");
+      await expect(page.getByRole("alert")).toContainText("快捷替换需要复核");
       await expect(button("保存草稿")).toBeDisabled();
       await button(`移除 ${secondCandidate.name}`).click();
       await expect(button("保存草稿")).toBeDisabled();
@@ -317,7 +321,7 @@ try {
       await expect(button("保存穿搭")).toBeEnabled();
       await recent(d).click();
       await expect(button("保存草稿")).toBeDisabled();
-      await expect(page.getByRole("alert")).toContainText("快捷替换衣物已换部位");
+      await expect(page.getByRole("alert")).toContainText("快捷替换需要复核");
       assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
     }
 
@@ -326,6 +330,26 @@ try {
     await expect(button("编辑穿搭")).toBeVisible();
     assert.deepEqual(await readIds(outfit.id), [a.id, c.id, d.id]);
   }
+  await page.goto(`${origin}/#outfit=${displacedOutfit.id}`);
+  await expect(page.getByRole("heading", { name: "原成员已换部位", exact: true })).toBeVisible();
+  await button("编辑穿搭").click();
+  await button("最近下装").click();
+  await expect(recent(b)).toHaveAttribute("aria-pressed", "true");
+  await moveToTop(b);
+  await recent(d).click();
+  const displacedConflict = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" &&
+      response.url().endsWith(`/api/outfits/${displacedOutfit.id}`),
+  );
+  await button("保存穿搭").click();
+  assert.equal((await displacedConflict).status(), 409);
+  await button("核对最新版本").click();
+  await expect(page.getByRole("alert")).toContainText("另一处已修改这套穿搭");
+  await expect(button("保存穿搭")).toBeDisabled();
+  assert.deepEqual(await readIds(displacedOutfit.id), [a.id, b.id, c.id]);
+  await button("返回").click();
+  await button("放弃修改并返回").click();
   await button("返回穿搭列表").click();
   await button("新建穿搭").click();
   await expect(recent(a)).toBeVisible();
