@@ -32,6 +32,7 @@ export function Wardrobe(props: {
   navigation: Navigation;
   fromStats: boolean;
   onFinishCreation: (saved: boolean) => void;
+  onRestoreCreationAddress: () => void;
   onAccountChange: () => void;
 }) {
   const list = signal<ItemList | null>(null);
@@ -139,6 +140,11 @@ export function Wardrobe(props: {
   function navigate(destination: Destination) {
     if (destination === "other-section") props.navigation.followAddress();
     else void open(destination.id, false);
+  }
+
+  function restoreEditorAddress() {
+    props.onRestoreCreationAddress();
+    UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
   }
 
   function resetDraft() {
@@ -292,7 +298,7 @@ export function Wardrobe(props: {
         UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
       } else if (editing()) {
         if (busy()) {
-          UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
+          restoreEditorAddress();
         } else if (name() || photos().length || type()) {
           requestedDestination = destination;
           confirmDiscard.set(true);
@@ -454,7 +460,7 @@ export function Wardrobe(props: {
                     label="继续编辑"
                     onPress={() => {
                       if (requestedDestination !== null && isWeb) {
-                        UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
+                        restoreEditorAddress();
                       }
                       requestedDestination = null;
                       confirmDiscard.set(false);

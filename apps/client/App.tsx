@@ -8,6 +8,8 @@ import {
   type NavigationAvailability,
   type Page,
   setPageLocation,
+  setStatsLocation,
+  statsLocation,
 } from "./src/navigation.ts";
 import { Outfits } from "./src/outfits/index.tsx";
 import {
@@ -31,7 +33,7 @@ const unconfirmedLogoutMessage = "退出尚未确认，衣橱已隐藏。请重�
 function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange: () => void }) {
   const page = signal(currentPage());
   const availability = signal<NavigationAvailability>("available");
-  const createReturn = signal<StatsQuery | null>(null);
+  const createReturn = signal<{ filter: StatsQuery; canGoBack: boolean } | null>(null);
   const statsFilter = signal<StatsQuery>({});
   const ownerApi = createClient(send, props.owner);
 
@@ -60,18 +62,31 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
   };
 
   function addFromStats(filter: StatsQuery) {
-    createReturn.set(filter);
+    createReturn.set({ filter, canGoBack: true });
     setPageLocation("wardrobe");
     show("wardrobe");
   }
+  function restoreCreationAddress() {
+    const origin = createReturn();
+    if (!origin) return;
+    const previous = statsLocation();
+    createReturn.set({
+      ...origin,
+      canGoBack:
+        previous !== null &&
+        previous.get("from") === (origin.filter.from ?? null) &&
+        previous.get("to") === (origin.filter.to ?? null),
+    });
+  }
   function finishCreation(saved: boolean) {
-    const filter = createReturn();
-    if (!filter) return;
+    const origin = createReturn();
+    if (!origin) return;
     createReturn.set(null);
     if (saved) return;
-    if (isWeb) returnToPreviousWebPage();
+    if (isWeb && origin.canGoBack) returnToPreviousWebPage();
     else {
-      statsFilter.set(filter);
+      statsFilter.set(origin.filter);
+      setStatsLocation(origin.filter, "replace");
       show("stats");
     }
   }
@@ -104,6 +119,7 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
           onAccountChange={props.onAccountChange}
           fromStats={createReturn() !== null}
           onFinishCreation={finishCreation}
+          onRestoreCreationAddress={restoreCreationAddress}
         />
       )}
     </Screen>

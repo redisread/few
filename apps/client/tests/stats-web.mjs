@@ -234,6 +234,26 @@ try {
   });
   await button("放弃草稿并返回").click();
   await expect(heading("衣橱统计")).toBeVisible();
+  await button("穿搭").click();
+  await button("统计").click();
+  await button("自定义清理日期").click();
+  await field("清理开始日期（YYYY-MM-DD）").fill("2026-11-20");
+  await button("筛选清理日期").click();
+  await button("去添加衣物").click();
+  await field("衣物名称").fill("连续后退时仍保留的草稿");
+  await page.goBack();
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/#outfit$/);
+  await button("继续编辑").click();
+  await expect(field("衣物名称")).toHaveValue("连续后退时仍保留的草稿");
+  await button("返回统计").click();
+  await button("放弃草稿并返回").click();
+  await expect(heading("衣橱统计")).toBeVisible();
+  await expect(page).toHaveURL(/#stats\?from=2026-11-20$/);
+  await expect(field("清理开始日期（YYYY-MM-DD）")).toHaveValue("2026-11-20");
+  await page.goBack();
+  await expect(heading("穿搭")).toBeVisible();
   assert.deepEqual(pageErrors, []);
   console.log("NSH 统计、日期历史、四入口、换号和草稿保护通过");
 } finally {
