@@ -1,24 +1,20 @@
 import { categoryLabels } from "@palette/api/garment-types";
-import type { TypeChangePlan, TypeResolution } from "@palette/api/type-changes";
+import type { TypeChangePlan } from "@palette/api/type-changes";
 import { inspectOutfit } from "@palette/domain/outfit-rules";
-import { signal, Text, View } from "nsh";
+import { Text, View } from "nsh";
 import { OutfitStatusText } from "../outfits/presentation.tsx";
 import { Action, headerRole } from "../ui.tsx";
 
 export function TypeImpact(props: {
   plan: TypeChangePlan;
   busy: boolean;
+  error: string;
+  selections: Record<string, string[]>;
+  onToggle: (outfitId: string, itemId: string) => void;
   onCancel: () => void;
-  onConfirm: (resolutions: TypeResolution[]) => void;
+  onConfirm: () => void;
 }) {
-  const selections = signal(
-    Object.fromEntries(
-      props.plan.outfits
-        .filter((outfit) => outfit.conflicts.length)
-        .map((outfit) => [outfit.id, outfit.items.map((item) => item.id)]),
-    ),
-  );
-  const selected = (id: string) => selections()[id] ?? [];
+  const selected = (id: string) => props.selections[id] ?? [];
   function status(outfit: TypeChangePlan["outfits"][number]) {
     const retained = outfit.conflicts.length
       ? outfit.items.filter((item) => selected(outfit.id).includes(item.id))
@@ -58,16 +54,7 @@ export function TypeImpact(props: {
                     selected={selected(outfit().id).includes(item().id)}
                     primary={selected(outfit().id).includes(item().id)}
                     disabled={props.busy}
-                    onPress={() => {
-                      const ids = selected(outfit().id);
-                      const id = item().id;
-                      selections.update((all) => ({
-                        ...all,
-                        [outfit().id]: ids.includes(id)
-                          ? ids.filter((value) => value !== id)
-                          : [...ids, id],
-                      }));
-                    }}
+                    onPress={() => props.onToggle(outfit().id, item().id)}
                   />
                 ) : (
                   <Text>
@@ -90,19 +77,17 @@ export function TypeImpact(props: {
           </View>
         )}
       </Each>
+      {props.error ? (
+        <Text role="alert" class="text-[#9A332D]">
+          {props.error}
+        </Text>
+      ) : null}
       <Action label="返回编辑" disabled={props.busy} onPress={props.onCancel} />
       <Action
         label={props.busy ? "处理中…" : "确认类型变更并保存"}
         primary
         disabled={props.busy || unresolved()}
-        onPress={() =>
-          props.onConfirm(
-            Object.entries(selections()).map(([outfitId, keepItemIds]) => ({
-              outfitId,
-              keepItemIds,
-            })),
-          )
-        }
+        onPress={props.onConfirm}
       />
     </View>
   );

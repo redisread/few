@@ -37,6 +37,7 @@ export function ItemEditor(props: {
   const busy = signal(false);
   const confirmDiscard = signal(false);
   const typePlan = signal<TypeChangePlan | null>(null);
+  const selections = signal<Record<string, string[]>>({});
   const saveState = signal<SaveState>("ready");
   const error = signal("");
   const lifetime = new AbortController();
@@ -131,6 +132,13 @@ export function ItemEditor(props: {
         if (plan.revision !== revision())
           throw new ApiError(409, "衣橱已有更新，请先刷新版本。", mutationConflictCodes.revision);
         if (plan.outfits.length) {
+          selections.set(
+            Object.fromEntries(
+              plan.outfits
+                .filter((outfit) => outfit.conflicts.length)
+                .map((outfit) => [outfit.id, outfit.items.map((member) => member.id)]),
+            ),
+          );
           typePlan.set(plan);
           return;
         }
@@ -143,7 +151,6 @@ export function ItemEditor(props: {
       props.onExit(true);
     } catch (cause) {
       if (abort.aborted) return;
-      typePlan.set(null);
       if (cause instanceof ApiError && cause.code === mutationConflictCodes.asset) {
         try {
           await photos.recheckUploads();
@@ -156,9 +163,11 @@ export function ItemEditor(props: {
         cause.status === 409 &&
         (submitted || cause.code === mutationConflictCodes.revision)
       ) {
+        typePlan.set(null);
         saveState.set("stale");
         error.set("衣橱已有更新，当前输入和照片已保留。");
       } else if (submitted && (!(cause instanceof ApiError) || cause.status >= 500)) {
+        typePlan.set(null);
         saveState.set("unknown");
         error.set("保存结果未确认。请先返回详情核对，避免重新提交。");
       } else showError(cause, "保存未完成，当前输入已保留，请重试。");
@@ -187,6 +196,16 @@ export function ItemEditor(props: {
     }
   });
 
+  function toggleSelection(outfitId: string, itemId: string) {
+    selections.update((current) => {
+      const ids = current[outfitId] ?? [];
+      return {
+        ...current,
+        [outfitId]: ids.includes(itemId) ? ids.filter((id) => id !== itemId) : [...ids, itemId],
+      };
+    });
+  }
+
   const activePlans = () => {
     const plan = typePlan();
     return plan ? [plan] : [];
@@ -210,8 +229,21 @@ export function ItemEditor(props: {
             <TypeImpact
               plan={plan()}
               busy={busy()}
-              onCancel={() => typePlan.set(null)}
-              onConfirm={(resolutions) => save(resolutions)}
+              error={error()}
+              selections={selections()}
+              onToggle={toggleSelection}
+              onCancel={() => {
+                typePlan.set(null);
+                error.set("");
+              }}
+              onConfirm={() =>
+                save(
+                  Object.entries(selections()).map(([outfitId, keepItemIds]) => ({
+                    outfitId,
+                    keepItemIds,
+                  })),
+                )
+              }
             />
           )}
         </Each>

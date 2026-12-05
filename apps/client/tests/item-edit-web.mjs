@@ -243,7 +243,26 @@ try {
   await button("保存衣物").click();
   await expect(heading("确认类型变更")).toBeVisible();
   await button("保留 另一端改名的长裤 · 下装").click();
-  await button("确认类型变更并保存").click();
+  const excluded = button("移出 另一端改名的长裤 · 下装");
+  const confirmType = button("确认类型变更并保存");
+  const unavailableAsset = (route) =>
+    route.request().method() === "PATCH"
+      ? route.fulfill({
+          status: 409,
+          json: { code: "ASSET_UNAVAILABLE", message: "图片槽位已变化" },
+        })
+      : route.continue();
+  await page.route(`**/api/items/${top.id}`, unavailableAsset);
+  await confirmType.click();
+  await expect(page.getByRole("alert")).toContainText("图片槽位已变化");
+  await page.unroute(`**/api/items/${top.id}`, unavailableAsset);
+  await expect(excluded).toHaveAttribute("aria-pressed", "false");
+  await expect(confirmType).toBeEnabled();
+  await page.goBack();
+  await button("继续编辑衣物").click();
+  await expect(excluded).toHaveAttribute("aria-pressed", "false");
+  await expect(confirmType).toBeEnabled();
+  await confirmType.click();
   await expect(heading("已编辑的衬衫")).toBeVisible();
   const afterTypeChange = (await fixture(`/api/items/${top.id}`)).item;
   assert.equal(afterTypeChange.typeId, "bottom_trousers");
