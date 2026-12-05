@@ -106,7 +106,25 @@ try {
   assert.equal((await api(`/api/outfits/${outfit}`)).outfit.status, "invalid");
   await button("恢复 回收测试衬衫").click();
   await text("以下 1 套穿搭会重新判断状态").waitFor();
-  await button("恢复为在用").click();
+  const restoreEndpoint = `**${localApiPrefix}/api/items/${top}/clearance/restore`;
+  const restoreStarted = Promise.withResolvers();
+  const releaseRestore = Promise.withResolvers();
+  const holdRestore = async (route) => {
+    restoreStarted.resolve();
+    await releaseRestore.promise;
+    await route.continue();
+  };
+  await page.route(restoreEndpoint, holdRestore);
+  try {
+    await button("恢复为在用").click();
+    await restoreStarted.promise;
+    await page.goBack();
+    await text("以下 1 套穿搭会重新判断状态").waitFor();
+    assert.match(page.url(), /#clearances(?:\?visit=[a-f0-9-]+)?$/);
+  } finally {
+    releaseRestore.resolve();
+    await page.unroute(restoreEndpoint, holdRestore);
+  }
   await text("暂无已清理衣物").waitFor();
   await button("全部记录").click();
   await text("已恢复为在用").nth(1).waitFor();

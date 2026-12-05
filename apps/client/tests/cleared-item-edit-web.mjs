@@ -138,6 +138,10 @@ try {
   await page.reload();
   await expect(page).toHaveURL(/#clearance=/);
   await expect(page.getByText("保持两张照片", { exact: false })).toBeVisible();
+  // Reloading the draft recovers the same single detail entry in browser history.
+  await page.goBack();
+  await expect(page).toHaveURL(/#clearances(?:\?visit=[a-f0-9-]+)?$/);
+  await openDetails();
   const saved = (await fixture(itemPath)).item;
   assert.equal(saved.notes, saveNote);
   assert.deepEqual(saved.imageIds, [...uploaded].reverse());
@@ -258,7 +262,8 @@ try {
   await other.goto(`${localWebOrigin}/#account`);
   await button("退出登录", other).click();
   await login(second, other);
-  await expect(field("备注")).toHaveCount(0);
+  await expect(field("备注", page)).toHaveCount(0);
+  await expect(page.getByText("仅第一个账号可见", { exact: true })).toHaveCount(0);
   await other.goto(`${localWebOrigin}/#clearance=${trousers.id}:${privateEntry.id}`);
   await expect(other.getByText("衣物已不在清理历史中，可能已移入回收站。")).toBeVisible();
   await expect(button("编辑衣物", other)).toHaveCount(0);

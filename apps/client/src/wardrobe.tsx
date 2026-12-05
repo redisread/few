@@ -49,8 +49,12 @@ function wardrobeLocation(): WardrobeLocation {
   const clearance = clearanceLink.exec(hash);
   if (clearance) return { id: clearance[1], clearanceId: clearance[2], visit };
   const editor = clearanceEditorLink.exec(hash);
-  if (editor) return { id: editor[1], clearanceId: editor[2], temporary: true };
+  if (editor) return { id: editor[1], clearanceId: editor[2], temporary: true, visit };
   return { id: itemLink.exec(hash)?.[1] ?? "" };
+}
+
+function visitHash(hash: string, visit?: string) {
+  return visit ? `${hash}?visit=${visit}` : hash;
 }
 
 function itemHash(id: string, clearanceId?: string) {
@@ -104,6 +108,8 @@ export function Wardrobe(props: {
   let requestedDestination: Destination | null = null;
   let itemEditDestination: Destination | null = null;
   let itemEditFollowsDetail = false;
+  let itemEditVisit: string | undefined;
+  let historyListVisit: string | undefined;
 
   const sceneDraft = createItemScenes({
     api: props.lifecycleApi,
@@ -236,33 +242,36 @@ export function Wardrobe(props: {
     }
   }
 
-  function pushItemEditor(item: Item) {
-    if (isWeb) {
-      const location = wardrobeLocation();
-      const clearanceId = historyRecord();
-      itemEditFollowsDetail =
-        !("history" in location) &&
-        !location.temporary &&
-        location.id === item.id &&
-        location.clearanceId === clearanceId;
-      // Keep the history record address recoverable while the draft remains temporary.
-      const draftId = crypto.randomUUID();
-      const hash = clearanceId
-        ? `#edit-clearance=${item.id}:${clearanceId}:${draftId}`
-        : `#edit-item=${draftId}`;
-      UrlScheme.setUrl(hash, { history: "push" });
+  function showItemEditor(item: Item, opening = false) {
+    if (!isWeb) return;
+    const location = wardrobeLocation();
+    const clearanceId = historyRecord();
+    const draftId = crypto.randomUUID();
+    if (clearanceId) {
+      if (opening) itemEditVisit = location.visit;
+      else if (!("history" in location)) itemEditVisit = undefined;
+      // Keep one browser entry for the historical item, including on editor reload.
+      UrlScheme.setUrl(
+        visitHash(`#edit-clearance=${item.id}:${clearanceId}:${draftId}`, itemEditVisit),
+        {
+          history: opening ? "replace" : "push",
+        },
+      );
+      return;
     }
+    itemEditFollowsDetail = !("history" in location) && location.id === item.id;
+    UrlScheme.setUrl(`#edit-item=${draftId}`, { history: "push" });
   }
 
   function startItemEditor(item: Item) {
     itemEditDestination = null;
-    pushItemEditor(item);
+    showItemEditor(item, true);
     editingItem.set(item);
   }
 
   function resumeItemEditor() {
     const item = editingItem();
-    if (item && itemEditDestination !== null) pushItemEditor(item);
+    if (item && itemEditDestination !== null) showItemEditor(item);
     itemEditDestination = null;
   }
 
@@ -273,26 +282,34 @@ export function Wardrobe(props: {
     itemEditDestination = null;
     editingItem.set(null);
     itemEditBusy.set(false);
-    if (!readBack && destination !== null) {
+    const clearanceId = historyRecord();
+    if (clearanceId && isWeb && "history" in wardrobeLocation()) {
+      void open(item.id, true, clearanceId);
+    } else if (!readBack && destination !== null) {
       navigate(destination);
-    } else if (isWeb && itemEditFollowsDetail && destination === null) {
+    } else if (isWeb && !clearanceId && itemEditFollowsDetail && destination === null) {
       returnToPreviousWebPage();
     } else {
-      const clearanceId = historyRecord();
-      if (isWeb) UrlScheme.setUrl(itemHash(item.id, clearanceId), { history: "replace" });
+      if (isWeb)
+        UrlScheme.setUrl(visitHash(itemHash(item.id, clearanceId), itemEditVisit), {
+          history: "replace",
+        });
       void open(item.id, false, clearanceId);
     }
+    itemEditVisit = undefined;
   }
 
-  function showHistory() {
+  function showHistory(visit?: string) {
     if (itemId()) void open("", false);
+    historyListVisit = visit;
     lifecycle.set("history");
   }
 
   function pushHistoryVisit(hash: string) {
     const visit = crypto.randomUUID();
     historyVisits.add(visit);
-    UrlScheme.setUrl(`${hash}?visit=${visit}`, { history: "push" });
+    UrlScheme.setUrl(visitHash(hash, visit), { history: "push" });
+    return visit;
   }
 
   function returnToHistoryParent(fallback: string) {
@@ -306,8 +323,8 @@ export function Wardrobe(props: {
   }
 
   function startHistory() {
-    if (isWeb) pushHistoryVisit("#clearances");
-    showHistory();
+    historyScope.set("current");
+    showHistory(isWeb ? pushHistoryVisit("#clearances") : undefined);
   }
 
   function returnToHistory() {
@@ -324,10 +341,12 @@ export function Wardrobe(props: {
   }
 
   function openLocation(location: WardrobeLocation) {
-    if ("history" in location) showHistory();
+    if ("history" in location) showHistory(location.visit);
     else {
       if (isWeb && location.temporary)
-        UrlScheme.setUrl(itemHash(location.id, location.clearanceId), { history: "replace" });
+        UrlScheme.setUrl(visitHash(itemHash(location.id, location.clearanceId), location.visit), {
+          history: "replace",
+        });
       void open(location.id, false, location.clearanceId);
     }
   }
@@ -495,14 +514,16 @@ export function Wardrobe(props: {
         currentPage() === "wardrobe" ? wardrobeLocation() : "other-section";
       const editor = editingItem();
       if (editor) {
-        if (itemEditBusy()) pushItemEditor(editor);
+        if (itemEditBusy()) showItemEditor(editor);
         else {
           itemEditDestination = destination;
           itemEditExit.update((request) => request + 1);
         }
       } else if (lifecycleBusy()) {
         const current =
-          lifecycle() === "history" ? "#clearances" : itemHash(itemId(), historyRecord());
+          lifecycle() === "history"
+            ? visitHash("#clearances", historyListVisit)
+            : itemHash(itemId(), historyRecord());
         UrlScheme.setUrl(current, { history: "push" });
       } else if (editing()) {
         if (busy()) {
