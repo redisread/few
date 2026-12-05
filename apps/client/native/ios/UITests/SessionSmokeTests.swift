@@ -275,6 +275,12 @@ final class SessionSmokeTests: XCTestCase {
             notes.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count))
         }
         notes.typeText(value)
+        XCTAssertEqual(app.textViews.firstMatch.value as? String, value)
+        let scroll = app.scrollViews.firstMatch
+        scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.42)).press(
+            forDuration: 0.05,
+            thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.18))
+        )
         let save = app.buttons["保存衣物"]
         for _ in 0..<6 where !save.exists || !save.isHittable {
             app.swipeUp()

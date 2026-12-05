@@ -121,12 +121,12 @@ try {
   await expect(page.getByText("保持两张照片", { exact: false })).toBeVisible();
   const stackSize = await page.evaluate(() => history.length);
   await button("返回清理历史").click();
-  await expect(page).toHaveURL(/#clearances$/);
+  await expect(page).toHaveURL(/#clearances(?:\?visit=[a-f0-9-]+)?$/);
   await button("返回衣橱").click();
   await expect(button("清理历史")).toBeVisible();
   assert.equal(await page.evaluate(() => history.length), stackSize);
   await page.goForward();
-  await expect(page).toHaveURL(/#clearances$/);
+  await expect(page).toHaveURL(/#clearances(?:\?visit=[a-f0-9-]+)?$/);
   await openDetails();
   await expect(page.getByText("保持两张照片", { exact: false })).toBeVisible();
 

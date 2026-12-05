@@ -61,7 +61,14 @@ export function Screen(props: {
         ) : null}
         <Each of={[props.page]} key={(page) => page}>
           {() => (
-            <Scroll class="flex-1">
+            <Scroll
+              class="flex-1"
+              keyboardDismissMode={
+                !isWeb && props.page === "wardrobe" && props.availability === "hidden"
+                  ? "on-drag"
+                  : undefined
+              }
+            >
               <View class="w-full max-w-2xl self-center gap-5 px-5 pb-10 pt-4">
                 {props.children}
               </View>

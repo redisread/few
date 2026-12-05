@@ -23,12 +23,14 @@ import { isAccountError, withOwner } from "./owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
 import { Action, Field, headerRole } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
-import { rememberWebParent, returnToPreviousWebPage, returnToWebParent } from "./web-navigation.js";
+import { returnToPreviousWebPage } from "./web-navigation.js";
 
 type ItemList = Awaited<ReturnType<Client["list"]>>;
 type Item = Awaited<ReturnType<Client["detail"]>>;
-type ItemLocation = { id: string; clearanceId?: string; temporary?: boolean };
-type Destination = ItemLocation | "history" | "other-section";
+type ItemLocation = { id: string; clearanceId?: string; temporary?: boolean; visit?: string };
+type HistoryLocation = { history: true; visit?: string };
+type WardrobeLocation = ItemLocation | HistoryLocation;
+type Destination = WardrobeLocation | "other-section";
 type Photo = UploadPhoto & { url: string; file: Blob; turns: number; square: boolean };
 
 const itemUuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -39,13 +41,13 @@ const clearanceEditorLink = new RegExp(
   "i",
 );
 
-function wardrobeLocation(): ItemLocation | "history" {
+function wardrobeLocation(): WardrobeLocation {
   const address = isWeb ? (UrlScheme.url() ?? "") : "";
   const fragment = address.indexOf("#");
-  const hash = fragment < 0 ? "" : address.slice(fragment);
-  if (hash === "#clearances") return "history";
+  const [hash, visit] = (fragment < 0 ? "" : address.slice(fragment)).split("?visit=", 2);
+  if (hash === "#clearances") return { history: true, visit };
   const clearance = clearanceLink.exec(hash);
-  if (clearance) return { id: clearance[1], clearanceId: clearance[2] };
+  if (clearance) return { id: clearance[1], clearanceId: clearance[2], visit };
   const editor = clearanceEditorLink.exec(hash);
   if (editor) return { id: editor[1], clearanceId: editor[2], temporary: true };
   return { id: itemLink.exec(hash)?.[1] ?? "" };
@@ -72,9 +74,9 @@ export function Wardrobe(props: {
   const detailScenes = signal<Scene[]>([]);
   const detailScenesLoading = signal(false);
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
-  const itemId = signal(initialLocation === "history" ? "" : initialLocation.id);
+  const itemId = signal("history" in initialLocation ? "" : initialLocation.id);
   const historyRecord = signal(
-    initialLocation === "history" ? undefined : initialLocation.clearanceId,
+    "history" in initialLocation ? undefined : initialLocation.clearanceId,
   );
   const historyEntry = signal<ClearanceEntry | null>(null);
   const historyNotice = signal("");
@@ -97,6 +99,7 @@ export function Wardrobe(props: {
   const returnsToStats = () => props.fromStats && !saveUnknown();
   const lifetime = new AbortController();
   const urls = new Set<string>();
+  const historyVisits = new Set<string>();
   let read = new AbortController();
   let requestedDestination: Destination | null = null;
   let itemEditDestination: Destination | null = null;
@@ -186,8 +189,9 @@ export function Wardrobe(props: {
     itemId.set(id);
     error.set("");
     if (isWeb && updateAddress) {
-      UrlScheme.setUrl(itemHash(id, clearanceId), { history: "push" });
-      if (clearanceId) rememberWebParent("#clearances");
+      const hash = itemHash(id, clearanceId);
+      if (clearanceId) pushHistoryVisit(hash);
+      else UrlScheme.setUrl(hash, { history: "push" });
     }
     if (!id) {
       await refresh();
@@ -237,7 +241,7 @@ export function Wardrobe(props: {
       const location = wardrobeLocation();
       const clearanceId = historyRecord();
       itemEditFollowsDetail =
-        location !== "history" &&
+        !("history" in location) &&
         !location.temporary &&
         location.id === item.id &&
         location.clearanceId === clearanceId;
@@ -285,35 +289,42 @@ export function Wardrobe(props: {
     lifecycle.set("history");
   }
 
-  function startHistory() {
-    if (isWeb) {
-      UrlScheme.setUrl("#clearances", { history: "push" });
-      rememberWebParent("#");
+  function pushHistoryVisit(hash: string) {
+    const visit = crypto.randomUUID();
+    historyVisits.add(visit);
+    UrlScheme.setUrl(`${hash}?visit=${visit}`, { history: "push" });
+  }
+
+  function returnToHistoryParent(fallback: string) {
+    const { visit } = wardrobeLocation();
+    if (visit && historyVisits.has(visit)) {
+      returnToPreviousWebPage();
+      return true;
     }
+    UrlScheme.setUrl(fallback, { history: "replace" });
+    return false;
+  }
+
+  function startHistory() {
+    if (isWeb) pushHistoryVisit("#clearances");
     showHistory();
   }
 
   function returnToHistory() {
-    if (isWeb) {
-      if (returnToWebParent("#clearances")) return;
-      UrlScheme.setUrl("#clearances", { history: "replace" });
-    }
+    if (isWeb && returnToHistoryParent("#clearances")) return;
     showHistory();
   }
 
   function closeLifecycle() {
     if (lifecycleBusy()) return;
     if (lifecycle() === "history") {
-      if (isWeb) {
-        if (returnToWebParent("#")) return;
-        UrlScheme.setUrl("#", { history: "replace" });
-      }
+      if (isWeb && returnToHistoryParent("#")) return;
       void open("", false);
     } else lifecycle.set(null);
   }
 
-  function openLocation(location: ItemLocation | "history") {
-    if (location === "history") showHistory();
+  function openLocation(location: WardrobeLocation) {
+    if ("history" in location) showHistory();
     else {
       if (isWeb && location.temporary)
         UrlScheme.setUrl(itemHash(location.id, location.clearanceId), { history: "replace" });
@@ -477,7 +488,7 @@ export function Wardrobe(props: {
   effect(() => {
     untracked(() => {
       if (!props.fromStats) void refresh();
-      if (initialLocation === "history" || initialLocation.id) openLocation(initialLocation);
+      if ("history" in initialLocation || initialLocation.id) openLocation(initialLocation);
     });
     const stopNavigation = observeWebAddress(() => {
       const destination: Destination =
