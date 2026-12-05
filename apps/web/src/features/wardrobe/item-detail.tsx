@@ -1,6 +1,7 @@
 import { garmentTypes, seasonLabels } from "@palette/api/garment-types";
 import type { Bootstrap, ItemDetail as Item } from "@palette/api/item-contracts";
 import type { ItemImpact } from "@palette/api/lifecycle";
+import { outfitStatusLabels } from "@palette/domain/outfit-rules";
 import { Suspense, useEffect, useState } from "react";
 import {
   Await,
@@ -10,7 +11,6 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
-import { outfitStatusLabels } from "../../domain/outfit-rules";
 import { api } from "../../lib/http";
 import { useDialogData } from "../../navigation/async-dialog";
 import { authenticated } from "../../navigation/loaders";

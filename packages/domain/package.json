@@ -1,0 +1,12 @@
+{
+  "name": "@palette/domain",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./outfit-rules": "./src/outfit-rules.ts"
+  },
+  "dependencies": {
+    "@palette/api": "workspace:*"
+  }
+}

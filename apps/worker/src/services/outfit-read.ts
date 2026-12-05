@@ -4,9 +4,9 @@ import type {
   OutfitList,
   outfitQuerySchema,
 } from "@palette/api/outfit-contracts";
+import { completeGroups, inspectOutfit } from "@palette/domain/outfit-rules";
 import { type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
-import { completeGroups, inspectOutfit } from "../../domain/outfit-rules";
 import { prepared } from "../db/commit";
 import { HttpError } from "../http";
 import { assertOutfitIntegrity, outfitIntegrityQuery } from "./outfit-integrity";

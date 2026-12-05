@@ -4,15 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "dependencies": {
-    "@better-auth/drizzle-adapter": "1.7.12",
-    "@cf-wasm/photon": "0.4.0",
     "better-auth": "1.7.12",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cn": "^0.5.0",
-    "drizzle-orm": "0.45.4",
-    "hono": "4.13.13",
-    "image-size": "2.0.4",
     "lucide-react": "1.61.0",
     "motion": "14.6.0",
     "radix-ui": "1.8.1",
@@ -22,12 +17,6 @@
     "tailwind-merge": "3.7.0",
     "zod": "4.6.7",
     "@palette/api": "workspace:*",
-    "@palette/db": "workspace:*",
-    "@palette/email": "workspace:*",
-    "@palette/auth": "workspace:*",
-    "@palette/storage": "workspace:*",
-    "@palette/jobs": "workspace:*",
-    "@palette/observability": "workspace:*",
-    "@palette/config": "workspace:*"
+    "@palette/domain": "workspace:*"
   }
 }

@@ -26,14 +26,12 @@
     "paths": {
       "@/*": [
         "./apps/web/src/*"
-      ],
-      "@shared/*": [
-        "./apps/web/src/domain/*"
       ]
     }
   },
   "include": [
     "apps/web",
+    "apps/worker/src",
     "tests",
     "*.ts",
     "worker-configuration.d.ts",

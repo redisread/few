@@ -1,6 +1,6 @@
 import type { Category } from "@palette/api/garment-types";
+import { inspectOutfit } from "@palette/domain/outfit-rules";
 import { expect, it } from "vitest";
-import { inspectOutfit } from "../apps/web/src/domain/outfit-rules";
 
 const garments = (...categories: Category[]) =>
   categories.map((category, index) => ({ id: String(index), category }));

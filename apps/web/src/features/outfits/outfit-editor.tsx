@@ -5,18 +5,18 @@ import {
   type OutfitItem,
   outfitInputSchema,
 } from "@palette/api/outfit-contracts";
+import {
+  inspectOutfit,
+  missingPartsText,
+  outfitLimits,
+  outfitStatusLabels,
+} from "@palette/domain/outfit-rules";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { type LoaderFunctionArgs, useNavigate } from "react-router";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
-import {
-  inspectOutfit,
-  missingPartsText,
-  outfitLimits,
-  outfitStatusLabels,
-} from "../../domain/outfit-rules";
 import { ApiError, api } from "../../lib/http";
 import { useDialogData } from "../../navigation/async-dialog";
 import { useCollectionHref } from "../../navigation/collection-navigation";

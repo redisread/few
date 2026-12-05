@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const images = JSON.parse(
-  readFileSync(new URL("../apps/web/src/server/demo/images.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../apps/worker/src/demo/images.json", import.meta.url), "utf8"),
 );
 const mode = process.argv[2];
 if (!["--local", "--remote", "--check"].includes(mode)) {

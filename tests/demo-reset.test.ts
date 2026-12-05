@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
 import { itemInputSchema } from "@palette/api/item-input";
 import { expect, it } from "vitest";
-import { initializeRevision, RevisionConflict } from "../apps/web/src/server/db/commit";
-import { DEMO_USER_ID } from "../apps/web/src/server/demo/identity";
-import { demoResetBoundary, resetDemoIfDue } from "../apps/web/src/server/demo/reset";
-import { collectAssets } from "../apps/web/src/server/services/asset-gc";
-import { readAsset } from "../apps/web/src/server/services/assets";
-import { createItem } from "../apps/web/src/server/services/items";
-import { readStats } from "../apps/web/src/server/services/stats";
+import { initializeRevision, RevisionConflict } from "../apps/worker/src/db/commit";
+import { DEMO_USER_ID } from "../apps/worker/src/demo/identity";
+import { demoResetBoundary, resetDemoIfDue } from "../apps/worker/src/demo/reset";
+import { collectAssets } from "../apps/worker/src/services/asset-gc";
+import { readAsset } from "../apps/worker/src/services/assets";
+import { createItem } from "../apps/worker/src/services/items";
+import { readStats } from "../apps/worker/src/services/stats";
 
 it("凌晨4点边界正确；原稿重建幂等、并发仅一次、隔离其他用户且保留会话", async () => {
   const now = Date.parse("2026-10-26T19:59:59Z");

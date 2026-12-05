@@ -5,8 +5,8 @@ import type {
   ItemImpact,
   NamedEntity,
 } from "@palette/api/lifecycle";
+import { inspectOutfit, missingPartsText } from "@palette/domain/outfit-rules";
 import { sql } from "drizzle-orm";
-import { inspectOutfit, missingPartsText } from "../../domain/outfit-rules";
 import { commitWardrobeChange, prepared, RevisionConflict } from "../db/commit";
 import { HttpError } from "../http";
 export async function itemImpact(db: D1Database, userId: string, id: string): Promise<ItemImpact> {

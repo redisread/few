@@ -1,5 +1,6 @@
 import { categories, categoryLabels, garmentTypes } from "@palette/api/garment-types";
 import type { OutfitDetail } from "@palette/api/outfit-contracts";
+import { inspectOutfit, missingPartsText, outfitStatusLabels } from "@palette/domain/outfit-rules";
 import { Copy, Pencil, Star } from "lucide-react";
 import { useState } from "react";
 import {
@@ -11,7 +12,6 @@ import {
   useRevalidator,
 } from "react-router";
 import { Button } from "../../components/ui/button";
-import { inspectOutfit, missingPartsText, outfitStatusLabels } from "../../domain/outfit-rules";
 import { api } from "../../lib/http";
 import { useDialogData } from "../../navigation/async-dialog";
 import { useCollectionHref } from "../../navigation/collection-navigation";

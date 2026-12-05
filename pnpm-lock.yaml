@@ -245,6 +245,9 @@ importers:
       '@palette/db':
         specifier: workspace:*
         version: link:packages/db
+      '@palette/domain':
+        specifier: workspace:*
+        version: link:packages/domain
       '@palette/email':
         specifier: workspace:*
         version: link:packages/email
@@ -381,36 +384,12 @@ importers:
 
   apps/web:
     dependencies:
-      '@better-auth/drizzle-adapter':
-        specifier: 1.7.12
-        version: 1.7.12(@better-auth/core@1.7.12(@better-auth/utils@0.5.0)(@better-fetch/fetch@1.3.2)(better-call@1.4.4(zod@4.6.7))(jose@6.2.13)(kysely@0.29.7)(nanostores@1.5.5))(@better-auth/utils@0.5.0)(drizzle-orm@0.45.4(kysely@0.29.7))
-      '@cf-wasm/photon':
-        specifier: 0.4.0
-        version: 0.4.0
       '@palette/api':
         specifier: workspace:*
         version: link:../../packages/api
-      '@palette/auth':
+      '@palette/domain':
         specifier: workspace:*
-        version: link:../../packages/auth
-      '@palette/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-      '@palette/db':
-        specifier: workspace:*
-        version: link:../../packages/db
-      '@palette/email':
-        specifier: workspace:*
-        version: link:../../packages/email
-      '@palette/jobs':
-        specifier: workspace:*
-        version: link:../../packages/jobs
-      '@palette/observability':
-        specifier: workspace:*
-        version: link:../../packages/observability
-      '@palette/storage':
-        specifier: workspace:*
-        version: link:../../packages/storage
+        version: link:../../packages/domain
       better-auth:
         specifier: 1.7.12
         version: 1.7.12(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(kysely@0.29.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)))
@@ -423,15 +402,6 @@ importers:
       cn:
         specifier: ^0.5.0
         version: 0.5.0
-      drizzle-orm:
-        specifier: 0.45.4
-        version: 0.45.4(kysely@0.29.7)
-      hono:
-        specifier: 4.13.13
-        version: 4.13.13
-      image-size:
-        specifier: 2.0.4
-        version: 2.0.4
       lucide-react:
         specifier: 1.61.0
         version: 1.61.0(@types/react@19.3.0)(react@19.3.1)
@@ -453,6 +423,54 @@ importers:
       tailwind-merge:
         specifier: 3.7.0
         version: 3.7.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
+  apps/worker:
+    dependencies:
+      '@cf-wasm/photon':
+        specifier: 0.4.0
+        version: 0.4.0
+      '@palette/api':
+        specifier: workspace:*
+        version: link:../../packages/api
+      '@palette/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
+      '@palette/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@palette/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@palette/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@palette/email':
+        specifier: workspace:*
+        version: link:../../packages/email
+      '@palette/jobs':
+        specifier: workspace:*
+        version: link:../../packages/jobs
+      '@palette/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      '@palette/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
+      better-auth:
+        specifier: 1.7.12
+        version: 1.7.12(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(kysely@0.29.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)))
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(kysely@0.29.7)
+      hono:
+        specifier: 4.13.13
+        version: 4.13.13
+      image-size:
+        specifier: 2.0.4
+        version: 2.0.4
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -488,6 +506,12 @@ importers:
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(kysely@0.29.7)
+
+  packages/domain:
+    dependencies:
+      '@palette/api':
+        specifier: workspace:*
+        version: link:../api
 
   packages/email:
     dependencies:

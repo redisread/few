@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { app } from "../apps/web/src/server/index";
+import { app } from "../apps/worker/src/index";
 
 describe("Worker 路由", () => {
   it("健康接口使用 JSON 并提供内容类型保护", async () => {

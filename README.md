@@ -30,10 +30,11 @@ node scripts/run-toolchain.mjs pnpm audit --audit-level=high
 - `apps/web/app/`：路由、应用布局与会话入口。
 - `apps/web/src/features/`：按认证、衣橱、穿搭、图片、清理、回收站、统计、账户组织界面与交互。
 - `apps/web/src/components/`：跨功能组件和 shadcn/ui 基础组件。
-- `packages/api/`：Zod 输入/响应契约与分类字典；纯业务判定位于 Web domain。
-- `apps/web/app/api/`：HTTP 校验、会话与服务调用。
-- `apps/web/src/server/services/`：业务操作、快照读取、图片上传与回收。
-- `packages/db/`：Drizzle 表定义、连接与 SQL 编译；版本守卫留在 Web 产品代码。
+- `packages/api/`：Zod 输入/响应契约与分类字典。
+- `packages/domain/`：Web 与 Worker 共享的纯搭配判定规则。
+- `apps/worker/src/routes/`：HTTP 校验、会话与服务调用。
+- `apps/worker/src/services/`：业务操作、快照读取、图片上传与回收。
+- `packages/db/`：Drizzle 表定义、连接与 SQL 编译；版本守卫留在 Worker 产品代码。
 - `apps/web/drizzle/`：有序迁移；`tests/`：Worker 集成测试与 Playwright 用例。
 
 ## 共享能力与运行环境

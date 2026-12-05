@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
 import { itemInputSchema } from "@palette/api/item-input";
 import { expect, it } from "vitest";
-import { initializeRevision } from "../apps/web/src/server/db/commit";
-import { deleteOutfit } from "../apps/web/src/server/services/deletions";
-import { updateItem } from "../apps/web/src/server/services/item-edit";
-import { createItem, getItem } from "../apps/web/src/server/services/items";
-import { getOutfit } from "../apps/web/src/server/services/outfit-read";
-import { saveOutfit } from "../apps/web/src/server/services/outfits";
-import { previewTypeChange } from "../apps/web/src/server/services/type-changes";
+import { initializeRevision } from "../apps/worker/src/db/commit";
+import { deleteOutfit } from "../apps/worker/src/services/deletions";
+import { updateItem } from "../apps/worker/src/services/item-edit";
+import { createItem, getItem } from "../apps/worker/src/services/items";
+import { getOutfit } from "../apps/worker/src/services/outfit-read";
+import { saveOutfit } from "../apps/worker/src/services/outfits";
+import { previewTypeChange } from "../apps/worker/src/services/type-changes";
 
 it("类型冲突必须全部解决；含回收站穿搭，一次提交只移除关系", async () => {
   const userId = crypto.randomUUID();

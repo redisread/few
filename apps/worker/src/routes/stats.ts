@@ -1,8 +1,8 @@
 import { statsQuerySchema } from "@palette/api/stats";
 import { Hono } from "hono";
-import { type AppEnv, HttpError } from "../../src/server/http";
-import { requireUser } from "../../src/server/middleware/require-user";
-import { readStats } from "../../src/server/services/stats";
+import { type AppEnv, HttpError } from "../http";
+import { requireUser } from "../middleware/require-user";
+import { readStats } from "../services/stats";
 export const statsApi = new Hono<AppEnv>();
 statsApi.use("*", requireUser);
 statsApi.get("/", async (c) => {

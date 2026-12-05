@@ -1,4 +1,5 @@
 import type { OutfitList } from "@palette/api/outfit-contracts";
+import { inspectOutfit, missingPartsText, outfitStatusLabels } from "@palette/domain/outfit-rules";
 import { Plus, Star } from "lucide-react";
 import {
   Link,
@@ -8,7 +9,6 @@ import {
   useSearchParams,
 } from "react-router";
 import { Button } from "../../components/ui/button";
-import { inspectOutfit, missingPartsText, outfitStatusLabels } from "../../domain/outfit-rules";
 import { api } from "../../lib/http";
 import { collectionSearch, useCollectionHref } from "../../navigation/collection-navigation";
 import { authenticated } from "../../navigation/loaders";

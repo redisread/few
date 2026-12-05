@@ -18,7 +18,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./apps/web/src", import.meta.url)),
-      "@shared": fileURLToPath(new URL("./apps/web/src/domain", import.meta.url)),
     },
   },
   server: { port: 5173, strictPort: true },

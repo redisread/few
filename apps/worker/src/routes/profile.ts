@@ -1,10 +1,10 @@
 import { profileSchema } from "@palette/api/profile";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { createAuth } from "../../src/server/auth";
-import { isDemoUser } from "../../src/server/demo/identity";
-import { type AppEnv, readJson } from "../../src/server/http";
-import { requireUser } from "../../src/server/middleware/require-user";
+import { createAuth } from "../auth";
+import { isDemoUser } from "../demo/identity";
+import { type AppEnv, readJson } from "../http";
+import { requireUser } from "../middleware/require-user";
 export const profileApi = new Hono<AppEnv>();
 profileApi.post(
   "/update-user",
