@@ -9,7 +9,7 @@ export default {
     if (
       request.method !== "POST" ||
       url.origin !== "http://localhost:5191" ||
-      env.APP_URL !== url.origin ||
+      String(env.APP_URL) !== url.origin ||
       env.EMAIL_TRANSPORT !== "local" ||
       request.headers.get("X-NSH-Registration-Test") !== env.BETTER_AUTH_SECRET
     ) {
