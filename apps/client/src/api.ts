@@ -195,9 +195,9 @@ export function createClient(send: Send, expectedOwner?: string) {
     list(
       cursor: string | null,
       signal?: AbortSignal,
-      filters: Partial<Omit<ItemQuery, "cursor" | "limit">> = {},
+      { limit = 30, ...filters }: Partial<Omit<ItemQuery, "cursor">> = {},
     ) {
-      const query = new URLSearchParams({ limit: "30" });
+      const query = new URLSearchParams({ limit: String(limit) });
       if (cursor) query.set("cursor", cursor);
       for (const [name, value] of Object.entries(filters)) {
         if (value) query.set(name, value);

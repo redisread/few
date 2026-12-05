@@ -19,6 +19,7 @@ import {
   OutfitStatusText,
   type OwnerProps,
 } from "./presentation.tsx";
+import { RecentOutfitItems } from "./recent-items.tsx";
 
 type Photo = UploadPhoto & { url: string };
 const modifiedElsewhere = "另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本";
@@ -54,6 +55,7 @@ export function OutfitEditor(
   const previewItems = () => items().filter(({ id }) => !unavailable().includes(id));
   const inspection = () => inspectOutfit(previewItems());
   const hasUnavailable = () => items().some(({ id }) => unavailable().includes(id));
+  const selectedIds = () => new Set(items().map(({ id }) => id));
   const disabled = () => busy() || confirm() || saveState() === "unknown";
 
   effect(() => () => {
@@ -120,25 +122,34 @@ export function OutfitEditor(
     }
   }
 
-  function toggle(item: ItemPage["items"][number]) {
+  function toggle(
+    item: ItemPage["items"][number],
+    observedRevision: number | undefined,
+    replaceSingle: boolean,
+  ) {
     if (disabled()) return;
-    if (items().some(({ id }) => item.id === id)) {
-      items.update((all) => all.filter(({ id }) => id !== item.id));
+    const selected = items();
+    error.set("");
+    if (selected.some(({ id }) => id === item.id)) {
+      items.set(selected.filter(({ id }) => id !== item.id));
       return;
     }
     const limit = outfitLimits[item.category];
-    if (limit !== undefined && inspection().counts[item.category] >= limit) {
+    const replacing = replaceSingle && limit === 1;
+    const kept = replacing
+      ? selected.filter(({ category }) => category !== item.category)
+      : selected;
+    if (!replacing && limit !== undefined && inspection().counts[item.category] >= limit) {
       error.set(`${categoryLabels[item.category]}最多选 ${limit} 件，请先移除一件`);
       return;
     }
-    if (items().length >= 40) {
+    if (kept.length >= 40) {
       error.set("一套穿搭最多 40 件单品");
       return;
     }
-    error.set("");
-    unavailable.update((ids) => ids.filter((id) => id !== item.id));
-    if (revision() === null) revision.set(itemPage()?.revision ?? null);
-    items.update((all) => [...all, { ...item, cleared: false }]);
+    unavailable.update((ids) => ids.filter((id) => kept.some((member) => member.id === id)));
+    if (revision() === null) revision.set(observedRevision ?? null);
+    items.set([...kept, { ...item, cleared: false }]);
   }
 
   function setPhoto(next: Photo | null) {
@@ -351,15 +362,22 @@ export function OutfitEditor(
         }}
         disabled={disabled()}
       />
+      <RecentOutfitItems
+        api={props.api}
+        onAccountChange={props.onAccountChange}
+        selected={selectedIds()}
+        disabled={disabled()}
+        onSelect={(item, observedRevision) => toggle(item, observedRevision, true)}
+      />
       <OutfitPicker
         filters={filters()}
         page={itemPage()}
         scenes={scenes()}
-        selected={new Set(items().map(({ id }) => id))}
+        selected={selectedIds()}
         disabled={disabled()}
         onChange={choose}
         onScenes={loadScenes}
-        onSelect={toggle}
+        onSelect={(item) => toggle(item, itemPage()?.revision, false)}
       />
       <Text role={headerRole} class="font-semibold">
         上身效果图

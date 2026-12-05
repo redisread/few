@@ -103,7 +103,10 @@ node apps/client/tests/wardrobe-search-web.mjs "/tmp/palette-nsh-web/Palette 衣
 
 ```sh
 node apps/client/tests/outfits-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
+node apps/client/tests/outfit-recent-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 ```
+
+最近衣物回归为每个部位创建 13 件衣物，核对最近 12 件的顺序、单选部位替换和重开后的成员 ID、上装叠穿，以及读取失败和换号。
 
 穿搭回归验证分页与收藏筛选、选衣组合筛选、浏览器历史与重开详情、保存缺件草稿和效果图、修复失效组合，以及版本冲突时保留表单并保护服务端新版本。连续浏览无额外会话查询，换号后旧请求会被拒绝。
 
