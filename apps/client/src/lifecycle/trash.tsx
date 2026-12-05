@@ -35,6 +35,7 @@ export function Trash(props: LifecycleOwner & { onBack: () => void }) {
           <RestorePanel
             api={props.api}
             onAccountChange={props.onAccountChange}
+            onMutation={props.onMutation}
             target={value()}
             onClose={closeRestore}
           />

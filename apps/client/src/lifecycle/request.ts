@@ -2,7 +2,11 @@ import { effect, signal, untracked } from "nsh";
 import { ApiError, type Client } from "../api.ts";
 import { isAccountError } from "../owner.ts";
 
-export type LifecycleOwner = { api: Client; onAccountChange: () => void };
+export type LifecycleOwner = {
+  api: Client;
+  onAccountChange: () => void;
+  onMutation?: (pending: boolean) => void;
+};
 
 export function lifecycleRequest(owner: LifecycleOwner) {
   const lifetime = new AbortController();
@@ -18,11 +22,12 @@ export function lifecycleRequest(owner: LifecycleOwner) {
     operation: (abort: AbortSignal) => Promise<T>,
     apply: (data: T) => void,
     failure: string,
-    onError?: () => void,
+    invalidateAfterFailure?: () => void,
   ) {
     if (busy() || lifetime.signal.aborted) return;
     busy.set(true);
     error.set("");
+    if (invalidateAfterFailure) owner.onMutation?.(true);
     try {
       const value = await operation(lifetime.signal);
       lifetime.signal.throwIfAborted();
@@ -31,10 +36,11 @@ export function lifecycleRequest(owner: LifecycleOwner) {
       if (lifetime.signal.aborted) return;
       if (isAccountError(cause)) owner.onAccountChange();
       else {
-        onError?.();
+        invalidateAfterFailure?.();
         error.set(cause instanceof ApiError ? cause.message : failure);
       }
     } finally {
+      if (invalidateAfterFailure) owner.onMutation?.(false);
       if (!lifetime.signal.aborted) busy.set(false);
     }
   }

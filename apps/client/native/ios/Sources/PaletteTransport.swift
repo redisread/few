@@ -84,7 +84,7 @@ final class PaletteTransport {
               let method = fields["method"] as? String,
               let relative = URLComponents(string: path),
               relative.host == nil, relative.scheme == nil, relative.fragment == nil,
-              allowed(method, relative.path),
+              allowed(method, relative.percentEncodedPath),
               let url = URL(string: origin + path), url.host == "localhost", url.port == 5191
         else { throw BridgeError.invalidRequest }
 
@@ -187,14 +187,16 @@ final class PaletteTransport {
         default:
             let parts = path.split(separator: "/")
             if parts.count >= 4, parts[0] == "api", parts[1] == "items",
-               UUID(uuidString: String(parts[2])) != nil {
+               UUID(uuidString: String(parts[2])) != nil,
+               path == "/" + parts.joined(separator: "/") {
                 let action = parts.dropFirst(3).joined(separator: "/")
                 return method == "GET" && action == "impact"
                     || method == "POST" && ["clearance", "clearance/restore", "delete"].contains(action)
             }
             if parts.count == 5, parts[0] == "api", parts[1] == "trash",
                ["item", "outfit", "batch"].contains(String(parts[2])),
-               UUID(uuidString: String(parts[3])) != nil {
+               UUID(uuidString: String(parts[3])) != nil,
+               path == "/" + parts.joined(separator: "/") {
                 return method == "GET" && parts[4] == "preview"
                     || method == "POST" && parts[4] == "restore"
             }

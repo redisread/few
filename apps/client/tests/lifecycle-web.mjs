@@ -53,16 +53,17 @@ let page;
 const pageErrors = [];
 try {
   server = await serveWeb(dist);
-  page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  page = await context.newPage();
   page.setDefaultTimeout(12_000);
   page.on("pageerror", (error) => pageErrors.push(error.message));
   const button = (name) => page.getByRole("button", { name, exact: true });
   const text = (value) => page.getByText(value, { exact: true });
-  async function login(email) {
-    await page.locator("input[aria-label=邮箱地址]").fill(email);
-    await page.locator("input[aria-label=密码]").fill(password);
-    await button("登录").click();
-    await button("清理历史").waitFor();
+  async function login(email, tab = page) {
+    await tab.locator("input[aria-label=邮箱地址]").fill(email);
+    await tab.locator("input[aria-label=密码]").fill(password);
+    await tab.getByRole("button", { name: "登录", exact: true }).click();
+    await tab.getByRole("button", { name: "清理历史", exact: true }).waitFor();
   }
   await page.goto(localWebOrigin);
   await login(first);
@@ -152,8 +153,37 @@ try {
   await button("完成").click();
   await text("回收站为空").waitFor();
   assert.equal((await request(`/api/outfits/${outfit}`)).status, 200);
-  await button("退出登录").click();
-  await login(second);
+  ({ revision } = await api("/api/bootstrap", {}));
+  const pendingItem = await item("换号前的待恢复衣物", "top_shirt");
+  await api(`/api/items/${pendingItem}/delete`, { revision, cascade: false });
+  await button("返回衣橱").click();
+  await button("回收站").click();
+  const captured = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const delivered = Promise.withResolvers();
+  await page.route("**/api/trash/item/*/preview", async (route) => {
+    const reply = await route.fetch();
+    captured.resolve(reply.status());
+    await release.promise;
+    await route.fulfill({ response: reply }).catch(() => {});
+    delivered.resolve();
+  });
+  await button("单项恢复 换号前的待恢复衣物").click();
+  assert.equal(await captured.promise, 200);
+  await text("确认恢复内容").waitFor();
+  try {
+    const otherTab = await context.newPage();
+    await otherTab.goto(localWebOrigin);
+    await otherTab.getByRole("button", { name: "退出登录", exact: true }).click();
+    await button("登录").waitFor();
+    await login(second, otherTab);
+    await button("清理历史").waitFor();
+  } finally {
+    release.resolve();
+  }
+  await delivered.promise;
+  assert.equal(await text("确认恢复内容").count(), 0);
+  assert.equal(await text("换号前的待恢复衣物").count(), 0);
   await button("回收站").click();
   await text("回收站为空").waitFor();
   assert.equal(await text("测试通勤组合").count(), 0);

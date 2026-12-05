@@ -7,7 +7,7 @@ import { type LifecycleOwner, lifecycleRequest } from "./request.ts";
 export function ClearanceHistory(props: LifecycleOwner & { onBack: () => void }) {
   const scope = signal<"current" | "all">("current");
   const page = signal<HistoryPage<ClearanceEntry> | null>(null);
-  const target = signal<{ id: string; action: ItemAction } | null>(null);
+  const target = signal<{ id: string; clearanceId: string; action: ItemAction } | null>(null);
   const request = lifecycleRequest(props);
 
   function load(nextScope = scope(), cursor: string | null = null) {
@@ -41,9 +41,11 @@ export function ClearanceHistory(props: LifecycleOwner & { onBack: () => void })
           <ItemActionPanel
             api={props.api}
             onAccountChange={props.onAccountChange}
+            onMutation={props.onMutation}
+            clearanceId={value().clearanceId}
             id={value().id}
             action={value().action}
-            onBack={() => target.set(null)}
+            onBack={closeAction}
             onDone={closeAction}
           />
         )}
@@ -83,21 +85,36 @@ export function ClearanceHistory(props: LifecycleOwner & { onBack: () => void })
                 </Text>
                 {entry().reason ? <Text>{entry().reason}</Text> : null}
                 {entry().restoredAt !== null ? (
-                  <Text>
-                    {entry().restoreSource === "trash_restore"
-                      ? "已从回收站恢复为在用"
-                      : "已恢复为在用"}
-                  </Text>
+                  <View class="gap-1">
+                    <Text>
+                      {entry().restoreSource === "trash_restore"
+                        ? "已从回收站恢复为在用"
+                        : "已恢复为在用"}
+                    </Text>
+                    <Text>{new Date(entry().restoredAt ?? 0).toLocaleString("zh-CN")}</Text>
+                  </View>
                 ) : (
                   <View class="flex-row flex-wrap gap-2">
                     <Action
                       label={`恢复 ${entry().name}`}
-                      onPress={() => target.set({ id: entry().itemId, action: "restore" })}
+                      onPress={() =>
+                        target.set({
+                          id: entry().itemId,
+                          clearanceId: entry().id,
+                          action: "restore",
+                        })
+                      }
                       disabled={request.busy()}
                     />
                     <Action
                       label={`移入回收站 ${entry().name}`}
-                      onPress={() => target.set({ id: entry().itemId, action: "delete" })}
+                      onPress={() =>
+                        target.set({
+                          id: entry().itemId,
+                          clearanceId: entry().id,
+                          action: "delete",
+                        })
+                      }
                       disabled={request.busy()}
                     />
                   </View>

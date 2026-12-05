@@ -24,6 +24,7 @@ export function ItemActionPanel(
   props: LifecycleOwner & {
     id: string;
     action: ItemAction;
+    clearanceId?: string;
     onBack: () => void;
     onDone: () => void;
   },
@@ -43,9 +44,13 @@ export function ItemActionPanel(
       "无法读取影响，请重试",
     );
   }
+  function matchesClearance(plan: ItemImpact) {
+    return !props.clearanceId || plan.clearance?.id === props.clearanceId;
+  }
+
   function submit() {
     const plan = impact();
-    if (!plan || request.busy()) return;
+    if (!plan || request.busy() || !matchesClearance(plan)) return;
     void request.run(
       (abort) => {
         if (props.action === "delete") {
@@ -101,6 +106,12 @@ export function ItemActionPanel(
             {props.action === "delete" ? (
               <Text>这件衣物将移入回收站。其他衣物不受影响。</Text>
             ) : null}
+            {props.action === "clear" ? (
+              <Text>清理后从在用衣橱移出，保留清理记录，可到清理历史恢复。</Text>
+            ) : null}
+            {!matchesClearance(row()) ? (
+              <Text role="alert">这条清理记录已发生变化，请返回清理历史重新选择。</Text>
+            ) : null}
             {row().outfits.length ? (
               <Text>
                 {props.action === "clear"
@@ -149,7 +160,7 @@ export function ItemActionPanel(
                 <Action label="确认清理" onPress={confirmClear} disabled={request.busy()} primary />
               </View>
             ) : null}
-            {props.action === "delete" ? (
+            {props.action === "delete" && matchesClearance(row()) ? (
               <Action
                 label={row().outfits.length ? "删除衣物及关联穿搭" : "仅删除这件衣物"}
                 onPress={submit}
@@ -157,7 +168,7 @@ export function ItemActionPanel(
                 primary
               />
             ) : null}
-            {props.action === "restore" && row().clearance ? (
+            {props.action === "restore" && row().clearance && matchesClearance(row()) ? (
               <Action label="恢复为在用" onPress={submit} disabled={request.busy()} primary />
             ) : null}
           </View>
