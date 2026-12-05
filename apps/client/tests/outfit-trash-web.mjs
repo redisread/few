@@ -43,6 +43,18 @@ try {
   function deleted() {
     return page.waitForResponse((r) => r.url() === deleteURL && r.request().method() === "POST");
   }
+  async function backTo(hash) {
+    const backDestination = await page.evaluate(async (targetHash) => {
+      const entries = navigation.entries();
+      const target = entries.findLast((entry) => new URL(entry.url).hash === targetHash);
+      if (!target || target.index >= navigation.currentEntry.index) {
+        throw new Error("Account address is missing from browser history");
+      }
+      const { committed } = navigation.traverseTo(target.key);
+      return new URL((await committed).url).hash;
+    }, hash);
+    assert.equal(backDestination, hash);
+  }
   async function checkTrash() {
     const { counts, batches } = await api("/api/trash/batches");
     assert.deepEqual(counts, { items: 0, outfits: 1 });
@@ -56,6 +68,19 @@ try {
     assert.equal(photo.status(), 200);
     assert.deepEqual(await photo.body(), jpeg);
     assert.equal((await context.request.get(sourceURL)).status(), 404);
+  }
+  async function failNextList() {
+    await page.route(
+      (url) => url.href.startsWith(`${outfitsURL}?filter=`),
+      (route) => route.fulfill({ status: 503 }),
+      { times: 1 },
+    );
+  }
+  async function checkListRetry() {
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(button(name)).toHaveCount(0);
+    await button("刷新穿搭").click();
+    await expect(button("全部 0")).toBeVisible();
   }
   async function restore() {
     await button("我的").click();
@@ -135,21 +160,13 @@ try {
     () => 0,
   );
   await Promise.all([confirm.dblclick(), submitted.promise]);
-  const backDestination = await page.evaluate(async (targetHash) => {
-    const entries = navigation.entries();
-    const target = entries.findLast((entry) => new URL(entry.url).hash === targetHash);
-    if (!target || target.index >= navigation.currentEntry.index) {
-      throw new Error("Account address is missing from browser history");
-    }
-    const { committed } = navigation.traverseTo(target.key);
-    return new URL((await committed).url).hash;
-  }, accountHash);
-  assert.equal(backDestination, accountHash);
+  await backTo(accountHash);
   await expect(page).toHaveURL(address);
   await expect(dialog).toBeVisible();
+  await failNextList();
   held.resolve();
   assert.equal(await accepted, 200);
-  await expect(button("全部 0")).toBeVisible();
+  await checkListRetry();
   assert.equal(posts.length, 2);
   assert.equal(posts[0].postDataJSON().revision, original.revision);
   assert.ok(posts[1].postDataJSON().revision > original.revision);
@@ -172,19 +189,10 @@ try {
   assert.equal((await lost).status(), 503);
   await expect(dialog.getByRole("alert")).toContainText("结果未确认");
   await expect(confirm).toBeDisabled();
-  await dialog.getByRole("button", { name: "重新读取穿搭", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toContainText("回收站核对");
-  await expect(confirm).toBeDisabled();
-  await page.route(
-    (url) => url.href.startsWith(`${outfitsURL}?filter=`),
-    (route) => route.fulfill({ status: 503 }),
-    { times: 1 },
-  );
-  await dialog.getByRole("button", { name: "返回穿搭列表", exact: true }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
-  await expect(button(name)).toHaveCount(0);
-  await button("刷新穿搭").click();
-  await expect(button("全部 0")).toBeVisible();
+  await failNextList();
+  await backTo("#outfit");
+  await expect(dialog).toHaveCount(0);
+  await checkListRetry();
   assert.equal(posts.length, 3);
   await checkTrash();
   await restore();

@@ -128,10 +128,8 @@ export function Outfits(
   function finishTrash(id: string) {
     trashId.set(null);
     const view = screen();
-    if (view.kind === "detail" && view.id === id) {
-      list.set(null);
-      void showList();
-    } else void refreshActionView();
+    if (view.kind === "detail" && view.id === id) void showList();
+    else void refreshActionView();
   }
 
   async function act(kind: OutfitAction, outfit: OutfitRow, revision: number) {
@@ -263,7 +261,10 @@ export function Outfits(
               api={props.api}
               onAccountChange={props.onAccountChange}
               onMutation={(pending) => {
-                if (pending) trashSubmitted = true;
+                if (pending) {
+                  trashSubmitted = true;
+                  list.set(null);
+                }
                 mutating.set(pending);
               }}
               onCancel={closeTrash}
