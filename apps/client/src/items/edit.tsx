@@ -123,7 +123,7 @@ export function ItemEditor(props: {
       return;
     }
     const draft = validation.item;
-    let submitted = false;
+    let stage: "preview" | "upload" | "submit" = "preview";
     setBusy(true);
     try {
       if (draft.typeId !== item.typeId && !resolutions) {
@@ -143,9 +143,10 @@ export function ItemEditor(props: {
           return;
         }
       }
+      stage = "upload";
       const imageIds = await photos.uploadedIds();
       abort.throwIfAborted();
-      submitted = true;
+      stage = "submit";
       await props.api.updateItem(item.id, revision(), { ...draft, imageIds }, resolutions, abort);
       abort.throwIfAborted();
       props.onExit(true);
@@ -158,15 +159,19 @@ export function ItemEditor(props: {
         } catch (recheckError) {
           showError(recheckError, "无法核对图片，当前输入已保留。");
         }
+      } else if (cause instanceof ApiError && cause.status === 404 && stage !== "upload") {
+        typePlan.set(null);
+        saveState.set("changed");
+        error.set("该衣物已移出当前衣橱。当前输入已保留，请返回详情核对。");
       } else if (
         cause instanceof ApiError &&
         cause.status === 409 &&
-        (submitted || cause.code === mutationConflictCodes.revision)
+        (stage === "submit" || cause.code === mutationConflictCodes.revision)
       ) {
         typePlan.set(null);
         saveState.set("stale");
         error.set("衣橱已有更新，当前输入和照片已保留。");
-      } else if (submitted && (!(cause instanceof ApiError) || cause.status >= 500)) {
+      } else if (stage === "submit" && (!(cause instanceof ApiError) || cause.status >= 500)) {
         typePlan.set(null);
         saveState.set("unknown");
         error.set("保存结果未确认。请先返回详情核对，避免重新提交。");

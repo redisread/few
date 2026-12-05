@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
 import sharp from "sharp";
 import { serveWeb } from "../scripts/serve-web.mjs";
@@ -117,15 +119,18 @@ try {
   await expect(heading("编辑衣物")).toBeVisible();
   await expect(field("品牌")).toHaveValue("原品牌");
   await expect(page.getByRole("img", { name: "衣物图片 2", exact: true })).toBeVisible();
-  const chooser = page.waitForEvent("filechooser");
-  await button("从相册选图").click();
-  await (await chooser).setFiles({
-    name: "extra.jpg",
-    mimeType: "image/jpeg",
-    buffer: await sharp({ create: { width: 54, height: 20, channels: 3, background: "#654321" } })
-      .jpeg()
-      .toBuffer(),
-  });
+  async function addPhoto() {
+    const chooser = page.waitForEvent("filechooser");
+    await button("从相册选图").click();
+    await (await chooser).setFiles({
+      name: "extra.jpg",
+      mimeType: "image/jpeg",
+      buffer: await sharp({ create: { width: 54, height: 20, channels: 3, background: "#654321" } })
+        .jpeg()
+        .toBuffer(),
+    });
+  }
+  await addPhoto();
   await expect(page.getByRole("img", { name: "衣物图片 3", exact: true })).toBeVisible();
   await button("方形裁剪图片 3").click();
   await button("将图片 2 设为主图").click();
@@ -239,23 +244,56 @@ try {
 
   await button("移除图片 3").click();
   await button("移除图片 2").click();
+  await addPhoto();
+  await expect(page.getByRole("img", { name: "衣物图片 2", exact: true })).toBeVisible();
   await button("下装 · 长裤").click();
   await button("保存衣物").click();
   await expect(heading("确认类型变更")).toBeVisible();
   await button("保留 另一端改名的长裤 · 下装").click();
   const excluded = button("移出 另一端改名的长裤 · 下装");
   const confirmType = button("确认类型变更并保存");
-  const unavailableAsset = (route) =>
-    route.request().method() === "PATCH"
-      ? route.fulfill({
-          status: 409,
-          json: { code: "ASSET_UNAVAILABLE", message: "图片槽位已变化" },
-        })
-      : route.continue();
+  let unavailableId;
+  const unavailableAsset = async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    unavailableId = route.request().postDataJSON().item.imageIds[1];
+    assert.match(unavailableId, /^[0-9a-f-]{36}$/i);
+    // Simulate collection of this newly uploaded, unattached fixture asset before PATCH.
+    const result = JSON.parse(
+      execFileSync(
+        "corepack",
+        [
+          "pnpm",
+          "exec",
+          "wrangler",
+          "d1",
+          "execute",
+          "DB",
+          "--local",
+          "--json",
+          "--command",
+          `UPDATE assets SET status='deleting' WHERE id='${unavailableId}' AND status='ready'
+           AND NOT EXISTS(SELECT 1 FROM item_images WHERE asset_id='${unavailableId}')
+           AND NOT EXISTS(SELECT 1 FROM outfit_images WHERE asset_id='${unavailableId}') RETURNING id`,
+        ],
+        { cwd: fileURLToPath(new URL("../../../", import.meta.url)), encoding: "utf8" },
+      ),
+    );
+    assert.deepEqual(result[0].results, [{ id: unavailableId }]);
+    const rejection = await route.fetch();
+    assert.equal(rejection.status(), 409);
+    assert.equal((await rejection.json()).code, "ASSET_UNAVAILABLE");
+    await route.fulfill({ response: rejection });
+  };
   await page.route(`**/api/items/${top.id}`, unavailableAsset);
   await confirmType.click();
-  await expect(page.getByRole("alert")).toContainText("图片槽位已变化");
+  await expect(page.getByRole("alert")).toContainText("图片");
   await page.unroute(`**/api/items/${top.id}`, unavailableAsset);
+  assert.deepEqual((await fixture(`/api/items/${top.id}`)).item.imageIds, firstSave.imageIds);
+  assert.equal((await fixture(`/api/items/${top.id}`)).item.typeId, firstSave.typeId);
+  assert.deepEqual(
+    (await fixture(`/api/outfits/${outfit.id}`)).outfit.items.map(({ id }) => id),
+    unchangedOutfit.items.map(({ id }) => id),
+  );
   await expect(excluded).toHaveAttribute("aria-pressed", "false");
   await expect(confirmType).toBeEnabled();
   await page.goBack();
@@ -266,7 +304,16 @@ try {
   await expect(heading("已编辑的衬衫")).toBeVisible();
   const afterTypeChange = (await fixture(`/api/items/${top.id}`)).item;
   assert.equal(afterTypeChange.typeId, "bottom_trousers");
-  assert.deepEqual(afterTypeChange.imageIds, [firstSave.imageIds[0]]);
+  assert.equal(afterTypeChange.imageIds.length, 2);
+  assert.equal(afterTypeChange.imageIds[0], firstSave.imageIds[0]);
+  assert.notEqual(afterTypeChange.imageIds[1], unavailableId);
+  const replacement = await fetch(`${backend}/api/assets/${afterTypeChange.imageIds[1]}/content`, {
+    headers: { Cookie: cookie },
+  });
+  assert.ok(replacement.ok);
+  const retriedPhoto = await sharp(Buffer.from(await replacement.arrayBuffer())).metadata();
+  assert.equal(retriedPhoto.width, 54);
+  assert.equal(retriedPhoto.height, 20);
   const revisedOutfit = (await fixture(`/api/outfits/${outfit.id}`)).outfit;
   assert.ok(revisedOutfit.items.some(({ id }) => id === top.id));
   assert.ok(revisedOutfit.items.every(({ id }) => id !== pants.id));
@@ -311,6 +358,33 @@ try {
   await button("放弃修改并返回").click();
   await expect(heading("另一端改名的长裤")).toBeVisible();
   await expect(button("编辑衣物")).toHaveCount(0);
+  await button("返回衣橱").click();
+  await button("验证鞋").click();
+  await button("编辑衣物").click();
+  await field("品牌").fill("删除后保留的草稿");
+  await button("选择衣物类型").click();
+  await button("下装 · 长裤").click();
+  await button("保存衣物").click();
+  await expect(heading("确认类型变更")).toBeVisible();
+  await button("保留 已编辑的衬衫 · 下装").click();
+  const currentShoes = (await fixture(`/api/items/${shoes.id}`)).item;
+  await fixture(`/api/items/${shoes.id}/delete`, {
+    revision: currentShoes.revision,
+    cascade: true,
+  });
+  const deletedResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/items/${shoes.id}`) && response.request().method() === "PATCH",
+  );
+  await button("确认类型变更并保存").click();
+  assert.equal((await deletedResponse).status(), 404);
+  await expect(heading("确认类型变更")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toContainText("该衣物已移出当前衣橱");
+  await expect(field("品牌")).toHaveValue("删除后保留的草稿");
+  await expect(button("保存衣物")).toHaveCount(0);
+  await button("返回衣物详情").click();
+  await button("放弃修改并返回").click();
+  await expect(page.getByRole("alert")).toContainText("衣物不存在");
   await button("返回衣橱").click();
   await button("已编辑的衬衫").click();
 
