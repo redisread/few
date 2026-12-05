@@ -88,4 +88,6 @@ Android 模拟器连接本机服务需配置 `http://10.0.2.2:5173`；iPhone 真
 
 参考：[ImagePicker](https://docs.expo.dev/versions/latest/sdk/imagepicker/)、[ImageManipulator](https://docs.expo.dev/versions/latest/sdk/imagemanipulator/)。返回保护使用当前 Expo Router 自带的 `usePreventRemove`，不另装一套导航库。
 
-迁移到 NSH 期间，CI 不再为旧 Expo 客户端自动导出 bundle 或构建 APK。若需验证旧客户端，手动运行 `pnpm check:mobile`；它仍包含 Expo 类型检查和双平台导出。
+迁移到 NSH 期间，CI 不再为旧 Expo 客户端自动导出 bundle 或构建 APK。若需验证旧客户端，在仓库根目录手动运行 `node scripts/run-toolchain.mjs pnpm check:mobile`；它仍包含 Expo 类型检查和双平台导出。
+
+用 `node scripts/run-toolchain.mjs pnpm check:icons` 可手动核验 Web 和 Expo 图标。

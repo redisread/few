@@ -3,14 +3,15 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import sharp from "sharp";
 
+const webOnly = process.argv.includes("--web-only");
 const green = [18, 138, 118];
 const files = [
   ["apps/web/public/apple-touch-icon.png", 180],
   ["apps/web/public/icons/icon-192.png", 192],
   ["apps/web/public/icons/icon-512.png", 512],
   ["apps/web/public/icons/icon-maskable-512.png", 512, 0.4],
-  ["apps/mobile/assets/icon.png", 1024],
 ];
+if (!webOnly) files.push(["apps/mobile/assets/icon.png", 1024]);
 for (const [path, size, safeRadius] of files) {
   test(`${path}: full-bleed opaque green, visible mark and safe crop`, async () => {
     const { data, info } = await sharp(path)
@@ -39,7 +40,9 @@ for (const [path, size, safeRadius] of files) {
   });
 }
 
-test("Android foreground stays inside the adaptive-icon safe circle", async () => {
+test("Android foreground stays inside the adaptive-icon safe circle", {
+  skip: webOnly,
+}, async () => {
   const config = JSON.parse(await readFile("apps/mobile/app.json", "utf8")).expo;
   const icon = config.android.adaptiveIcon;
   assert.equal(icon.backgroundColor, "#128A76");
