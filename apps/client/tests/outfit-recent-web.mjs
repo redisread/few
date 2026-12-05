@@ -280,6 +280,23 @@ try {
       page.off("request", track);
       assert.equal(guardedWrites.length, 0);
       assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
+
+      const secondCandidate = choices.get("bottom")[8];
+      await recent(secondCandidate).click();
+      await moveToTop(secondCandidate);
+      const secondConflict = page.waitForResponse(
+        (response) =>
+          response.request().method() === "PATCH" &&
+          response.url().endsWith(`/api/outfits/${outfit.id}`),
+      );
+      await button("保存穿搭").click();
+      assert.equal((await secondConflict).status(), 409);
+      await button("核对最新版本").click();
+      await expect(page.getByRole("alert")).toContainText("快捷替换衣物已换部位");
+      await expect(button("保存草稿")).toBeDisabled();
+      await button(`移除 ${secondCandidate.name}`).click();
+      await expect(button("保存草稿")).toBeDisabled();
+      assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
     }
 
     await recent(d).click();
@@ -287,6 +304,22 @@ try {
     await expect(button("编辑穿搭")).toBeVisible();
     assert.deepEqual(await readIds(outfit.id), [a.id, c.id, d.id]);
   }
+  await button("返回穿搭列表").click();
+  await button("新建穿搭").click();
+  await expect(recent(a)).toBeVisible();
+  await moveToTop(choices.get("bottom")[7]);
+  await button("鞋履").click();
+  await expect(button(`添加 ${c.name}`)).toBeVisible();
+  const renewedTop = page.waitForResponse(
+    (response) => recentCategory(new URL(response.url())) === "top" && response.ok(),
+  );
+  await button(`添加 ${c.name}`).click();
+  assert.ok((await (await renewedTop).json()).items.some((item) => item.id === a.id));
+  await recent(a).click();
+  await expect(recent(a)).toHaveAttribute("aria-pressed", "true");
+  await expect(button(`移除 ${a.name}`)).toBeVisible();
+  await button("返回").click();
+  await button("放弃修改并返回").click();
   await itemWindow.close();
   await page.goto(`${origin}/#outfit=${source.id}`);
   // Release the old account's actual list only after the new account is visible.

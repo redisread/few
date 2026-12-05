@@ -60,6 +60,8 @@ export function OutfitEditor(
   const hasUnavailable = () => items().some(({ id }) => unavailable().includes(id));
   const selectedIds = () => new Set(items().map(({ id }) => id));
   const disabled = () => busy() || confirm() || saveState() === "unknown";
+  const canSave = () =>
+    !disabled() && saveState() === "ready" && !hasUnavailable() && !replacementReview().length;
 
   effect(() => () => {
     lifetime.abort();
@@ -144,7 +146,8 @@ export function OutfitEditor(
       observedRevision !== undefined &&
       observedRevision < acceptedRevision
     ) {
-      return "衣橱已更新，请等待最近衣物重读";
+      recentRefresh.update((value) => value + 1);
+      return "衣橱已更新，正在重新读取最近衣物";
     }
     const selected = items();
     if (selected.some(({ id }) => id === item.id)) {
@@ -167,11 +170,17 @@ export function OutfitEditor(
       for (const previous of selected) {
         if (previous.category === item.category) recentReplacements.delete(previous.id);
       }
+    }
+    const pendingParts = replacementReview();
+    if (kept.length < selected.length || pendingParts.includes(item.category)) {
       recentReplacements.add(item.id);
     }
-    replacementReview.update((parts) => parts.filter((part) => part !== item.category));
+    replacementReview.set(pendingParts.filter((part) => part !== item.category));
     unavailable.update((ids) => ids.filter((id) => kept.some((member) => member.id === id)));
-    if (acceptedRevision === null) revision.set(observedRevision ?? null);
+    if (acceptedRevision === null && observedRevision !== undefined) {
+      revision.set(observedRevision);
+      if (!replaceSingle) recentRefresh.update((value) => value + 1);
+    }
     items.set([...kept, { ...item, cleared: false }]);
   }
 
@@ -295,9 +304,7 @@ export function OutfitEditor(
   }
 
   async function save() {
-    if (disabled() || saveState() !== "ready" || hasUnavailable() || replacementReview().length) {
-      return;
-    }
+    if (!canSave()) return;
     const input = outfitInputSchema.safeParse({
       name: name(),
       itemIds: items().map(({ id }) => id),
@@ -469,12 +476,7 @@ export function OutfitEditor(
           ) : null}
           <Action
             label={busy() ? "处理中…" : inspection().status === "draft" ? "保存草稿" : "保存穿搭"}
-            disabled={
-              disabled() ||
-              saveState() !== "ready" ||
-              hasUnavailable() ||
-              replacementReview().length > 0
-            }
+            disabled={!canSave()}
             onPress={save}
             primary
           />
