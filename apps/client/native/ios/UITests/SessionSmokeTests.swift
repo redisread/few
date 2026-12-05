@@ -132,6 +132,29 @@ final class SessionSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testSwitchesMainSectionsAndFiltersStatistics() throws {
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
+        let app = XCUIApplication()
+        app.launch()
+        if app.buttons["我的"].waitForExistence(timeout: 2) {
+            signOut(app)
+        }
+        try login(app, email: accounts.second, password: accounts.password)
+        tapButton("穿搭", in: app, scrollDown: false)
+        XCTAssertTrue(app.buttons["新建穿搭"].waitForExistence(timeout: 15))
+        tapButton("统计", in: app, scrollDown: false)
+        XCTAssertTrue(app.staticTexts["衣橱统计"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["暂无在用衣物。"].waitForExistence(timeout: 15))
+        tapButton("近30天", in: app)
+        XCTAssertTrue(app.staticTexts["范围内已清理 0 件"].waitForExistence(timeout: 15))
+        tapButton("我的", in: app, scrollDown: false)
+        XCTAssertTrue(app.staticTexts["账号资料"].waitForExistence(timeout: 15))
+        tapButton("衣橱", in: app, scrollDown: false)
+        XCTAssertTrue(app.staticTexts["我的衣橱"].waitForExistence(timeout: 15))
+    }
+
+    @MainActor
     private func signOut(_ app: XCUIApplication) {
         tapButton("我的", in: app, scrollDown: false)
         tapButton("退出登录", in: app)

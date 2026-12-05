@@ -5,7 +5,9 @@ import { ApiError, type Client } from "./api.ts";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { lifecycleRequest } from "./lifecycle/request.ts";
 import { Trash } from "./lifecycle/trash.tsx";
+import type { Navigation } from "./navigation.ts";
 import { isAccountError } from "./owner.ts";
+import { Screen } from "./screen.tsx";
 import { Action, Field, headerRole } from "./ui.tsx";
 
 type Profile = Awaited<ReturnType<Client["profile"]>>;
@@ -15,9 +17,7 @@ export function Account(props: {
   api: Client;
   onAccountChange: () => void;
   onLogout: () => void;
-  onWardrobe: () => void;
-  onOutfits: () => void;
-  onHistoryLeave: () => void;
+  navigation: Navigation;
 }) {
   const profile = signal<Profile | null>(null);
   const stats = signal<Stats | null>(null);
@@ -98,7 +98,7 @@ export function Account(props: {
         if (next !== (trash() ? "trash" : "account")) setAccountLocation(trash());
         return;
       }
-      if (next === null) props.onHistoryLeave();
+      if (next === null) props.navigation.followAddress();
       else {
         if (trash() && next === "account") void loadStats();
         trash.set(next === "trash");
@@ -111,14 +111,10 @@ export function Account(props: {
   });
 
   return (
-    <View class="gap-5">
+    <Screen page="account" navigation={props.navigation} hideNavigation={saving() || trash()}>
       <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
         我的
       </Text>
-      <View class="flex-row flex-wrap gap-2">
-        <Action label="衣橱" onPress={props.onWardrobe} disabled={saving()} />
-        <Action label="穿搭" onPress={props.onOutfits} disabled={saving()} />
-      </View>
       <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
         <Text role={headerRole} class="text-xl font-semibold">
           账号资料
@@ -211,6 +207,6 @@ export function Account(props: {
           />
         </LifecycleDialog>
       ) : null}
-    </View>
+    </Screen>
   );
 }

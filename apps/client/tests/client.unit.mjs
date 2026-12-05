@@ -237,3 +237,35 @@ test("uses the preview revision and pins the owner for lifecycle mutations", asy
   for (const request of requests)
     assert.equal(request[3].get("X-Palette-Expected-Owner"), "owner-one");
 });
+
+test("filters only clearance statistics with validated dates for the current account", async () => {
+  const calls = [];
+  const api = createClient(async (path, init) => {
+    calls.push([path, init.headers.get("X-Palette-Expected-Owner")]);
+    return Response.json({
+      trash: { items: 0, outfits: 0 },
+      totalClearances: 1,
+      current: {
+        count: 1,
+        pricedCount: 1,
+        totalPriceFen: 0,
+        priceCoverage: 1,
+        byType: [],
+        bySeason: [],
+        byScene: [],
+      },
+      clearances: { count: 0, byType: [], byDisposition: [] },
+      outfits: { total: 0, valid: 0, invalid: 0, draft: 0, favorite: 0 },
+    });
+  }, id);
+  const stats = await api.stats(undefined, { from: "2026-11-01", to: "2026-11-30" });
+  assert.equal(stats.current.totalPriceFen, 0);
+  assert.equal(stats.totalClearances, 1);
+  assert.equal(stats.clearances.count, 0);
+  assert.throws(() => api.stats(undefined, { from: "2026-12-02", to: "2026-12-01" }));
+  await api.stats();
+  assert.deepEqual(calls, [
+    ["/api/stats?from=2026-11-01&to=2026-11-30", id],
+    ["/api/stats", id],
+  ]);
+});

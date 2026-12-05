@@ -1,20 +1,21 @@
 import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/garment-types";
 import { itemInputSchema } from "@palette/api/item-input";
 import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
-import { accountLocation, observeWebAddress } from "./account-route.ts";
+import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { ClearanceHistory } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
-import { outfitLocation } from "./outfits/route.ts";
+import { currentPage, type Navigation } from "./navigation.ts";
 import { isAccountError, withOwner } from "./owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
+import { Screen } from "./screen.tsx";
 import { Action, Field, headerRole } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
 
 type ItemList = Awaited<ReturnType<Client["list"]>>;
 type Item = Awaited<ReturnType<Client["detail"]>>;
-type Destination = { page: "wardrobe"; id: string } | { page: "outfits" } | { page: "account" };
+type Destination = { id: string } | "other-section";
 type Photo = UploadPhoto & { url: string; file: Blob; turns: number; square: boolean };
 
 function deepLink() {
@@ -29,15 +30,15 @@ export function Wardrobe(props: {
   api: Client;
   lifecycleApi: Client;
   owner: string;
-  onAccount: (updateAddress?: boolean) => void;
-  onOutfits: (updateAddress?: boolean) => void;
+  navigation: Navigation;
+  startCreating: boolean;
   onAccountChange: () => void;
 }) {
   const list = signal<ItemList | null>(null);
   const detail = signal<Item | null>(null);
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
   const itemId = signal(deepLink());
-  const editing = signal(false);
+  const editing = signal(props.startCreating);
   const lifecycle = signal<ItemAction | "history" | null>(null);
   const lifecycleBusy = signal(false);
   const confirmDiscard = signal(false);
@@ -136,8 +137,7 @@ export function Wardrobe(props: {
   }
 
   function navigate(destination: Destination) {
-    if (destination.page === "outfits") props.onOutfits(false);
-    else if (destination.page === "account") props.onAccount(false);
+    if (destination === "other-section") props.navigation.followAddress();
     else void open(destination.id, false);
   }
 
@@ -281,11 +281,8 @@ export function Wardrobe(props: {
       if (id) void open(id, false);
     });
     const stopNavigation = observeWebAddress(() => {
-      const destination: Destination = accountLocation()
-        ? { page: "account" }
-        : outfitLocation()
-          ? { page: "outfits" }
-          : { page: "wardrobe", id: deepLink() };
+      const destination: Destination =
+        currentPage() === "wardrobe" ? { id: deepLink() } : "other-section";
       if (lifecycleBusy()) {
         UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
       } else if (editing()) {
@@ -312,13 +309,14 @@ export function Wardrobe(props: {
   });
 
   return (
-    <View class="gap-5">
-      <View class="flex-row items-center justify-between gap-3">
-        <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
-          我的衣橱
-        </Text>
-        {!editing() ? <Action label="我的" onPress={() => props.onAccount()} /> : null}
-      </View>
+    <Screen
+      page="wardrobe"
+      navigation={props.navigation}
+      hideNavigation={editing() || lifecycle() !== null}
+    >
+      <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
+        我的衣橱
+      </Text>
       {error() ? (
         <Text role="alert" class="text-[#9A332D]">
           {error()}
@@ -497,7 +495,6 @@ export function Wardrobe(props: {
               }}
               primary
             />
-            <Action label="穿搭" onPress={() => props.onOutfits()} />
             <Action label="清理历史" onPress={() => lifecycle.set("history")} disabled={busy()} />
             <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
           </View>
@@ -544,6 +541,6 @@ export function Wardrobe(props: {
           ) : null}
         </LifecycleDialog>
       ) : null}
-    </View>
+    </Screen>
   );
 }
