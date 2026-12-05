@@ -1,3 +1,4 @@
+import { mutationConflictCodes } from "@palette/api/http";
 import { scheduleJobs } from "@palette/jobs/server";
 import { logger } from "@palette/observability/server";
 import { Hono } from "hono";
@@ -61,9 +62,9 @@ app.onError((error, c) => {
   if (error instanceof HttpError)
     return c.json({ message: error.message, requestId }, error.status);
   if (error instanceof RevisionConflict)
-    return c.json({ code: "REVISION_CONFLICT", message: error.message, requestId }, 409);
+    return c.json({ code: mutationConflictCodes.revision, message: error.message, requestId }, 409);
   if (error instanceof AssetUnavailable)
-    return c.json({ code: "ASSET_UNAVAILABLE", message: error.message, requestId }, 409);
+    return c.json({ code: mutationConflictCodes.asset, message: error.message, requestId }, 409);
   logger.error("request_failed", { requestId, name: error.name });
   return c.json({ error: "INTERNAL_ERROR", message: "服务暂时不可用，请稍后重试", requestId }, 500);
 });

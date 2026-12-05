@@ -59,15 +59,18 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
   function load(nextFilter = filter(), cursor: string | null = null) {
     if (nextFilter !== filter()) list.set(null);
     filter.set(nextFilter);
-    return read(
-      (abort) => props.api.outfits(nextFilter, cursor, abort),
-      (result) => {
-        const previous = cursor ? (list()?.outfits ?? []) : [];
-        const seen = new Set(previous.map((outfit) => outfit.id));
-        const outfits = [...previous, ...result.outfits.filter((outfit) => !seen.has(outfit.id))];
-        list.set({ ...result, outfits });
-      },
-    );
+    return read(async (abort) => {
+      const result = await props.api.outfits(nextFilter, cursor, abort);
+      const prior = cursor ? list() : null;
+      if (!prior) return result;
+      if (prior.revision !== result.revision) return props.api.outfits(nextFilter, null, abort);
+      const seen = new Set(prior.outfits.map((outfit) => outfit.id));
+      const outfits = [
+        ...prior.outfits,
+        ...result.outfits.filter((outfit) => !seen.has(outfit.id)),
+      ];
+      return { ...result, outfits };
+    }, list.set);
   }
 
   function open(id: string, updateAddress = true) {

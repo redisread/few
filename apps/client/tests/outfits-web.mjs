@@ -66,15 +66,25 @@ const top = await fixtureItem("测试衬衫", "top_shirt", {
   sceneIds: [scene.id],
   imageIds: [topPhoto],
 });
-await fixtureItem("无场景衬衫", "top_shirt", { seasons: ["autumn"] });
-await fixtureItem("测试卫衣", "top_sweatshirt", { seasons: ["autumn"] });
+const secondTop = await fixtureItem("无场景衬衫", "top_shirt", { seasons: ["autumn"] });
+const thirdTop = await fixtureItem("测试卫衣", "top_sweatshirt", { seasons: ["autumn"] });
 const pants = await fixtureItem("测试长裤", "bottom_trousers");
 await fixtureItem("测试短裤", "bottom_shorts");
 const shoes = await fixtureItem("测试鞋", "shoes_sneakers");
+for (let index = 1; index <= 30; index++) {
+  await fixtureItem(`配饰分页 ${index}`, "accessory_bag");
+}
 const newAccessory = await fixtureItem("测试配饰", "accessory_bag");
+const staleAccessory = await fixtureItem("应从分页移除", "accessory_bag");
 await fixtureOutfit("较早的草稿");
 for (let index = 1; index <= 20; index++) await fixtureOutfit(`分页草稿 ${index}`);
-const clearedOutfit = await fixtureOutfit("已收藏的失效组合", [top, pants, shoes]);
+const clearedOutfit = await fixtureOutfit("已收藏的失效组合", [
+  top,
+  secondTop,
+  thirdTop,
+  pants,
+  shoes,
+]);
 ({ revision } = await api(`/api/outfits/${clearedOutfit}/favorite`, { revision, favorite: true }));
 ({ revision } = await api(`/api/items/${pants}/clearance`, {
   revision,
@@ -151,6 +161,7 @@ try {
   await detail("已收藏的失效组合");
   await text("包含已清理衣物").waitFor();
   await text("测试长裤 · 已清理").waitFor();
+  await text("另有 2 件").waitFor();
   await page.getByRole("img", { name: "测试衬衫主图" }).waitFor();
   const detailURL = page.url();
   await page.goBack();
@@ -176,6 +187,25 @@ try {
 
   await button("返回穿搭列表").click();
   await button("新建穿搭").click();
+  await button("配饰").click();
+  await button("添加 应从分页移除").waitFor();
+  ({ revision } = await api("/api/bootstrap", {}));
+  await api(`/api/items/${staleAccessory}/clearance`, {
+    revision,
+    clearedOn: "2026-11-30",
+    disposition: "donated",
+  });
+  const refreshed = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname.endsWith("/api/items") &&
+      url.searchParams.get("category") === "accessory" &&
+      !url.searchParams.has("cursor")
+    );
+  });
+  await button("加载更多衣物").click();
+  assert.equal((await refreshed).status(), 200);
+  await button("添加 应从分页移除").waitFor({ state: "detached" });
   await nameInput.fill("两用组合");
   await button("上装").click();
   await button("选衣筛选").click();
@@ -257,6 +287,9 @@ try {
   assert.equal(serverVersion.imageId, created.imageId);
   assert.equal(await nameInput.inputValue(), "客户端另一版");
   assert.equal(await button("保存草稿").getAttribute("aria-disabled"), "true");
+  await button("上装").click();
+  await button("已选 测试衬衫").waitFor();
+  await text("另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本").waitFor();
   await button("返回").click();
   await button("放弃修改并返回").click();
   await heading("其他端更新").waitFor();

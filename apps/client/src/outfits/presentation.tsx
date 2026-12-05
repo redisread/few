@@ -79,37 +79,36 @@ export function OutfitMembers(props: {
 }
 
 export function OutfitPreview(props: OwnerProps & { items: OutfitItem[]; compact?: boolean }) {
-  const tiles = () =>
-    categories
-      .flatMap((category) => props.items.filter((item) => item.category === category))
-      .slice(0, 4);
-  const firstImage = () => tiles().find((item) => item.imageId)?.id;
+  const groups = () =>
+    categories.flatMap((category) => {
+      const members = props.items.filter((item) => item.category === category);
+      const item = members.find((member) => member.imageId) ?? members[0];
+      return item ? [{ category, item, extra: members.length - 1 }] : [];
+    });
+  const firstImage = () => groups().find(({ item }) => item.imageId)?.item.id;
 
   return (
     <View class="flex-row flex-wrap gap-2">
-      <Each of={tiles()} key={(item) => item.id}>
-        {(item) => (
+      <Each of={groups()} key={(group) => group.category}>
+        {(group) => (
           <View class="w-24 gap-1 overflow-hidden rounded-lg border border-[#D7DDD5] bg-[#F0F1E9] p-1">
-            {item().imageId && (!props.compact || firstImage() === item().id) ? (
+            {group().item.imageId && (!props.compact || firstImage() === group().item.id) ? (
               <OutfitImage
                 api={props.api}
                 onAccountChange={props.onAccountChange}
-                id={item().imageId ?? ""}
-                label={`${item().name}主图`}
+                id={group().item.imageId ?? ""}
+                label={`${group().item.name}主图`}
                 thumbnail
               />
-            ) : (
-              <Text class="px-1 py-2 text-xs font-medium text-[#234547]">
-                {categoryLabels[item().category]}
-              </Text>
-            )}
-            {props.compact ? <Text class="px-1 text-xs">{item().name}</Text> : null}
+            ) : null}
+            <Text class="px-1 text-xs font-medium text-[#234547]">
+              {categoryLabels[group().category]}
+            </Text>
+            {props.compact ? <Text class="px-1 text-xs">{group().item.name}</Text> : null}
+            {group().extra ? <Text class="px-1 text-xs">另有 {group().extra} 件</Text> : null}
           </View>
         )}
       </Each>
-      {props.items.length > 4 && props.compact ? (
-        <Text>另有 {props.items.length - 4} 件</Text>
-      ) : null}
     </View>
   );
 }

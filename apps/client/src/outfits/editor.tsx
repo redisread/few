@@ -1,4 +1,5 @@
 import { categoryLabels, garmentTypes } from "@palette/api/garment-types";
+import { mutationConflictCodes } from "@palette/api/http";
 import type { Scene } from "@palette/api/item-contracts";
 import { type OutfitItem, outfitInputSchema } from "@palette/api/outfit-contracts";
 import { inspectOutfit, outfitLimits } from "@palette/domain/outfit-rules";
@@ -19,6 +20,7 @@ import {
 } from "./presentation.tsx";
 
 type Photo = UploadPhoto & { url: string };
+const modifiedElsewhere = "另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本";
 
 function sameItems(left: OutfitItem[], right: OutfitItem[]) {
   return left.length === right.length && left.every((item, index) => item.id === right[index]?.id);
@@ -71,14 +73,22 @@ export function OutfitEditor(
     busy.set(true);
     error.set("");
     try {
-      const result = await props.api.list(cursor, abort, {
+      const query = {
         category: next.category ?? undefined,
         type: next.type,
         season: next.seasons.join(","),
         scene: next.scene,
-      });
+      };
+      const result = await props.api.list(cursor, abort, query);
       abort.throwIfAborted();
-      const previous = cursor ? (itemPage()?.items ?? []) : [];
+      const prior = cursor ? itemPage() : null;
+      if (prior && prior.revision !== result.revision) {
+        const fresh = await props.api.list(null, abort, query);
+        abort.throwIfAborted();
+        itemPage.set(fresh);
+        return;
+      }
+      const previous = prior?.items ?? [];
       const seen = new Set(previous.map((item) => item.id));
       itemPage.set({
         ...result,
@@ -187,7 +197,6 @@ export function OutfitEditor(
           !sameItems(current.items, before.items))
       ) {
         saveState.set("changed");
-        error.set("另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本");
         return;
       }
       const currentRevision = current?.revision ?? (await props.api.bootstrap(abort)).revision;
@@ -283,10 +292,14 @@ export function OutfitEditor(
       props.onSaved(result.id);
     } catch (cause) {
       if (abort.aborted) return;
-      if (submitted && cause instanceof ApiError && cause.code === "REVISION_CONFLICT") {
+      if (submitted && cause instanceof ApiError && cause.code === mutationConflictCodes.revision) {
         saveState.set("stale");
         error.set("衣橱已有更新。修改内容已保留，请先核对版本");
-      } else if (submitted && cause instanceof ApiError && cause.code === "ASSET_UNAVAILABLE") {
+      } else if (
+        submitted &&
+        cause instanceof ApiError &&
+        cause.code === mutationConflictCodes.asset
+      ) {
         const pending = photo();
         if (pending?.ready) photo.set({ ...pending, ready: undefined, slot: undefined });
         error.set(cause.message);
@@ -360,6 +373,11 @@ export function OutfitEditor(
           <Action label="移除效果图" onPress={() => setPhoto(null)} disabled={disabled()} />
         ) : null}
       </View>
+      {saveState() === "changed" ? (
+        <Text role="alert" class="text-[#9A332D]">
+          {modifiedElsewhere}
+        </Text>
+      ) : null}
       {error() ? (
         <Text role="alert" class="text-[#9A332D]">
           {error()}
