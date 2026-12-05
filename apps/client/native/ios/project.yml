@@ -1,0 +1,55 @@
+name: PaletteNative
+options:
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CODE_SIGNING_ALLOWED: NO
+    ARCHS: arm64
+    SWIFT_STRICT_CONCURRENCY: complete
+targets:
+  PaletteNative:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - path: .local/ClientBundle
+        type: folder
+    dependencies:
+      - framework: .local/NativeShell.xcframework
+        embed: false
+      - sdk: Network.framework
+    info:
+      path: .local/Info.plist
+      properties:
+        CFBundleDisplayName: Palette 衣谱
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Palette
+                UISceneDelegateClassName: "$(PRODUCT_MODULE_NAME).PaletteScene"
+        NSCameraUsageDescription: 拍摄要录入衣橱的衣物。
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.palette.nsh.dev
+        "CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]": YES
+        "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-"
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Simulator.entitlements
+  PaletteNativeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+      - path: .local/Accounts.json
+        optional: true
+    dependencies:
+      - target: PaletteNative
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.palette.nsh.dev.uitest

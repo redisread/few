@@ -1,0 +1,65 @@
+import { host, platform } from "nsh";
+import { renderWebPhoto } from "./web-media.js";
+
+const byteString = (bytes: Uint8Array) => {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+};
+const fromBase64 = (value: string) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+
+export const isWeb = platform.os === "web";
+
+export async function send(path: string, init: RequestInit): Promise<Response> {
+  if (isWeb) return fetch(path, { ...init, credentials: "same-origin" });
+  init.signal?.throwIfAborted();
+  const content = init.body;
+  const data = content instanceof Uint8Array ? byteString(content) : content;
+  const result = await host.call(
+    "palette.http",
+    {
+      path,
+      method: init.method,
+      contentType: new Headers(init.headers).get("Content-Type"),
+      body: data,
+    },
+    { timeout: content instanceof Uint8Array ? 60_000 : 15_000 },
+  );
+  init.signal?.throwIfAborted();
+  if (
+    !result ||
+    typeof result !== "object" ||
+    !("status" in result) ||
+    typeof result.status !== "number" ||
+    !("type" in result) ||
+    typeof result.type !== "string" ||
+    !("data" in result) ||
+    typeof result.data !== "string"
+  ) {
+    throw new Error("原生安全连接不可用");
+  }
+  const bytes = fromBase64(result.data);
+  return new Response(bytes.length ? bytes : null, {
+    status: result.status,
+    headers: { "Content-Type": result.type },
+  });
+}
+
+export async function renderPhoto(file: Blob, turns: number, square: boolean): Promise<Blob> {
+  if (isWeb) return renderWebPhoto(file, turns, square);
+  const data = byteString(new Uint8Array(await file.arrayBuffer()));
+  const result = await host.call("palette.photo", { data, turns, square });
+  if (typeof result !== "string") throw new Error("原生图片处理不可用");
+  return new Blob([fromBase64(result)], { type: "image/jpeg" });
+}
+
+export function connectionAvailable() {
+  return isWeb || host.available();
+}
+
+export async function capturePhoto(): Promise<Blob[]> {
+  const result = await host.call("palette.camera", null, { timeout: 0 });
+  if (result === null) return [];
+  if (typeof result !== "string") throw new Error("相机不可用");
+  return [new Blob([fromBase64(result)], { type: "image/jpeg" })];
+}

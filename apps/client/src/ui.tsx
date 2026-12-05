@@ -1,0 +1,68 @@
+import { type AccessibilityRole, Text, View } from "nsh";
+
+// NSH maps its native header role to heading semantics on the Web.
+export const headerRole: AccessibilityRole = "header";
+
+import { Input } from "nsh/base";
+
+export function Action(props: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  primary?: boolean;
+}) {
+  return (
+    <View
+      role="button"
+      accessibilityLabel={props.label}
+      accessibilityState={{ disabled: props.disabled ?? false }}
+      onPress={() => {
+        if (!props.disabled) props.onPress();
+      }}
+      class={
+        props.primary
+          ? "rounded-xl px-4 py-3 bg-[#234547] active:bg-[#192F31]"
+          : "rounded-xl px-4 py-3 border border-[#CBCBC1] bg-[#FFFEF9] active:bg-[#E9ECE3]"
+      }
+      style={{ opacity: props.disabled ? 0.5 : 1 }}
+    >
+      <Text class={props.primary ? "font-semibold text-white" : "font-semibold text-[#234547]"}>
+        {props.label}
+      </Text>
+    </View>
+  );
+}
+
+export function Field(props: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  kind?: "email" | "password";
+  disabled?: boolean;
+  limit?: number;
+  onSubmit?: () => void;
+}) {
+  return (
+    <View class="gap-2">
+      <Text class="font-medium text-[#263032]">{props.label}</Text>
+      <Input
+        accessibilityLabel={props.label}
+        testID={props.kind ? `palette-input-${props.kind}` : undefined}
+        value={props.value}
+        onChange={(e) => props.onChange(e.value)}
+        onSubmit={props.onSubmit}
+        returnKeyType={props.onSubmit ? "go" : undefined}
+        readonly={props.disabled}
+        masked={props.kind === "password"}
+        keyboardType={props.kind === "email" ? "email-address" : "default"}
+        autoCapitalize={props.kind ? "none" : "sentences"}
+        autoCorrect={!props.kind}
+        autoComplete={
+          props.kind === "email" ? "email" : props.kind === "password" ? "current-password" : "off"
+        }
+        maxLength={props.limit}
+        class="min-h-12 rounded-xl border border-[#CBCBC1] bg-[#FFFEF9] px-3 text-base text-[#20282A]"
+      />
+    </View>
+  );
+}

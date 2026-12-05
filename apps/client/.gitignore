@@ -1,0 +1,9 @@
+.nsh/
+target/
+native/ios/.local/
+native/ios/*.xcodeproj/
+native/android/.gradle/
+native/android/local.properties
+native/android/app/build/
+native/android/app/libs/
+native/android/app/src/main/assets/nsh/
