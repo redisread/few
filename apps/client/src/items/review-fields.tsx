@@ -1,4 +1,3 @@
-import type { Scene } from "@palette/api/item-contracts";
 import { Image, Text, View } from "nsh";
 import { Action, headerRole } from "../ui.tsx";
 import type { ItemEditFields } from "./edit-input.ts";
@@ -11,10 +10,11 @@ import {
   itemFieldValue,
   itemSceneName,
 } from "./edit-review.ts";
+import type { ItemScene } from "./scenes.ts";
 
 export function ItemFacts(props: {
   fields: ItemEditFields;
-  scenes: Scene[];
+  scenes: ItemScene[];
   scenesLoading: boolean;
   onRetryScenes: () => void;
 }) {
@@ -84,7 +84,7 @@ export function ReviewItemChanges(props: {
   draft: ItemEditFields;
   latest: ItemEditFields;
   changes: { field: ItemField; conflict: boolean }[];
-  scenes: Scene[];
+  scenes: ItemScene[];
   choices: FieldChoices;
   onChoose: (field: ItemField, choice: ConflictChoice) => void;
   sceneNamesMissing: boolean;

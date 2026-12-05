@@ -37,6 +37,7 @@ export function Action(props: {
 
 export function Field(props: {
   label: string;
+  testID?: string;
   value: string;
   onChange: (value: string) => void;
   kind?: "email" | "password";
@@ -50,7 +51,7 @@ export function Field(props: {
       <Text class="font-medium text-[#263032]">{props.label}</Text>
       <Input
         accessibilityLabel={props.label}
-        testID={props.kind ? `palette-input-${props.kind}` : undefined}
+        testID={props.testID ?? (props.kind ? `palette-input-${props.kind}` : undefined)}
         value={props.value}
         onChange={(e) => props.onChange(e.value)}
         onSubmit={props.onSubmit}

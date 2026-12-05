@@ -210,32 +210,33 @@ final class SessionSmokeTests: XCTestCase {
         let first = "Hiking " + suffix
         let second = "Travel " + suffix
 
-        func enter(_ label: String, _ value: String) {
-            let field = app.textFields[label]
-            XCTAssertTrue(field.waitForExistence(timeout: 15), label)
+        func enter(_ id: String, _ value: String) throws {
+            let field = app.descendants(matching: .any)[id].firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 15), id)
+            _ = try XCTUnwrap(field.exists ? field : nil, id)
             for _ in 0..<5 where !field.isHittable {
                 app.swipeUp()
             }
-            XCTAssertTrue(field.isHittable, label)
+            XCTAssertTrue(field.isHittable, id)
             field.tap()
             field.typeText(value + "\n")
         }
 
-        func create(_ scene: String) {
+        func create(_ scene: String) throws {
             tapButton("新增场景", in: app)
-            enter("场景名称", scene)
+            try enter("palette-input-scene-name", scene)
             XCTAssertTrue(app.buttons[scene].waitForExistence(timeout: 15))
             tapButton("保存衣物", in: app)
             XCTAssertTrue(app.staticTexts[scene].waitForExistence(timeout: 15))
         }
 
         tapButton("录入衣物", in: app)
-        enter("衣物名称", item)
+        try enter("palette-input-item-name", item)
         tapButton("选择衣物类型", in: app)
         tapButton("上装 · 衬衫", in: app)
-        create(first)
+        try create(first)
         tapButton("编辑衣物", in: app)
-        create(second)
+        try create(second)
         tapButton("返回衣橱", in: app, scrollDown: false)
         tapButton(item, in: app)
         XCTAssertTrue(app.staticTexts[first].waitForExistence(timeout: 15))

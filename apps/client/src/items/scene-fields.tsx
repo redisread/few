@@ -1,3 +1,4 @@
+import { MAX_SCENE_NAME_LENGTH } from "@palette/api/item-contracts";
 import { Text, View } from "nsh";
 import { Action, Field, headerRole } from "../ui.tsx";
 import type { createItemScenes } from "./scenes.ts";
@@ -48,7 +49,8 @@ export function ItemSceneFields(props: {
         <View class="gap-2">
           <Field
             label="场景名称"
-            limit={40}
+            testID="palette-input-scene-name"
+            limit={MAX_SCENE_NAME_LENGTH}
             value={draft.name()}
             onChange={draft.name.set}
             disabled={props.disabled || !!draft.uncertain()}

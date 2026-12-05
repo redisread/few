@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "../src/api.ts";
-import { itemFields, parseItemFields } from "../src/items/edit-input.ts";
+import {
+  canAdvanceAfterSceneCreation,
+  itemFields,
+  parseItemFields,
+} from "../src/items/edit-input.ts";
 import { mergeItemFields } from "../src/items/edit-review.ts";
 import { choicesForPlan } from "../src/items/type-choices.ts";
 import { uploadPhotos } from "../src/upload.ts";
@@ -462,4 +466,10 @@ test("creates a scene with the current owner and the observed wardrobe version",
   assert.deepEqual(calls, [
     { path: "/api/scenes", method: "POST", owner: secondId, input: { revision: 7, name: "旅行" } },
   ]);
+});
+
+test("advances the item revision only for the sole confirmed scene change", () => {
+  assert.equal(canAdvanceAfterSceneCreation(7, 7, 8), true);
+  assert.equal(canAdvanceAfterSceneCreation(6, 7, 8), false);
+  assert.equal(canAdvanceAfterSceneCreation(7, 7, 9), false);
 });

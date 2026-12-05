@@ -459,6 +459,7 @@ export function Wardrobe(props: {
               </Text>
               <Field
                 label="衣物名称"
+                testID="palette-input-item-name"
                 limit={100}
                 value={name()}
                 onChange={name.set}

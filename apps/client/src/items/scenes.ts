@@ -1,14 +1,17 @@
 import { mutationConflictCodes } from "@palette/api/http";
 import {
-  type Bootstrap,
+  MAX_SCENE_NAME_LENGTH,
   MAX_SCENES,
+  type Scene,
   sceneInputSchema,
-  sceneNameKey,
 } from "@palette/api/item-contracts";
 import { MAX_ITEM_SCENES } from "@palette/api/item-input";
+import { sceneNameKey } from "@palette/domain/scenes";
 import { signal } from "nsh";
 import { ApiError, type Client } from "../api.ts";
 import { isAccountError } from "../owner.ts";
+
+export type ItemScene = Pick<Scene, "id" | "name">;
 
 export function createItemScenes(props: {
   api: Client;
@@ -20,7 +23,7 @@ export function createItemScenes(props: {
   onBusy: (value: boolean) => void;
   onAccountChange: () => void;
 }) {
-  const catalog = signal<Bootstrap | null>(null);
+  const catalog = signal<{ revision: number; scenes: ItemScene[] } | null>(null);
   const loading = signal(false);
   const creating = signal(false);
   const open = signal(false);
@@ -74,12 +77,13 @@ export function createItemScenes(props: {
       error.set(`一件衣物最多可选 ${MAX_ITEM_SCENES} 个场景。`);
       return;
     }
+    notice.set("");
     if (!open()) error.set("");
   }
 
   function selectCreated(id: string, before: number, after: number) {
     if (!props.selected().includes(id)) props.onSelect([...props.selected(), id]);
-    if (after === before + 1) props.onRevision?.(before, after);
+    props.onRevision?.(before, after);
     uncertain.set(null);
     name.set("");
     error.set("");
@@ -112,7 +116,9 @@ export function createItemScenes(props: {
     const value = sceneInputSchema.shape.name.safeParse(name());
     if (!uncertain()) {
       if (!value.success || !sceneNameKey(value.data)) {
-        error.set(name().trim() ? "场景名称须在 40 字以内。" : "请填写场景名称。");
+        error.set(
+          name().trim() ? `场景名称须在 ${MAX_SCENE_NAME_LENGTH} 字以内。` : "请填写场景名称。",
+        );
         return;
       }
       if (props.selected().length >= MAX_ITEM_SCENES) {
@@ -139,10 +145,9 @@ export function createItemScenes(props: {
       if (!value.success) return;
       const created = await props.api.createScene(current.revision, value.data, props.abort);
       props.abort.throwIfAborted();
-      const sortOrder = (current.scenes.at(-1)?.sortOrder ?? -1) + 1;
       catalog.set({
         revision: created.revision,
-        scenes: [...current.scenes, { id: created.id, name: value.data, sortOrder }],
+        scenes: [...current.scenes, { id: created.id, name: value.data }],
       });
       selectCreated(created.id, current.revision, created.revision);
     } catch (cause) {

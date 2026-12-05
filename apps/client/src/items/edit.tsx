@@ -7,7 +7,7 @@ import { observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
 import { Action, headerRole } from "../ui.tsx";
 import { EditItemFields } from "./edit-fields.tsx";
-import { itemFields, parseItemFields } from "./edit-input.ts";
+import { canAdvanceAfterSceneCreation, itemFields, parseItemFields } from "./edit-input.ts";
 import { createEditPhotos, EditPhotos, photoPreview } from "./edit-photos.tsx";
 import { type ConflictChoice, type FieldChoices, mergeItemFields } from "./edit-review.ts";
 import { ReviewItemChanges } from "./review-fields.tsx";
@@ -92,7 +92,7 @@ export function ItemEditor(props: {
     onSelect: (sceneIds) => fields.update((current) => ({ ...current, sceneIds })),
     onRevision: (before, after) => {
       // Scene creation only advances an item baseline when it accounts for the entire revision change.
-      if (revision() === before) revision.set(after);
+      if (canAdvanceAfterSceneCreation(revision(), before, after)) revision.set(after);
     },
     onBusy: setBusy,
     onAccountChange: props.onAccountChange,
