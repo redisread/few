@@ -403,10 +403,10 @@ final class SessionSmokeTests: XCTestCase {
         password.typeText("\n")
         XCTAssertTrue(app.staticTexts["验证邮箱"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["我的衣橱"].exists)
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for label in ["以后", "Not Now"] {
-            let later = springboard.buttons[label]
-            if later.waitForExistence(timeout: 1) { later.tap(); break }
+        if !app.buttons["返回登录"].isHittable {
+            // iOS may overlay the system save-password sheet without exposing
+            // its “Later” button in the app's accessibility tree.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.615)).tap()
         }
         tapButton("返回登录", in: app, scrollDown: false)
         try login(app, email: accounts.first, password: accounts.password)
