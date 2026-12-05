@@ -1,0 +1,13 @@
+{
+  "name": "Palette 衣谱",
+  "id": "com.jiahongw.palette.nsh",
+  "version": "0.1.0",
+  "build": 1,
+  "capabilities": {
+    "picker": true,
+    "host": ["palette.http", "palette.photo", "palette.camera"],
+    "network": {
+      "http": [{ "host": "localhost", "port": 5191, "scheme": "http", "pathPrefix": "/api" }]
+    }
+  }
+}

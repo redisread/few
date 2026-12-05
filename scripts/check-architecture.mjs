@@ -96,6 +96,9 @@ function checkImports(entries, runtime) {
   return seen.size;
 }
 
-const clientCount = checkImports([...files("apps/web"), ...files("apps/mobile")], "client");
+const nshEntry = "apps/client/App.tsx";
+const clientEntries = [...files("apps/web"), ...files("apps/mobile")];
+if (isFile(nshEntry)) clientEntries.push(nshEntry);
+const clientCount = checkImports(clientEntries, "client");
 const workerCount = checkImports(files("apps/worker/src"), "worker");
 console.log(`Architecture checked: ${clientCount} client modules, ${workerCount} Worker modules.`);

@@ -1,0 +1,191 @@
+import Foundation
+import Security
+
+enum BridgeError: Error, LocalizedError {
+    case invalidRequest, badResponse, unavailable, busy
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidRequest: return "无法处理本次请求"
+        case .badResponse: return "本地服务返回结果无法确认"
+        case .unavailable: return "当前设备无法完成此操作"
+        case .busy: return "正在处理账号请求"
+        }
+    }
+}
+
+private final class RejectRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
+    }
+}
+
+private struct SessionKeychain {
+    private let key: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "com.jiahongw.palette.nsh.session",
+        kSecAttrAccount as String: "http://localhost:5191",
+    ]
+
+    func read() throws -> String? {
+        var request = key
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(request as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let bytes = result as? Data,
+              let cookie = String(data: bytes, encoding: .utf8) else { throw BridgeError.unavailable }
+        return cookie
+    }
+
+    func write(_ value: String) throws {
+        let attributes = [kSecValueData as String: Data(value.utf8)]
+        let update = SecItemUpdate(key as CFDictionary, attributes as CFDictionary)
+        if update == errSecSuccess { return }
+        guard update == errSecItemNotFound else { throw BridgeError.unavailable }
+        var entry = key
+        entry[kSecValueData as String] = Data(value.utf8)
+        entry[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        guard SecItemAdd(entry as CFDictionary, nil) == errSecSuccess else { throw BridgeError.unavailable }
+    }
+
+    func remove() throws {
+        let status = SecItemDelete(key as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw BridgeError.unavailable }
+    }
+}
+
+@MainActor
+final class PaletteTransport {
+    private let origin = "http://localhost:5191"
+    private let keychain = SessionKeychain()
+    private var changingAccount = false
+    private var generation = 0
+    private let network: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.httpShouldSetCookies = false
+        config.httpCookieStorage = nil
+        config.urlCache = nil
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.timeoutIntervalForResource = 60
+        return URLSession(configuration: config, delegate: RejectRedirect(), delegateQueue: nil)
+    }()
+
+    func send(_ input: Any?) async throws -> [String: Any] {
+        guard let fields = input as? [String: Any],
+              let path = fields["path"] as? String,
+              let method = fields["method"] as? String,
+              let relative = URLComponents(string: path),
+              relative.host == nil, relative.scheme == nil, relative.fragment == nil,
+              allowed(method, relative.path),
+              let url = URL(string: origin + path), url.host == "localhost", url.port == 5191
+        else { throw BridgeError.invalidRequest }
+
+        let signingIn = relative.path == "/api/auth/sign-in/email"
+        let signingOut = relative.path == "/api/auth/sign-out"
+        let changesAccount = signingIn || signingOut
+        guard !changingAccount else { throw BridgeError.busy }
+        if changesAccount {
+            changingAccount = true
+            generation += 1
+        }
+        defer { if changesAccount { changingAccount = false } }
+        let requestGeneration = generation
+
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue("no-cache, no-store", forHTTPHeaderField: "Cache-Control")
+        if !signingIn, let cookie = try keychain.read() {
+            request.setValue(cookie, forHTTPHeaderField: "Cookie")
+        }
+        if method != "GET" {
+            request.setValue(origin, forHTTPHeaderField: "Origin")
+            let type = fields["contentType"] as? String
+            guard let input = fields["body"] as? String else { throw BridgeError.invalidRequest }
+            if method == "PUT" {
+                guard type == "image/jpeg", let bytes = Data(base64Encoded: input),
+                      bytes.count <= 8 * 1024 * 1024 else { throw BridgeError.invalidRequest }
+                request.httpBody = bytes
+                request.timeoutInterval = 60
+            } else {
+                guard type == "application/json", input.utf8.count <= 32 * 1024 else {
+                    throw BridgeError.invalidRequest
+                }
+                request.httpBody = Data(input.utf8)
+                request.timeoutInterval = 15
+            }
+            request.setValue(type, forHTTPHeaderField: "Content-Type")
+        } else {
+            request.timeoutInterval = 15
+        }
+
+        let (body, raw) = try await network.data(for: request)
+        guard requestGeneration == generation, let reply = raw as? HTTPURLResponse,
+              reply.statusCode < 300 || reply.statusCode >= 400,
+              body.count <= 8 * 1024 * 1024 else { throw BridgeError.badResponse }
+
+        if (200..<300).contains(reply.statusCode) {
+            if signingIn {
+                guard let headers = reply.allHeaderFields as? [String: String],
+                      let cookie = HTTPCookie.cookies(withResponseHeaderFields: headers, for: url)
+                        .first(where: { $0.name == "better-auth.session_token" && $0.isHTTPOnly })
+                else { throw BridgeError.badResponse }
+                try keychain.write("\(cookie.name)=\(cookie.value)")
+            } else if signingOut {
+                try keychain.remove()
+            }
+        }
+        var result = body
+        if (200..<300).contains(reply.statusCode) {
+            if changesAccount {
+                result = Data()
+            } else if relative.path == "/api/auth/get-session" {
+                let decoded = try JSONSerialization.jsonObject(with: body, options: .fragmentsAllowed)
+                if decoded is NSNull {
+                    result = Data("null".utf8)
+                } else {
+                    guard let envelope = decoded as? [String: Any],
+                          let user = envelope["user"] as? [String: Any],
+                          let id = user["id"] as? String,
+                          let verified = user["emailVerified"] as? Bool else {
+                        throw BridgeError.badResponse
+                    }
+                    result = try JSONSerialization.data(withJSONObject: [
+                        "user": ["id": id, "emailVerified": verified],
+                    ])
+                }
+            }
+        }
+        return [
+            "status": reply.statusCode,
+            "type": reply.mimeType ?? "application/octet-stream",
+            "data": result.base64EncodedString(),
+        ]
+    }
+
+    private func allowed(_ method: String, _ path: String) -> Bool {
+        switch (method, path) {
+        case ("POST", "/api/auth/sign-in/email"), ("POST", "/api/auth/sign-out"),
+             ("GET", "/api/auth/get-session"), ("GET", "/api/items"),
+             ("POST", "/api/bootstrap"), ("POST", "/api/items"), ("POST", "/api/assets"):
+            return true
+        default:
+            let parts = path.split(separator: "/")
+            if parts.count == 3, parts[0] == "api", parts[1] == "items", method == "GET" {
+                return UUID(uuidString: String(parts[2])) != nil
+            }
+            if parts.count == 4, parts[0] == "api", parts[1] == "assets", parts[3] == "content",
+               method == "GET" || method == "PUT" {
+                return UUID(uuidString: String(parts[2])) != nil
+            }
+            return false
+        }
+    }
+}

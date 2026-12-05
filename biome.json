@@ -37,7 +37,11 @@
       "!apps/mobile/ios/**",
       "!apps/mobile/android/**",
       "!apps/mobile/.expo/**",
-      "!apps/mobile/expo-env.d.ts"
+      "!apps/mobile/expo-env.d.ts",
+      "!apps/client/.nsh",
+      "!apps/client/native/ios/.local",
+      "!apps/client/native/android/app/src/main/assets/nsh",
+      "!apps/client/native/android/app/build"
     ]
   }
 }
