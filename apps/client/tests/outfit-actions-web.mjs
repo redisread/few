@@ -73,6 +73,7 @@ const photoURL = `${origin}${localApiPrefix}/api/assets/${imageId}/content`;
 const copyName = `${name}（副本）`;
 const copyFromCard = `复制穿搭，${name}`;
 const pendingResponse = Promise.withResolvers();
+const droppedResponse = Promise.withResolvers();
 
 const server = await serveWeb(dist);
 const browser = await chromium.launch();
@@ -191,8 +192,11 @@ try {
   await button("返回穿搭列表").click();
   await button("收藏 1").click();
   assert.equal(await button(copyName).count(), 0, "copy does not inherit favorite");
+  const listAddress = page.url();
   await button(name).click();
   await heading(name).waitFor();
+  const sourceAddress = page.url();
+  const committedCopy = Promise.withResolvers();
   let lostCopyId;
   await page.route(
     copyURL,
@@ -200,12 +204,19 @@ try {
       const stored = await route.fetch({ maxRetries: 0 });
       assert.equal(stored.status(), 201);
       lostCopyId = (await stored.json()).id;
+      committedCopy.resolve();
+      await droppedResponse.promise;
       await route.fulfill({ status: 503 });
     },
     { times: 1 },
   );
   const lostCopy = postResponse(copyURL);
   await button("复制穿搭").dblclick();
+  await committedCopy.promise;
+  await page.goBack();
+  await expect(page).toHaveURL(listAddress);
+  await expect(button("刷新穿搭")).toBeVisible();
+  droppedResponse.resolve();
   assert.equal((await lostCopy).status(), 503);
   await expect(page.getByRole("alert")).toContainText("复制结果未确认");
   await expect(button("全部 3")).toHaveAttribute("aria-pressed", "true");
@@ -214,7 +225,8 @@ try {
   assert.notEqual(lostCopyId, source.id);
   await checkCopy(lostCopyId);
   await expect(button(copyFromCard)).toBeDisabled();
-  await button(name).click();
+  await page.goForward();
+  await expect(page).toHaveURL(sourceAddress);
   await expect(button("复制穿搭")).toBeDisabled();
   assert.equal(copyPosts, 3, "no retry after the real copy response was dropped");
   await button("返回穿搭列表").click();
@@ -246,8 +258,17 @@ try {
     },
     { times: 1 },
   );
+  await button("衣橱").click();
+  await heading("我的衣橱").waitFor();
+  const wardrobeAddress = page.url();
+  await button("穿搭").click();
   await button(copyFromCard).click();
   const lateId = await stored.promise;
+  await page.goBack();
+  await expect(page).toHaveURL(wardrobeAddress);
+  await expect(heading("我的衣橱")).toBeVisible();
+  await page.goForward();
+  await expect(button(copyFromCard)).toBeDisabled();
   const otherTab = await context.newPage();
   const otherButton = (label) => otherTab.getByRole("button", { name: label, exact: true });
   await otherTab.goto(origin);
@@ -275,6 +296,7 @@ try {
   assert.equal((await api("/api/outfits")).counts.total, 4);
   console.log("320px 收藏筛选、并发版本、复制顺序与私图、双击、回执丢失及换号隔离通过");
 } finally {
+  droppedResponse.resolve();
   pendingResponse.resolve();
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

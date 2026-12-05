@@ -114,13 +114,17 @@ export function Outfits(
     mutating.set(true);
     mutationNotice.set("");
     error.set("");
+    const initialView = screen();
     const abort = lifetime.signal;
+    if (kind === "copy") copyNeedsReview.set(true);
     try {
       if (kind === "copy") {
         const result = await props.api.copyOutfit(outfit.id, revision, abort);
         abort.throwIfAborted();
         if (result.id === outfit.id) throw new ApiError(502, "副本编号无法确认");
-        await open(result.id);
+        copyNeedsReview.set(false);
+        if (screen() === initialView) await open(result.id);
+        else await refreshActionView();
       } else {
         await props.api.setOutfitFavorite(outfit.id, revision, !outfit.isFavorite, abort);
         abort.throwIfAborted();
@@ -128,6 +132,9 @@ export function Outfits(
       }
     } catch (cause) {
       if (abort.aborted) return;
+      if (kind === "copy" && cause instanceof ApiError && cause.status < 500) {
+        copyNeedsReview.set(false);
+      }
       if (isAccountError(cause)) {
         props.onAccountChange();
       } else if (cause instanceof ApiError && cause.code === mutationConflictCodes.revision) {
@@ -135,9 +142,10 @@ export function Outfits(
         await refreshActionView();
       } else if (!(cause instanceof ApiError) || cause.status >= 500) {
         if (kind === "copy") {
-          copyNeedsReview.set(true);
-          list.set(null);
-          await showList(true, "all");
+          if (screen() === initialView || screen().kind === "list") {
+            list.set(null);
+            await showList(true, "all");
+          }
         } else {
           mutationNotice.set("收藏操作的结果未确认，请核对当前收藏状态。");
           await refreshActionView();
@@ -167,10 +175,7 @@ export function Outfits(
     const off = observeWebAddress(() => {
       const view = screen();
       const destination = outfitLocation();
-      if (mutating()) {
-        const id = view.kind === "detail" ? view.id : null;
-        if (!destination || destination.id !== id) setOutfitLocation(id, "replace");
-      } else if (view.kind === "edit") {
+      if (view.kind === "edit") {
         const id = view.outfit?.id ?? null;
         if (destination === null || destination.id !== id) setOutfitLocation(id);
       } else if (!destination) {
@@ -211,7 +216,7 @@ export function Outfits(
         </Text>
       ) : null}
       {mutationNotice() ? <Text role="alert">{mutationNotice()}</Text> : null}
-      {copyNeedsReview() ? (
+      {copyNeedsReview() && !mutating() ? (
         <Text role="alert">复制结果未确认。请先在「全部」穿搭核对是否已出现副本。</Text>
       ) : null}
       {mutating() ? <Text accessibilityLiveRegion="polite">正在更新穿搭…</Text> : null}
@@ -270,7 +275,7 @@ export function Outfits(
               }}
             />
             <Action label="刷新穿搭" onPress={() => load()} disabled={disabled()} />
-            {copyNeedsReview() && filter() === "all" && list() && !error() ? (
+            {copyNeedsReview() && !mutating() && filter() === "all" && list() && !error() ? (
               <Action
                 label="已核对副本"
                 onPress={() => copyNeedsReview.set(false)}
