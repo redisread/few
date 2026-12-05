@@ -611,3 +611,20 @@ test("favorites and copies an outfit with the shown revision and account conditi
     [`/api/outfits/${id}/copy`, "POST", { revision: 7 }, id],
   ]);
 });
+
+test("moves an outfit to trash with the preview revision and account condition", async () => {
+  const calls = [];
+  const api = createClient(async (path, init) => {
+    calls.push([
+      path,
+      init.method,
+      JSON.parse(init.body),
+      init.headers.get("x-palette-expected-owner"),
+    ]);
+    return Response.json({ revision: 8, batchId: secondId });
+  }, id);
+  assert.equal((await api.deleteOutfit(id, 7)).revision, 8);
+  await assert.rejects(async () => api.deleteOutfit("invalid", 7));
+  await assert.rejects(async () => api.deleteOutfit(id, -1));
+  assert.deepEqual(calls, [[`/api/outfits/${id}/delete`, "POST", { revision: 7 }, id]]);
+});

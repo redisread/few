@@ -2,9 +2,11 @@ import { mutationConflictCodes } from "@palette/api/http";
 import { effect, signal, Text, untracked, View } from "nsh";
 import { observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client, type OutfitFilter } from "../api.ts";
+import { LifecycleDialog } from "../lifecycle/dialog.tsx";
 import { type Navigation, observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
 import { Action, headerRole } from "../ui.tsx";
+import { OutfitTrashPanel } from "./delete.tsx";
 import { OutfitEditor } from "./editor.tsx";
 import {
   type Detail,
@@ -48,6 +50,8 @@ export function Outfits(
   const error = signal("");
   const mutating = signal(false);
   const mutationNotice = signal("");
+  const trashId = signal<string | null>(null);
+  let trashSubmitted = false;
   const copyNeedsReview = props.copyNeedsReview;
   const disabled = () => busy() || mutating();
 
@@ -107,6 +111,25 @@ export function Outfits(
     if (view.kind === "detail") return open(view.id, false);
     list.set(null);
     return load();
+  }
+
+  function previewTrash(id: string) {
+    if (disabled() || trashId()) return;
+    trashSubmitted = false;
+    trashId.set(id);
+  }
+
+  function closeTrash() {
+    if (mutating()) return;
+    trashId.set(null);
+    if (trashSubmitted) void refreshActionView();
+  }
+
+  function finishTrash(id: string) {
+    trashId.set(null);
+    const view = screen();
+    if (view.kind === "detail" && view.id === id) void showList();
+    else void refreshActionView();
   }
 
   async function act(kind: OutfitAction, outfit: OutfitRow, revision: number) {
@@ -175,6 +198,7 @@ export function Outfits(
     const off = observeWebAddress(() => {
       const view = screen();
       const destination = outfitLocation();
+      if (!mutating()) trashId.set(null);
       if (view.kind === "edit") {
         const id = view.outfit?.id ?? null;
         if (destination === null || destination.id !== id) setOutfitLocation(id);
@@ -186,6 +210,10 @@ export function Outfits(
     });
     const stopBack = observeAndroidBack(() => {
       if (mutating()) return true;
+      if (trashId()) {
+        closeTrash();
+        return true;
+      }
       if (screen().kind !== "detail") return false;
       showList();
       return true;
@@ -220,6 +248,23 @@ export function Outfits(
         <Text role="alert">复制结果未确认。请先在「全部」穿搭核对是否已出现副本。</Text>
       ) : null}
       {mutating() ? <Text accessibilityLiveRegion="polite">正在更新穿搭…</Text> : null}
+      <Each of={Array.of(trashId()).filter((id) => id !== null)} key={(id) => id}>
+        {(id) => (
+          <LifecycleDialog title="移入回收站" role="dialog" busy={mutating()} onClose={closeTrash}>
+            <OutfitTrashPanel
+              id={id()}
+              api={props.api}
+              onAccountChange={props.onAccountChange}
+              onMutation={(pending) => {
+                if (pending) trashSubmitted = true;
+                mutating.set(pending);
+              }}
+              onCancel={closeTrash}
+              onDone={() => finishTrash(id())}
+            />
+          </LifecycleDialog>
+        )}
+      </Each>
       {screen().kind === "edit" ? (
         <OutfitEditor
           api={props.api}
@@ -245,6 +290,7 @@ export function Outfits(
                   disabled={disabled()}
                   copyNeedsReview={copyNeedsReview()}
                   onAction={(kind, outfit) => act(kind, outfit, outfit.revision)}
+                  onTrash={() => previewTrash(entry().id)}
                   onEdit={(current) => screen.set({ kind: "edit", outfit: current })}
                 />
               )}
@@ -336,6 +382,7 @@ export function Outfits(
                   disabled={disabled()}
                   copyNeedsReview={copyNeedsReview()}
                   identifyOutfit
+                  onTrash={() => previewTrash(outfit().id)}
                   onAction={(kind) => {
                     const revision = list()?.revision;
                     if (revision !== undefined) void act(kind, outfit(), revision);
@@ -362,6 +409,7 @@ function OutfitActions(props: {
   disabled: boolean;
   copyNeedsReview: boolean;
   identifyOutfit?: boolean;
+  onTrash: () => void;
   onAction: (kind: OutfitAction) => void;
 }) {
   const favoriteLabel = () => (props.outfit.isFavorite ? "取消收藏" : "收藏穿搭");
@@ -381,6 +429,12 @@ function OutfitActions(props: {
         disabled={props.disabled || props.copyNeedsReview}
         onPress={() => props.onAction("copy")}
       />
+      <Action
+        label="移入回收站"
+        accessibilityLabel={accessibleLabel("移入回收站")}
+        disabled={props.disabled}
+        onPress={props.onTrash}
+      />
     </View>
   );
 }
@@ -392,6 +446,7 @@ function DetailView(
     copyNeedsReview: boolean;
     onAction: (kind: OutfitAction, outfit: Detail) => void;
     onEdit: (outfit: Detail) => void;
+    onTrash: () => void;
   },
 ) {
   return (
@@ -420,6 +475,7 @@ function DetailView(
         disabled={props.disabled}
         copyNeedsReview={props.copyNeedsReview}
         onAction={(kind) => props.onAction(kind, props.outfit)}
+        onTrash={props.onTrash}
       />
       <Action
         label="编辑穿搭"

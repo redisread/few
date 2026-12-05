@@ -39,7 +39,7 @@ const itemDetailPath = /^\/api\/items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{1
 const outfitPath = /^\/api\/outfits(?:\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/i;
 
 const outfitActionPath =
-  /^\/api\/outfits\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(favorite|copy)$/i;
+  /^\/api\/outfits\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(favorite|copy|delete)$/i;
 
 const lifecycleRead =
   /^\/api\/(?:clearances|trash\/batches|items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(?:impact|type-change)|trash\/(?:item|outfit|batch)\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/preview)$/i;

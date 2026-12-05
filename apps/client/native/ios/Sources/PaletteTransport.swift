@@ -215,7 +215,7 @@ final class PaletteTransport {
             if parts.count == 4, parts[0] == "api", parts[1] == "outfits",
                UUID(uuidString: String(parts[2])) != nil,
                path == "/" + parts.joined(separator: "/") {
-                return method == "POST" && ["favorite", "copy"].contains(String(parts[3]))
+                return method == "POST" && ["favorite", "copy", "delete"].contains(String(parts[3]))
             }
             if parts.count == 3, parts[0] == "api", parts[1] == "outfits",
                method == "GET" || method == "PATCH" {
