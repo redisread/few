@@ -119,8 +119,22 @@ try {
   await button("保存衣物").click();
   await expect(button("返回清理历史")).toBeVisible();
   await expect(page.getByText("保持两张照片", { exact: false })).toBeVisible();
+  const stackSize = await page.evaluate(() => history.length);
   await button("返回清理历史").click();
+  await expect(page).toHaveURL(/#clearances$/);
+  await button("返回衣橱").click();
+  await expect(button("清理历史")).toBeVisible();
+  assert.equal(await page.evaluate(() => history.length), stackSize);
+  await page.goForward();
+  await expect(page).toHaveURL(/#clearances$/);
   await openDetails();
+  await expect(page.getByText("保持两张照片", { exact: false })).toBeVisible();
+
+  await edit();
+  await field("备注").fill("重载时丢弃的草稿");
+  await expect(page).toHaveURL(/#edit-clearance=/);
+  await page.reload();
+  await expect(page).toHaveURL(/#clearance=/);
   await expect(page.getByText("保持两张照片", { exact: false })).toBeVisible();
   const saved = (await fixture(itemPath)).item;
   assert.equal(saved.notes, saveNote);

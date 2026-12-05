@@ -265,14 +265,20 @@ final class SessionSmokeTests: XCTestCase {
         tapButton("编辑衣物", in: app, scrollDown: false)
         tapButton("将图片 2 设为主图", in: app)
         let notes = app.descendants(matching: .any)["palette-input-item-notes"].firstMatch
-        XCTAssertTrue(notes.waitForExistence(timeout: 15))
-        for _ in 0..<5 where !notes.isHittable {
+        for _ in 0..<8 where !notes.exists || !notes.isHittable {
             app.swipeUp()
         }
         XCTAssertTrue(notes.isHittable)
         let value = "History iOS " + String(UUID().uuidString.prefix(4))
         notes.tap()
+        if let previous = app.textViews.firstMatch.value as? String, !previous.isEmpty {
+            notes.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count))
+        }
         notes.typeText(value)
+        let save = app.buttons["保存衣物"]
+        for _ in 0..<6 where !save.exists || !save.isHittable {
+            app.swipeUp()
+        }
         tapButton("保存衣物", in: app)
         XCTAssertTrue(app.staticTexts[value].waitForExistence(timeout: 15))
         tapButton("返回清理历史", in: app, scrollDown: false)

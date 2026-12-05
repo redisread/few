@@ -23,17 +23,21 @@ import { isAccountError, withOwner } from "./owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
 import { Action, Field, headerRole } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
-import { returnToPreviousWebPage } from "./web-navigation.js";
+import { rememberWebParent, returnToPreviousWebPage, returnToWebParent } from "./web-navigation.js";
 
 type ItemList = Awaited<ReturnType<Client["list"]>>;
 type Item = Awaited<ReturnType<Client["detail"]>>;
-type ItemLocation = { id: string; clearanceId?: string };
+type ItemLocation = { id: string; clearanceId?: string; temporary?: boolean };
 type Destination = ItemLocation | "history" | "other-section";
 type Photo = UploadPhoto & { url: string; file: Blob; turns: number; square: boolean };
 
 const itemUuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const itemLink = new RegExp(`^#item=(${itemUuid})$`, "i");
 const clearanceLink = new RegExp(`^#clearance=(${itemUuid}):(${itemUuid})$`, "i");
+const clearanceEditorLink = new RegExp(
+  `^#edit-clearance=(${itemUuid}):(${itemUuid}):${itemUuid}$`,
+  "i",
+);
 
 function wardrobeLocation(): ItemLocation | "history" {
   const address = isWeb ? (UrlScheme.url() ?? "") : "";
@@ -42,6 +46,8 @@ function wardrobeLocation(): ItemLocation | "history" {
   if (hash === "#clearances") return "history";
   const clearance = clearanceLink.exec(hash);
   if (clearance) return { id: clearance[1], clearanceId: clearance[2] };
+  const editor = clearanceEditorLink.exec(hash);
+  if (editor) return { id: editor[1], clearanceId: editor[2], temporary: true };
   return { id: itemLink.exec(hash)?.[1] ?? "" };
 }
 
@@ -179,7 +185,10 @@ export function Wardrobe(props: {
     detail.set(null);
     itemId.set(id);
     error.set("");
-    if (isWeb && updateAddress) UrlScheme.setUrl(itemHash(id, clearanceId), { history: "push" });
+    if (isWeb && updateAddress) {
+      UrlScheme.setUrl(itemHash(id, clearanceId), { history: "push" });
+      if (clearanceId) rememberWebParent("#clearances");
+    }
     if (!id) {
       await refresh();
       return;
@@ -226,12 +235,18 @@ export function Wardrobe(props: {
   function pushItemEditor(item: Item) {
     if (isWeb) {
       const location = wardrobeLocation();
+      const clearanceId = historyRecord();
       itemEditFollowsDetail =
         location !== "history" &&
+        !location.temporary &&
         location.id === item.id &&
-        location.clearanceId === historyRecord();
-      // Distinguish this temporary screen from the preceding detail in browser history.
-      UrlScheme.setUrl(`#edit-item=${crypto.randomUUID()}`, { history: "push" });
+        location.clearanceId === clearanceId;
+      // Keep the history record address recoverable while the draft remains temporary.
+      const draftId = crypto.randomUUID();
+      const hash = clearanceId
+        ? `#edit-clearance=${item.id}:${clearanceId}:${draftId}`
+        : `#edit-item=${draftId}`;
+      UrlScheme.setUrl(hash, { history: "push" });
     }
   }
 
@@ -265,23 +280,51 @@ export function Wardrobe(props: {
     }
   }
 
-  function openHistory(updateAddress = true) {
+  function showHistory() {
     if (itemId()) void open("", false);
-    if (isWeb && updateAddress) UrlScheme.setUrl("#clearances", { history: "push" });
     lifecycle.set("history");
+  }
+
+  function startHistory() {
+    if (isWeb) {
+      UrlScheme.setUrl("#clearances", { history: "push" });
+      rememberWebParent("#");
+    }
+    showHistory();
+  }
+
+  function returnToHistory() {
+    if (isWeb) {
+      if (returnToWebParent("#clearances")) return;
+      UrlScheme.setUrl("#clearances", { history: "replace" });
+    }
+    showHistory();
   }
 
   function closeLifecycle() {
     if (lifecycleBusy()) return;
-    if (!itemId()) void open("");
-    else lifecycle.set(null);
+    if (lifecycle() === "history") {
+      if (isWeb) {
+        if (returnToWebParent("#")) return;
+        UrlScheme.setUrl("#", { history: "replace" });
+      }
+      void open("", false);
+    } else lifecycle.set(null);
+  }
+
+  function openLocation(location: ItemLocation | "history") {
+    if (location === "history") showHistory();
+    else {
+      if (isWeb && location.temporary)
+        UrlScheme.setUrl(itemHash(location.id, location.clearanceId), { history: "replace" });
+      void open(location.id, false, location.clearanceId);
+    }
   }
 
   function navigate(destination: Destination) {
     props.onFinishCreation(false);
     if (destination === "other-section") props.navigation.followAddress();
-    else if (destination === "history") openHistory(false);
-    else void open(destination.id, false, destination.clearanceId);
+    else openLocation(destination);
   }
 
   function restoreEditorAddress() {
@@ -434,9 +477,7 @@ export function Wardrobe(props: {
   effect(() => {
     untracked(() => {
       if (!props.fromStats) void refresh();
-      const id = itemId();
-      if (initialLocation === "history") openHistory(false);
-      else if (id) void open(id, false, initialLocation.clearanceId);
+      if (initialLocation === "history" || initialLocation.id) openLocation(initialLocation);
     });
     const stopNavigation = observeWebAddress(() => {
       const destination: Destination =
@@ -474,7 +515,7 @@ export function Wardrobe(props: {
         return true;
       }
       if (!itemId()) return false;
-      if (historyRecord()) openHistory();
+      if (historyRecord()) returnToHistory();
       else void open("");
       return true;
     });
@@ -659,7 +700,7 @@ export function Wardrobe(props: {
           ) : itemId() ? (
             <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
               {historyRecord() ? (
-                <Action label="返回清理历史" onPress={() => openHistory()} />
+                <Action label="返回清理历史" onPress={returnToHistory} />
               ) : (
                 <Action label="返回衣橱" onPress={() => open("")} />
               )}
@@ -760,7 +801,7 @@ export function Wardrobe(props: {
                   }}
                   primary
                 />
-                <Action label="清理历史" onPress={() => openHistory()} disabled={busy()} />
+                <Action label="清理历史" onPress={startHistory} disabled={busy()} />
                 <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
               </View>
               {!list() && busy() ? (
