@@ -45,7 +45,13 @@ const { id: outfit, revision: start } = await api("/api/outfits", {
   revision,
   outfit: { name: "测试通勤组合", itemIds: [top, trousers] },
 });
-revision = start;
+({ revision } = await api(`/api/items/${trousers}/clearance`, {
+  revision: start,
+  clearedOn: "2026-12-05",
+  disposition: "other",
+  reason: "",
+}));
+assert.equal((await api(`/api/outfits/${outfit}`)).outfit.status, "invalid");
 
 const browser = await chromium.launch();
 let server;
@@ -74,12 +80,12 @@ try {
   await secondTabLogout.waitFor();
   await button("回收测试衬衫").click();
   await button("清理衣物").click();
-  await text("以下 1 套穿搭将失效").waitFor();
+  await text("关联 1 套穿搭，清理后新增失效 0 套。").waitFor();
   await text("测试通勤组合").waitFor();
   await button("捐赠").click();
   const reason = page.locator("input").and(page.getByLabel("清理原因（选填）", { exact: true }));
   await reason.fill("尺码不合");
-  await item("其他端新增", "top_shirt");
+  await api(`/api/items/${trousers}/clearance/restore`, { revision });
   const conflict = page.waitForResponse(
     (response) =>
       response.url().endsWith(`/api/items/${top}/clearance`) && response.status() === 409,
@@ -89,6 +95,7 @@ try {
   await button("重新读取并确认影响").waitFor();
   assert.equal(await button("确认清理").count(), 0);
   await button("重新读取并确认影响").click();
+  await text("关联 1 套穿搭，清理后新增失效 1 套。").waitFor();
   await reason.waitFor();
   assert.equal(await reason.inputValue(), "尺码不合");
   assert.equal(await button("捐赠").getAttribute("aria-pressed"), "true");
@@ -101,7 +108,7 @@ try {
   await button("恢复为在用").click();
   await text("暂无已清理衣物").waitFor();
   await button("全部记录").click();
-  await text("已恢复为在用").waitFor();
+  await text("已恢复为在用").nth(1).waitFor();
   await button("返回衣橱").click();
   await button("回收测试衬衫").click();
   await button("清理衣物").click();

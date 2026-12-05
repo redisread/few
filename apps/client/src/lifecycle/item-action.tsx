@@ -115,7 +115,7 @@ export function ItemActionPanel(
             {row().outfits.length ? (
               <Text>
                 {props.action === "clear"
-                  ? `以下 ${row().outfits.length} 套穿搭将失效`
+                  ? `关联 ${row().outfits.length} 套穿搭，清理后新增失效 ${row().outfits.filter((outfit) => outfit.status !== "invalid").length} 套。`
                   : props.action === "delete"
                     ? `以下 ${row().outfits.length} 套穿搭也会移入回收站`
                     : `以下 ${row().outfits.length} 套穿搭会重新判断状态`}
