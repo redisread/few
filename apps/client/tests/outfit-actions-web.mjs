@@ -201,21 +201,25 @@ try {
   await page.route(
     copyURL,
     async (route) => {
-      const stored = await route.fetch({ maxRetries: 0 });
-      assert.equal(stored.status(), 201);
-      lostCopyId = (await stored.json()).id;
-      committedCopy.resolve();
-      await droppedResponse.promise;
-      await route.fulfill({ status: 503 });
+      try {
+        const stored = await route.fetch({ maxRetries: 0 });
+        assert.equal(stored.status(), 201);
+        lostCopyId = (await stored.json()).id;
+        committedCopy.resolve();
+        await droppedResponse.promise;
+        await route.fulfill({ status: 503 });
+      } catch (cause) {
+        committedCopy.reject(cause);
+        await route.abort().catch(() => {});
+      }
     },
     { times: 1 },
   );
-  const lostCopy = postResponse(copyURL);
-  await button("复制穿搭").dblclick();
-  await committedCopy.promise;
+  await Promise.all([button("复制穿搭").dblclick(), committedCopy.promise]);
   await page.goBack();
   await expect(page).toHaveURL(listAddress);
   await expect(button("刷新穿搭")).toBeVisible();
+  const lostCopy = postResponse(copyURL);
   droppedResponse.resolve();
   assert.equal((await lostCopy).status(), 503);
   await expect(page.getByRole("alert")).toContainText("复制结果未确认");
@@ -262,8 +266,7 @@ try {
   await heading("我的衣橱").waitFor();
   const wardrobeAddress = page.url();
   await button("穿搭").click();
-  await button(copyFromCard).click();
-  const lateId = await stored.promise;
+  const [, lateId] = await Promise.all([button(copyFromCard).click(), stored.promise]);
   await page.goBack();
   await expect(page).toHaveURL(wardrobeAddress);
   await expect(heading("我的衣橱")).toBeVisible();
