@@ -89,7 +89,9 @@ final class PaletteTransport {
         else { throw BridgeError.invalidRequest }
 
         let signingIn = relative.path == "/api/auth/sign-in/email"
-        let emailVerification = ["/api/auth/sign-up/email", "/api/auth/send-verification-email"].contains(relative.path)
+        let sessionlessAuth = [
+            "/api/auth/sign-up/email", "/api/auth/send-verification-email", "/api/auth/request-password-reset"
+        ].contains(relative.path)
         let signingOut = relative.path == "/api/auth/sign-out"
         let changesAccount = signingIn || signingOut
         guard !changingAccount else { throw BridgeError.busy }
@@ -109,7 +111,7 @@ final class PaletteTransport {
             }
             request.setValue(owner, forHTTPHeaderField: "X-Palette-Expected-Owner")
         }
-        if !signingIn, !emailVerification, let cookie = try keychain.read() {
+        if !signingIn, !sessionlessAuth, let cookie = try keychain.read() {
             request.setValue(cookie, forHTTPHeaderField: "Cookie")
         }
         if method != "GET" {
@@ -151,7 +153,7 @@ final class PaletteTransport {
         }
         var result = body
         if (200..<300).contains(reply.statusCode) {
-            if changesAccount || emailVerification || relative.path == "/api/auth/update-user" {
+            if changesAccount || sessionlessAuth || relative.path == "/api/auth/update-user" {
                 result = Data()
             } else if relative.path == "/api/auth/get-session" {
                 let decoded = try JSONSerialization.jsonObject(with: body, options: .fragmentsAllowed)
@@ -183,6 +185,7 @@ final class PaletteTransport {
             return true
         case ("POST", "/api/auth/sign-in/email"), ("POST", "/api/auth/sign-out"),
              ("POST", "/api/auth/sign-up/email"), ("POST", "/api/auth/send-verification-email"),
+             ("POST", "/api/auth/request-password-reset"),
              ("GET", "/api/auth/get-session"), ("GET", "/api/items"),
              ("POST", "/api/bootstrap"), ("POST", "/api/items"), ("POST", "/api/assets"),
              ("GET", "/api/outfits"), ("POST", "/api/outfits"),

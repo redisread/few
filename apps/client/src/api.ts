@@ -140,6 +140,14 @@ export function createClient(send: Send, expectedOwner?: string) {
       await expectOk(reply);
       await reply.body?.cancel();
     },
+    async requestPasswordReset(email: string, signal?: AbortSignal) {
+      const reply = await response(
+        "/api/auth/request-password-reset",
+        post({ email: email.trim(), redirectTo: "/reset-password" }, signal),
+      );
+      await expectOk(reply);
+      await reply.body?.cancel();
+    },
     async signIn(email: string, password: string, signal?: AbortSignal) {
       const reply = await response(
         "/api/auth/sign-in/email",

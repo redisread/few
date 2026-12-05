@@ -16,9 +16,11 @@ corepack pnpm dev --port 5191
 
 旧 Web 在 `http://localhost:5191`，NSH Web 通过下方命令绑定 `http://palette-nsh.localhost:5192`。NSH 登录 Cookie 使用单独的名称和代理路径，旧 Web 即使用回环 IP 打开也不会收到 NSH 会话。NSH 会拒绝从其他地址启动，旧 Web 与 NSH 不支持同一主机名并行登录，仅修改端口也不支持。NSH 开发服务把同源 API 请求转给本地 Worker，限制为本切片所用的路由并拒绝跨站请求。iOS 模拟器连接本机 5191，Android 模拟器经 `10.0.2.2:5191` 转到本机。两个移动宿主只允许固定测试地址和所列 API 路径，拒绝跳转。浏览器沿用 HttpOnly Cookie，iOS 用设备专属 Keychain 项，Android 用 Keystore 密钥加密会话。NSH 的 Web 代理和原生桥接都不会在响应正文提供会话 token。私图从鉴权请求读取，无本地磁盘图片缓存。退出时销毁当前衣橱或穿搭视图和临时图片 URL。穿搭读取与写入携带可选的 `X-Palette-Expected-Owner`，由 Worker 比对实际会话。账号不符时返回 401，资源归属始终取实际会话。旧 Web 和 Expo 仍可按原有接口请求。
 
-## 邮箱注册和验证
+## 邮箱注册、验证和找回密码
 
 从登录页选择「注册账号」，填写邮箱与 10–128 个字符的密码。打开验证邮件中的链接后，回到 NSH 登录。未验证的账号尝试登录会进入验证页，可重新发送邮件。链接继续由 Better Auth 验证并打开现有 Web 的登录页。
+
+从登录页选择「忘记密码？」，输入注册邮箱并申请重置。打开邮件中的链接，在现有网页设置新密码，再回到衣谱登录。
 
 本地回归使用测试专用 Worker、内存收件箱与隔离 D1/R2。停止已有 5191 后端，在两个终端中设置同一个临时的 `PALETTE_REGISTRATION_TEST_SECRET`，值由 `openssl rand -hex 32` 生成。先在第一个终端运行：
 
@@ -30,7 +32,10 @@ node apps/client/tests/run-registration-worker.mjs
 
 ```sh
 node apps/client/tests/registration-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
+node apps/client/tests/password-reset-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 ```
+
+请为两项回归分别启动隔离后端。重置测试使用合成衣物和内存收件箱，检查无效与已用链接、旧密码失效，以及用新密码重新打开原衣物和私图。
 
 原生使用同一测试后端，串行运行以免触发共享认证限流。iOS 先运行 `node apps/client/tests/registration-native.mjs seed apps/client/native/ios/.local/Accounts.json`，再运行 `testRegistersAndVerifiesEmail`。Android 用同一 seed 命令在临时目录保存一份独立的 Accounts.json，再运行 `python3 apps/client/tests/registration-android.py /path/to/adb emulator-5554 /path/to/Accounts.json`。测试在重发后打开本地邮件中的真实链接，等验证完成才继续登录。
 
