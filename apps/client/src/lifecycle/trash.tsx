@@ -1,13 +1,14 @@
 import type { TrashBatches } from "@palette/api/lifecycle";
 import { signal, Text, View } from "nsh";
 import { Action, headerRole } from "../ui.tsx";
+import { LifecycleDialog } from "./dialog.tsx";
 import { type LifecycleOwner, lifecycleRequest } from "./request.ts";
 import { RestorePanel, type RestoreTarget } from "./restore.tsx";
 
 export function Trash(
   props: LifecycleOwner & {
     onBack: () => void;
-    onNestedBack: (handler: (() => void) | null) => void;
+    mutationPending: boolean;
   },
 ) {
   const page = signal<TrashBatches | null>(null);
@@ -28,13 +29,8 @@ export function Trash(
     );
   }
   request.start(() => void load());
-  function choose(value: RestoreTarget | null) {
-    target.set(value);
-    props.onNestedBack(value ? closeRestore : null);
-  }
-
   function closeRestore() {
-    choose(null);
+    target.set(null);
     void load();
   }
 
@@ -42,13 +38,15 @@ export function Trash(
     <View class="gap-3">
       <Each of={Array.of(target()).filter((value) => value !== null)}>
         {(value) => (
-          <RestorePanel
-            api={props.api}
-            onAccountChange={props.onAccountChange}
-            onMutation={props.onMutation}
-            target={value()}
-            onClose={closeRestore}
-          />
+          <LifecycleDialog title="确认恢复" busy={props.mutationPending} onClose={closeRestore}>
+            <RestorePanel
+              api={props.api}
+              onAccountChange={props.onAccountChange}
+              onMutation={props.onMutation}
+              target={value()}
+              onClose={closeRestore}
+            />
+          </LifecycleDialog>
         )}
       </Each>
       {!target() ? (
@@ -88,7 +86,7 @@ export function Trash(
                       ) : null}
                       <Action
                         label={`单项恢复 ${entry().name}`}
-                        onPress={() => choose({ kind: entry().kind, id: entry().id })}
+                        onPress={() => target.set({ kind: entry().kind, id: entry().id })}
                         disabled={request.busy()}
                       />
                     </View>
@@ -97,7 +95,7 @@ export function Trash(
                 {batch().entries[0]?.batchKind === "item_with_outfits" ? (
                   <Action
                     label="恢复本次删除"
-                    onPress={() => choose({ kind: "batch", id: batch().id })}
+                    onPress={() => target.set({ kind: "batch", id: batch().id })}
                     disabled={request.busy()}
                     primary
                   />

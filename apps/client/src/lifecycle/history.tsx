@@ -1,13 +1,14 @@
 import { type ClearanceEntry, dispositionLabels, type HistoryPage } from "@palette/api/lifecycle";
 import { signal, Text, View } from "nsh";
 import { Action, headerRole } from "../ui.tsx";
+import { LifecycleDialog } from "./dialog.tsx";
 import { type ItemAction, ItemActionPanel } from "./item-action.tsx";
 import { type LifecycleOwner, lifecycleRequest } from "./request.ts";
 
 export function ClearanceHistory(
   props: LifecycleOwner & {
     onBack: () => void;
-    onNestedBack: (handler: (() => void) | null) => void;
+    mutationPending: boolean;
   },
 ) {
   const scope = signal<"current" | "all">("current");
@@ -34,13 +35,8 @@ export function ClearanceHistory(
   }
   request.start(() => void load());
 
-  function choose(value: { id: string; clearanceId: string; action: ItemAction } | null) {
-    target.set(value);
-    props.onNestedBack(value ? closeAction : null);
-  }
-
   function closeAction() {
-    choose(null);
+    target.set(null);
     void load();
   }
 
@@ -48,16 +44,18 @@ export function ClearanceHistory(
     <View class="gap-3">
       <Each of={Array.of(target()).filter((value) => value !== null)}>
         {(value) => (
-          <ItemActionPanel
-            api={props.api}
-            onAccountChange={props.onAccountChange}
-            onMutation={props.onMutation}
-            clearanceId={value().clearanceId}
-            id={value().id}
-            action={value().action}
-            onBack={closeAction}
-            onDone={closeAction}
-          />
+          <LifecycleDialog title="确认衣物操作" busy={props.mutationPending} onClose={closeAction}>
+            <ItemActionPanel
+              api={props.api}
+              onAccountChange={props.onAccountChange}
+              onMutation={props.onMutation}
+              clearanceId={value().clearanceId}
+              id={value().id}
+              action={value().action}
+              onBack={closeAction}
+              onDone={closeAction}
+            />
+          </LifecycleDialog>
         )}
       </Each>
       {!target() ? (
@@ -108,7 +106,7 @@ export function ClearanceHistory(
                     <Action
                       label={`恢复 ${entry().name}`}
                       onPress={() =>
-                        choose({
+                        target.set({
                           id: entry().itemId,
                           clearanceId: entry().id,
                           action: "restore",
@@ -119,7 +117,7 @@ export function ClearanceHistory(
                     <Action
                       label={`移入回收站 ${entry().name}`}
                       onPress={() =>
-                        choose({
+                        target.set({
                           id: entry().itemId,
                           clearanceId: entry().id,
                           action: "delete",

@@ -1,8 +1,8 @@
 import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/garment-types";
 import { itemInputSchema } from "@palette/api/item-input";
-import { effect, Image, Picker, Scroll, signal, Text, UrlScheme, untracked, View } from "nsh";
-import { Dialog } from "nsh/base";
+import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { ApiError, type Client } from "./api.ts";
+import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { ClearanceHistory } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
 import { Trash } from "./lifecycle/trash.tsx";
@@ -40,7 +40,6 @@ export function Wardrobe(props: {
   const editing = signal(false);
   const lifecycle = signal<ItemAction | "history" | "trash" | null>(null);
   const lifecycleBusy = signal(false);
-  const nestedBack = signal<(() => void) | null>(null);
   const confirmDiscard = signal(false);
   const showTypes = signal(false);
   const name = signal("");
@@ -100,7 +99,6 @@ export function Wardrobe(props: {
 
   async function open(id: string, updateAddress = true) {
     lifecycle.set(null);
-    nestedBack.set(null);
     read.abort();
     read = new AbortController();
     const { signal } = read;
@@ -520,60 +518,45 @@ export function Wardrobe(props: {
         </View>
       )}
       {lifecycle() ? (
-        <Dialog
-          open
-          animation="none"
-          presentation="pageSheet"
-          class="flex-1 bg-[#F6F5EE]"
-          accessibilityLabel={
+        <LifecycleDialog
+          title={
             lifecycle() === "history"
               ? "清理历史"
               : lifecycle() === "trash"
                 ? "回收站"
                 : "确认衣物操作"
           }
-          closeOnBackdropPress={false}
-          closeOnEscape={!lifecycleBusy() && !nestedBack()}
-          closeOnSwipe={!lifecycleBusy() && !nestedBack()}
-          onCancel={() => {
-            if (!lifecycleBusy()) nestedBack()?.();
-          }}
-          onOpenChange={(event) => {
-            if (!event.open) closeLifecycle();
-          }}
+          busy={lifecycleBusy()}
+          onClose={closeLifecycle}
         >
-          <Scroll class="flex-1">
-            <View class="w-full max-w-2xl self-center gap-4 px-4 pb-8 pt-[env(safe-area-inset-top)]">
-              {lifecycle() === "history" ? (
-                <ClearanceHistory
-                  api={props.lifecycleApi}
-                  onAccountChange={props.onAccountChange}
-                  onMutation={lifecycleBusy.set}
-                  onBack={closeLifecycle}
-                  onNestedBack={nestedBack.set}
-                />
-              ) : lifecycle() === "trash" ? (
-                <Trash
-                  api={props.lifecycleApi}
-                  onAccountChange={props.onAccountChange}
-                  onMutation={lifecycleBusy.set}
-                  onBack={closeLifecycle}
-                  onNestedBack={nestedBack.set}
-                />
-              ) : lifecycle() === "clear" || lifecycle() === "delete" ? (
-                <ItemActionPanel
-                  api={props.lifecycleApi}
-                  onAccountChange={props.onAccountChange}
-                  onMutation={lifecycleBusy.set}
-                  id={itemId()}
-                  action={lifecycle() === "delete" ? "delete" : "clear"}
-                  onBack={closeLifecycle}
-                  onDone={() => open("")}
-                />
-              ) : null}
-            </View>
-          </Scroll>
-        </Dialog>
+          {lifecycle() === "history" ? (
+            <ClearanceHistory
+              api={props.lifecycleApi}
+              onAccountChange={props.onAccountChange}
+              onMutation={lifecycleBusy.set}
+              onBack={closeLifecycle}
+              mutationPending={lifecycleBusy()}
+            />
+          ) : lifecycle() === "trash" ? (
+            <Trash
+              api={props.lifecycleApi}
+              onAccountChange={props.onAccountChange}
+              onMutation={lifecycleBusy.set}
+              onBack={closeLifecycle}
+              mutationPending={lifecycleBusy()}
+            />
+          ) : lifecycle() === "clear" || lifecycle() === "delete" ? (
+            <ItemActionPanel
+              api={props.lifecycleApi}
+              onAccountChange={props.onAccountChange}
+              onMutation={lifecycleBusy.set}
+              id={itemId()}
+              action={lifecycle() === "delete" ? "delete" : "clear"}
+              onBack={closeLifecycle}
+              onDone={() => open("")}
+            />
+          ) : null}
+        </LifecycleDialog>
       ) : null}
     </View>
   );

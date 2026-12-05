@@ -67,6 +67,11 @@ try {
   }
   await page.goto(localWebOrigin);
   await login(first);
+  const otherTab = await context.newPage();
+  otherTab.setDefaultTimeout(12_000);
+  await otherTab.goto(localWebOrigin);
+  const secondTabLogout = otherTab.getByRole("button", { name: "退出登录", exact: true });
+  await secondTabLogout.waitFor();
   await button("回收测试衬衫").click();
   await button("清理衣物").click();
   await text("以下 1 套穿搭将失效").waitFor();
@@ -112,6 +117,10 @@ try {
   await button("回收站").click();
   await button("恢复本次删除").click();
   await text("请先恢复：跨批依赖长裤").waitFor();
+  await page.keyboard.press("Escape");
+  await button("恢复本次删除").waitFor();
+  await button("恢复本次删除").click();
+  await button("确认恢复").waitFor();
   ({ revision } = await api("/api/bootstrap", {}));
   await item("恢复前的并发变更", "top_shirt");
   const restoreConflict = page.waitForResponse(
@@ -162,19 +171,22 @@ try {
   const release = Promise.withResolvers();
   const delivered = Promise.withResolvers();
   await page.route("**/api/trash/item/*/preview", async (route) => {
-    const reply = await route.fetch();
-    captured.resolve(reply.status());
-    await release.promise;
-    await route.fulfill({ response: reply }).catch(() => {});
-    delivered.resolve();
+    try {
+      const reply = await route.fetch();
+      captured.resolve(reply.status());
+      await release.promise;
+      await route.fulfill({ response: reply });
+    } catch (error) {
+      captured.reject(error);
+    } finally {
+      delivered.resolve();
+    }
   });
   await button("单项恢复 换号前的待恢复衣物").click();
-  assert.equal(await captured.promise, 200);
-  await text("确认恢复内容").waitFor();
   try {
-    const otherTab = await context.newPage();
-    await otherTab.goto(localWebOrigin);
-    await otherTab.getByRole("button", { name: "退出登录", exact: true }).click();
+    await text("确认恢复内容").waitFor();
+    assert.equal(await captured.promise, 200);
+    await secondTabLogout.click();
     await button("登录").waitFor();
     await text("确认恢复内容").waitFor({ state: "hidden" });
     await login(second, otherTab);
