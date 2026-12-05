@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
 import sharp from "sharp";
 import { serveWeb } from "../scripts/serve-web.mjs";
@@ -206,19 +208,22 @@ try {
   await expect(text("清理记录已变化，请从清理历史重新选择。")).toBeVisible();
   await button("返回清理历史").click();
   await button(`查看 ${name}`).click();
+  await expect(text("2026-04-17 · 捐赠")).toBeVisible();
 
   await edit();
   await field("备注").fill("回收站衣物不可被旧草稿覆盖");
   const beforeTrash = (await fixture(itemPath)).item;
   await fixture(`${itemPath}/delete`, { revision: beforeTrash.revision, cascade: true });
   await button("保存衣物").click();
-  await expect(page.getByRole("alert")).toContainText("该衣物已移出当前衣橱");
+  await expect(page.getByRole("alert")).toContainText("该衣物已不在清理历史中");
   await button("返回衣物详情").click();
   await button("放弃修改并返回").click();
   await expect(text("衣物已不在清理历史中，可能已移入回收站。")).toBeVisible();
   await expect(button("编辑衣物")).toHaveCount(0);
   await button("返回清理历史").click();
   await expect(button(`查看 ${name}`)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(button("清理历史")).toBeVisible();
 
   const pantsPath = `/api/items/${trousers.id}`;
   const ownedPants = (await fixture(pantsPath)).item;
@@ -233,6 +238,22 @@ try {
   await expect(text("仅第一个账号可见")).toBeVisible();
   await edit();
   await field("备注").fill("换号前的旧历史草稿");
+  // Restart the authentication window after the rapid, synthetic history navigation above.
+  execFileSync(
+    "corepack",
+    [
+      "pnpm",
+      "exec",
+      "wrangler",
+      "d1",
+      "execute",
+      "DB",
+      "--local",
+      "--command",
+      "DELETE FROM rate_limit",
+    ],
+    { cwd: fileURLToPath(new URL("../../../", import.meta.url)), stdio: "pipe" },
+  );
   const other = await context.newPage();
   await other.goto(`${localWebOrigin}/#account`);
   await button("退出登录", other).click();

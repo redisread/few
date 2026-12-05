@@ -1,8 +1,7 @@
 import { type ClearanceEntry, dispositionLabels, type HistoryPage } from "@palette/api/lifecycle";
-import { effect, signal, Text, View } from "nsh";
+import { effect, keymap, signal, Text, View } from "nsh";
 import { isWeb } from "../platform.ts";
 import { Action, headerRole } from "../ui.tsx";
-import { observeWebEscape } from "../web-navigation.js";
 import { LifecycleDialog } from "./dialog.tsx";
 import { type ItemAction, ItemActionPanel } from "./item-action.tsx";
 import { type LifecycleOwner, lifecycleRequest } from "./request.ts";
@@ -40,11 +39,7 @@ function ClearanceHistory(
   }
   request.start(() => void load());
   effect(() => {
-    if (isWeb) {
-      return observeWebEscape(() => {
-        if (!target()) props.onBack();
-      });
-    }
+    if (isWeb && !target()) return keymap.bind("escape", () => props.onBack());
   });
 
   function closeAction() {

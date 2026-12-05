@@ -101,6 +101,15 @@ export function ItemEditor(props: {
   });
   const scenes = () => sceneDraft.catalog()?.scenes ?? [];
 
+  function markItemMissing() {
+    saveState.set("changed");
+    error.set(
+      clearanceId
+        ? "该衣物已不在清理历史中，可能已移入回收站。当前输入已保留，请返回详情核对。"
+        : "该衣物已移出当前衣橱。当前输入已保留，请返回详情核对。",
+    );
+  }
+
   async function refreshVersion() {
     if (busy() || sceneDraft.uncertain()) return;
     setBusy(true);
@@ -152,8 +161,7 @@ export function ItemEditor(props: {
     } catch (cause) {
       if (abort.aborted) return;
       if (cause instanceof ApiError && cause.status === 404) {
-        saveState.set("changed");
-        error.set("该衣物已移出当前衣橱。当前输入已保留，请返回详情核对。");
+        markItemMissing();
       } else showError(cause, "无法核对最新版本，请重试。");
     } finally {
       if (!abort.aborted) setBusy(false);
@@ -276,8 +284,7 @@ export function ItemEditor(props: {
         }
       } else if (cause instanceof ApiError && cause.status === 404 && stage !== "upload") {
         typePlan.set(null);
-        saveState.set("changed");
-        error.set("该衣物已移出当前衣橱。当前输入已保留，请返回详情核对。");
+        markItemMissing();
       } else if (
         cause instanceof ApiError &&
         cause.status === 409 &&
