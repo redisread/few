@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash, X509Certificate } from "node:crypto";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
 import sharp from "sharp";
 import { candidateOrigin as origin } from "../scripts/https-candidate.mjs";
@@ -114,6 +115,19 @@ try {
   const manifest = await context.request.get(`${origin}/manifest.webmanifest`);
   assert.equal(manifest.status(), 200);
   assert.match(manifest.headers()["content-type"], /manifest\+json/);
+  const foreignManifest = await context.request.get(`${origin}/manifest.webmanifest`, {
+    headers: { Origin: "http://localhost:4319" },
+  });
+  assert.equal(foreignManifest.headers()["access-control-allow-origin"], undefined);
+  const sentinel = `.dev.vars.nsh-candidate-test-${crypto.randomUUID()}`;
+  const sentinelFile = fileURLToPath(new URL(`../../web/${sentinel}`, import.meta.url));
+  await writeFile(sentinelFile, "harmless fixture", { flag: "wx", mode: 0o600 });
+  try {
+    const restricted = await context.request.get(`${origin}/${sentinel}`);
+    assert.ok([403, 404].includes(restricted.status()), "candidate rejects reserved local files");
+  } finally {
+    await rm(sentinelFile);
+  }
   const { id, start_url, scope, display, icons } = await manifest.json();
   assert.deepEqual(
     { id, start_url, scope, display },
@@ -234,7 +248,9 @@ try {
         .poll(() => installed.evaluate(() => matchMedia("(display-mode: standalone)").matches))
         .toBe(true);
       await expect(heading(installed, "我的衣橱")).toBeVisible();
-      await expect(button(installed, itemName)).toBeVisible();
+      await button(installed, itemName).click();
+      await expect(installed.getByRole("img", { name: itemName, exact: true })).toBeVisible();
+      assert.deepEqual(await (await installed.request.get(photoURL)).body(), jpeg);
       await installed.close();
     } finally {
       await devtools.send("PWA.uninstall", { manifestId });
@@ -257,7 +273,13 @@ try {
   await expect(page.getByText("密码已更新，请使用新密码登录。", { exact: true })).toBeVisible();
   await login(page, first, password, 401);
   await login(page, first, newPassword);
-  await expect(button(page, itemName)).toBeVisible();
+  await button(page, itemName).click();
+  await expect(page.getByRole("img", { name: itemName, exact: true })).toBeVisible();
+  assert.deepEqual(await (await page.request.get(photoURL)).body(), jpeg);
+  const legacy = await context.newPage();
+  await legacy.goto(`${origin}/?q=${encodeURIComponent(itemName)}`);
+  const legacyPhoto = legacy.locator(`img[src*="${asset}"]`);
+  await expect(legacyPhoto).toBeVisible();
 
   await post(
     "/api/auth/sign-up/email",
@@ -275,9 +297,15 @@ try {
   await button(other, "我的").click();
   await button(other, "退出登录").click();
   await expect(heading(page, "登录衣橱")).toBeVisible();
+  await expect(legacyPhoto).toHaveCount(0);
+  await expect(legacy.getByText(itemName, { exact: true })).toHaveCount(0);
   await login(other, second, password);
   await expectEmptyWardrobe(other);
-  await expectEmptyWardrobe(page);
+  await expect(page.getByRole("img", { name: itemName, exact: true })).toHaveCount(0);
+  await expect(page.getByText(itemName, { exact: true })).toHaveCount(0);
+  await legacy.goto(`${origin}/?q=${encodeURIComponent(itemName)}`);
+  await expect(legacy.getByText("没有找到符合条件的衣物")).toBeVisible();
+  await expect(legacyPhoto).toHaveCount(0);
   assert.equal((await context.request.get(photoURL)).status(), 404);
   assert.equal((await context.request.get(`${origin}/api/items/${item.id}`)).status(), 404);
   const pinned = await context.request.get(`${origin}/api/items`, {

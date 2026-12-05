@@ -654,3 +654,46 @@ test("HTTPS candidate maps known bookmarks and leaves old filters and reset link
   assert.equal(route("/login?returnTo=%2Fstats"), null);
   assert.equal(route(`/items/${id}/edit`), null);
 });
+
+test("disposing an NSH web account observer closes every subscribed channel", async () => {
+  const { observeWebAccount } = await import("../src/web-account.js");
+  const originalBroadcast = globalThis.BroadcastChannel;
+  const originalWindow = globalThis.window;
+  const opened = [];
+  const eventWindow = new EventTarget();
+  let focusCount = 0;
+  globalThis.window = eventWindow;
+  globalThis.BroadcastChannel = class extends EventTarget {
+    constructor(name) {
+      super();
+      this.name = name;
+      this.closed = false;
+      opened.push(this);
+    }
+    close() {
+      this.closed = true;
+    }
+  };
+  try {
+    for (const candidate of [false, true]) {
+      const dispose = observeWebAccount(
+        () => {},
+        () => focusCount++,
+        candidate,
+      );
+      eventWindow.dispatchEvent(new Event("focus"));
+      dispose();
+      eventWindow.dispatchEvent(new Event("focus"));
+    }
+    assert.deepEqual(
+      opened.map(({ name }) => name),
+      ["palette-account-v1", "palette-session"],
+    );
+    assert.ok(opened.every(({ closed }) => closed));
+    assert.equal(focusCount, 2);
+  } finally {
+    globalThis.BroadcastChannel = originalBroadcast;
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+});

@@ -656,3 +656,4 @@
 - 仅回环 HTTPS 运行候选首页、原浏览器 manifest、部分旧详情书签映射以及未映射路径的原 Web 回退。复用 Worker 的同源 API 和 Cookie。临时 D1/R2 每次新建，邮件只进入内存收件箱。
 - 连接契约在原代码因没有 HTTPS 模式失败。实际 Chromium 第一次构建读取自身隐藏 iframe 没有候选标记，登录页未出现。改为读取同源宿主页后，390px Chromium 以隔离账号验证主页、旧衣物/穿搭详情和带搜索的旧首页书签；实际 Worker 验证邮件回到 NSH，旧 Web 的重置页保存后继续回 NSH。旧密码拒绝，新密码登录后可读回原私图。验证 Secure、HttpOnly、SameSite=Lax Cookie，换号后旧图片和衣物为 404，旧账号条件为 401。
 - 桌面 Chromium 以本次证书公钥和临时浏览器资料目录运行。通过浏览器 DevTools 协议安装，以临时配置选择独立窗口，从 manifest 启动 URL 打开，断言 standalone 和已有会话可读回衣橱，随后卸载。手机真机、Safari、原生产安装实例升级及生产邮件未验。
+- 账号观察器在首轮取消订阅时抛出 ReferenceError，增加单测先红，修复后旧 HTTP 和候选 HTTPS 都注销订阅。同源候选和旧页复用一个账号通知频道。候选 Vite 禁用 CORS 且限制文件根，使用无敏感内容的本地夹具验证保留文件不经 HTTP 提供。

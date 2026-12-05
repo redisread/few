@@ -1,11 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import web from "../../../vite.config.ts";
 import { candidateOrigin, candidateWeb } from "../scripts/https-candidate.mjs";
 
+const repo = fileURLToPath(new URL("../../../", import.meta.url));
 const dist = process.env.PALETTE_NSH_CANDIDATE_DIST;
 const tls = process.env.PALETTE_NSH_CANDIDATE_TLS;
 const https =
@@ -33,5 +35,24 @@ export default {
     port: https ? Number(new URL(candidateOrigin).port) : 5191,
     strictPort: true,
     https,
+    ...(https
+      ? {
+          cors: false,
+          fs: {
+            allow: ["apps/web", "packages", "node_modules"].map((path) => join(repo, path)),
+            deny: [
+              ".env",
+              ".env.*",
+              "*.{crt,pem}",
+              "**/.git/**",
+              ".dev.vars",
+              ".dev.vars.*",
+              "**/.secrets/**",
+              "**/.wrangler/**",
+              "**/.local/**",
+            ],
+          },
+        }
+      : {}),
   },
 };

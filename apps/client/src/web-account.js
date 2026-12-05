@@ -30,20 +30,17 @@ export function withWebAccountLock(operation) {
 }
 
 export function announceWebAccountChange(sameOrigin) {
-  for (const name of sameOrigin ? [channelName, legacyChannelName] : [channelName]) {
-    const channel = new BroadcastChannel(name);
-    try {
-      channel.postMessage("changed");
-    } finally {
-      channel.close();
-    }
+  const channel = new BroadcastChannel(sameOrigin ? legacyChannelName : channelName);
+  try {
+    channel.postMessage("changed");
+  } finally {
+    channel.close();
   }
 }
 
 export function observeWebAccount(onChange, onFocus, sameOrigin) {
-  const names = sameOrigin ? [channelName, legacyChannelName] : [channelName];
-  const channels = names.map((name) => new BroadcastChannel(name));
-  for (const channel of channels) channel.addEventListener("message", onChange);
+  const channel = new BroadcastChannel(sameOrigin ? legacyChannelName : channelName);
+  channel.addEventListener("message", onChange);
   window.addEventListener("focus", onFocus);
   return () => {
     window.removeEventListener("focus", onFocus);
