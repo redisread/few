@@ -40,13 +40,22 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
         }
         app.handle("palette.photo") { input in
             guard let args = input as? [String: Any], let encoded = args["data"] as? String,
-                  let bytes = Data(base64Encoded: encoded), bytes.count <= 40 * 1024 * 1024,
-                  let image = UIImage(data: bytes), let turns = args["turns"] as? Int,
+                  encoded.utf8.count <= ((Self.photoInputBytes + 2) / 3) * 4,
+                  let turns = args["turns"] as? Int,
                   let aspect = args["aspect"] as? Double, let zoom = args["zoom"] as? Double,
                   let x = args["x"] as? Double, let y = args["y"] as? Double else {
                 throw BridgeError.invalidRequest
             }
-            return try Self.render(image, turns: turns, aspect: aspect, zoom: zoom, x: x, y: y)
+            let jpeg: String = try await withCheckedThrowingContinuation { continuation in
+                Self.photoQueue.async {
+                    continuation.resume(with: Result {
+                        guard let bytes = Data(base64Encoded: encoded), bytes.count <= Self.photoInputBytes,
+                              let image = UIImage(data: bytes) else { throw BridgeError.invalidRequest }
+                        return try Self.render(image, turns: turns, aspect: aspect, zoom: zoom, x: x, y: y)
+                    })
+                }
+            }
+            return jpeg
         }
         app.handle("palette.camera") { [weak self] _ in
             guard let self else { throw BridgeError.unavailable }
@@ -100,7 +109,10 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
         }
     }
 
-    private static func render(
+    nonisolated private static let photoQueue = DispatchQueue(label: "Palette.photo", qos: .userInitiated)
+    nonisolated private static let photoInputBytes = 40 * 1024 * 1024
+
+    nonisolated private static func render(
         _ image: UIImage, turns: Int = 0, aspect: Double = 0, zoom: Double = 1,
         x: Double = 50, y: Double = 50
     ) throws -> String {

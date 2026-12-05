@@ -41,5 +41,17 @@ export function assertMarker(data, width, height, x, y, channels = 3) {
     return r > 180 && g < 65 && b > 160;
   };
   assert.ok(marker(x, y), `off-center marker at ${x},${y}: ${pixel(x, y)}`);
-  assert.ok(!marker(width - 2, height - 2), "opposite corner remains a background color");
+  const background = height > width ? [20, 45, 200] : [25, 160, 35];
+  for (const corner of [
+    [2, 2],
+    [width - 3, 2],
+    [2, height - 3],
+    [width - 3, height - 3],
+  ]) {
+    const actual = pixel(...corner);
+    assert.ok(
+      actual.every((component, index) => Math.abs(component - background[index]) < 35),
+      `background at ${corner}: ${actual}`,
+    );
+  }
 }

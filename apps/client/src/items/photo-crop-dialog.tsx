@@ -2,7 +2,7 @@ import { effect, Image, signal, Text, View } from "nsh";
 import { Slider } from "nsh/base";
 import { LifecycleDialog } from "../lifecycle/dialog.tsx";
 import { type CropSettings, defaultCrop, landscapeAspect } from "../photo-crop.ts";
-import { renderPhoto } from "../platform.ts";
+import { photoRenderer } from "../platform.ts";
 import { Action, headerRole } from "../ui.tsx";
 
 const ratios = [
@@ -32,6 +32,7 @@ export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }
   const applyError = signal(false);
   let url: string | undefined;
   let renderQueue = Promise.resolve();
+  let render: ReturnType<typeof photoRenderer> | undefined;
 
   effect(() => {
     const crop = settings();
@@ -40,7 +41,8 @@ export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }
       renderQueue = renderQueue.then(async () => {
         if (disposed) return;
         try {
-          const jpeg = await renderPhoto(props.draft.source, crop);
+          render ??= photoRenderer(props.draft.source);
+          const jpeg = await render(crop);
           if (disposed) return;
           const next = URL.createObjectURL(jpeg);
           if (url) URL.revokeObjectURL(url);

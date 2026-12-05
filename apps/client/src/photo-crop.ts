@@ -6,7 +6,7 @@ export type CropSettings = {
   y: number;
 };
 
-export const landscapeAspect = 4 / 3;
+export const landscapeAspect = 1.3333333333333333; // 4:3
 export const defaultCrop: CropSettings = { turns: 0, aspect: 0, zoom: 1, x: 50, y: 50 };
 
 export function cropFrame(sourceWidth: number, sourceHeight: number, settings: CropSettings) {

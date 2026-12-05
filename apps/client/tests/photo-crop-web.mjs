@@ -74,6 +74,33 @@ try {
     });
     assert.deepEqual([result.width, result.height], [width, height]);
     assertMarker(result.rgba, width, height, x, y, 4);
+    return result.rgba;
+  }
+
+  async function assertPreviewMatches(bytes, previewPixels) {
+    const savedPixels = await page.evaluate(
+      async (jpeg) => {
+        const url = URL.createObjectURL(new Blob([Uint8Array.from(jpeg)], { type: "image/jpeg" }));
+        try {
+          const image = new window.Image();
+          image.src = url;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          const context = canvas.getContext("2d");
+          context.drawImage(image, 0, 0);
+          return Array.from(context.getImageData(0, 0, canvas.width, canvas.height).data);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      },
+      [...bytes],
+    );
+    assert.ok(
+      Buffer.from(savedPixels).equals(Buffer.from(previewPixels)),
+      "saved pixels match the entire accepted preview",
+    );
   }
 
   async function readback(id) {
@@ -110,7 +137,7 @@ try {
   await slider("放大", ["Home", ...Array(20).fill("ArrowRight")], 2);
   await slider("水平位置", ["End"], 100);
   await slider("垂直位置", ["Home"], 0);
-  await renderedPreview(80, 60, 40, 35);
+  const landscapePreview = await renderedPreview(80, 60, 40, 35);
   await button("应用调整", dialog).click();
   await expect(dialog).toBeHidden();
   assert.equal(writes, 0, "applying a crop stays in the clothing draft");
@@ -125,6 +152,7 @@ try {
   const before = (await detail(id)).imageIds;
   const originalCover = await readback(before[0]);
   await assertPixels(originalCover, 80, 60, 40, 35);
+  await assertPreviewMatches(originalCover, landscapePreview);
 
   await button("编辑衣物").click();
   await beginCrop(2);
@@ -155,6 +183,7 @@ try {
   await slider("放大", ["Home", ...Array(20).fill("ArrowRight")], 2);
   await slider("水平位置", ["Home"], 0);
   await slider("垂直位置", ["End"], 100);
+  const portraitPreview = await renderedPreview(80, 106, 32, 51);
   await button("应用调整", dialog).click();
   const save = page.waitForResponse(
     (response) =>
@@ -165,7 +194,9 @@ try {
   const after = (await detail(id)).imageIds;
   assert.equal(after[0], before[0]);
   assert.notEqual(after[1], before[1]);
-  await assertPixels(await readback(after[1]), 80, 106, 32, 51);
+  const editedPhoto = await readback(after[1]);
+  await assertPixels(editedPhoto, 80, 106, 32, 51);
+  await assertPreviewMatches(editedPhoto, portraitPreview);
   assert.deepEqual(await readback(before[0]), originalCover);
   await expect(button("编辑衣物")).toBeVisible();
 

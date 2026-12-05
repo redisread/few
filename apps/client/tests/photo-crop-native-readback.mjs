@@ -39,6 +39,6 @@ async function image(id) {
 }
 
 const original = await sharp(await image(cropImages[0])).metadata();
-assert.deepEqual([original.width, original.height], [240, 160]);
-await assertPixels(await image(item.imageIds[0]), 80, 60, 40, 35);
-console.log("模拟器裁剪私图已鉴权读回，80×60 偏心标记、原文件和第二张照片均通过");
+assert.deepEqual([original.width, original.height], [1920, 1280]);
+await assertPixels(await image(item.imageIds[0]), 640, 480, 320, 280);
+console.log("模拟器裁剪私图已鉴权读回，640×480 偏心标记、原文件和第二张照片均通过");

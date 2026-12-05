@@ -108,10 +108,10 @@ async function seedPrivatePhoto(email, { withHistory, withCrop }) {
   }
   if (withCrop) {
     const cropItem = "裁剪模拟器验证";
-    const fixture = await sharp(await pattern(240, 160, 35, 40))
+    const fixture = await sharp(await pattern(1920, 1280, 280, 320))
       .jpeg()
       .toBuffer();
-    const cropImages = [await image(240, "#bbb", fixture), id];
+    const cropImages = [await image(1920, "#bbb", fixture), id];
     const item = await post("/api/items", {
       revision: editable.revision,
       item: { name: cropItem, typeId: "top_shirt", imageIds: cropImages },
