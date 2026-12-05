@@ -1,4 +1,5 @@
 import { effect, signal, Text, UrlScheme, untracked, View } from "nsh";
+import { accountLocation, observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client, type OutfitFilter } from "../api.ts";
 import { isAccountError } from "../owner.ts";
 import { isWeb } from "../platform.ts";
@@ -28,7 +29,9 @@ type Screen =
   | { kind: "detail"; id: string }
   | { kind: "edit"; outfit: Detail | null };
 
-export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: () => void }) {
+export function Outfits(
+  props: OwnerProps & { onAccount: (updateAddress?: boolean) => void; onWardrobe: () => void },
+) {
   let activeRead = new AbortController();
   const screen = signal<Screen>({ kind: "list" });
   const list = signal<List | null>(null);
@@ -104,20 +107,19 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
       if (initial?.id) open(initial.id, false);
       else void load();
     });
-    const off = isWeb
-      ? UrlScheme.on("change", () => {
-          const view = screen();
-          const destination = outfitLocation();
-          if (view.kind === "edit") {
-            const id = view.outfit?.id ?? null;
-            if (destination === null || destination.id !== id) setOutfitLocation(id);
-          } else if (!destination) {
-            props.onWardrobe();
-          } else if (destination.id) {
-            if (view.kind !== "detail" || view.id !== destination.id) open(destination.id, false);
-          } else if (view.kind !== "list") showList(false);
-        })
-      : () => {};
+    const off = observeWebAddress(() => {
+      const view = screen();
+      const destination = outfitLocation();
+      if (view.kind === "edit") {
+        const id = view.outfit?.id ?? null;
+        if (destination === null || destination.id !== id) setOutfitLocation(id);
+      } else if (!destination) {
+        if (accountLocation()) props.onAccount(false);
+        else props.onWardrobe();
+      } else if (destination.id) {
+        if (view.kind !== "detail" || view.id !== destination.id) open(destination.id, false);
+      } else if (view.kind !== "list") showList(false);
+    });
     return () => {
       off();
       activeRead.abort();
@@ -130,7 +132,9 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
         <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
           穿搭
         </Text>
-        <Action label="退出登录" onPress={props.onLogout} />
+        {screen().kind !== "edit" ? (
+          <Action label="我的" onPress={() => props.onAccount()} />
+        ) : null}
       </View>
       {error() ? (
         <Text role="alert" class="text-[#9A332D]">

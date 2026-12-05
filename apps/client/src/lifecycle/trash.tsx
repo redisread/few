@@ -51,7 +51,7 @@ export function Trash(
       </Each>
       {!target() ? (
         <View class="gap-3">
-          <Action label="返回衣橱" onPress={props.onBack} />
+          <Action label="返回我的" onPress={props.onBack} />
           <Text role={headerRole} class="text-xl font-semibold">
             回收站
           </Text>

@@ -1,11 +1,11 @@
 import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/garment-types";
 import { itemInputSchema } from "@palette/api/item-input";
 import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
+import { accountLocation, observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { ClearanceHistory } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
-import { Trash } from "./lifecycle/trash.tsx";
 import { outfitLocation } from "./outfits/route.ts";
 import { isAccountError, withOwner } from "./owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
@@ -14,7 +14,7 @@ import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
 
 type ItemList = Awaited<ReturnType<Client["list"]>>;
 type Item = Awaited<ReturnType<Client["detail"]>>;
-type Destination = { page: "wardrobe"; id: string } | { page: "outfits" };
+type Destination = { page: "wardrobe"; id: string } | { page: "outfits" } | { page: "account" };
 type Photo = UploadPhoto & { url: string; file: Blob; turns: number; square: boolean };
 
 function deepLink() {
@@ -29,7 +29,7 @@ export function Wardrobe(props: {
   api: Client;
   lifecycleApi: Client;
   owner: string;
-  onLogout: () => void;
+  onAccount: (updateAddress?: boolean) => void;
   onOutfits: (updateAddress?: boolean) => void;
   onAccountChange: () => void;
 }) {
@@ -38,7 +38,7 @@ export function Wardrobe(props: {
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
   const itemId = signal(deepLink());
   const editing = signal(false);
-  const lifecycle = signal<ItemAction | "history" | "trash" | null>(null);
+  const lifecycle = signal<ItemAction | "history" | null>(null);
   const lifecycleBusy = signal(false);
   const confirmDiscard = signal(false);
   const showTypes = signal(false);
@@ -137,6 +137,7 @@ export function Wardrobe(props: {
 
   function navigate(destination: Destination) {
     if (destination.page === "outfits") props.onOutfits(false);
+    else if (destination.page === "account") props.onAccount(false);
     else void open(destination.id, false);
   }
 
@@ -279,28 +280,28 @@ export function Wardrobe(props: {
       const id = itemId();
       if (id) void open(id, false);
     });
-    const stopNavigation = isWeb
-      ? UrlScheme.on("change", () => {
-          const destination: Destination = outfitLocation()
-            ? { page: "outfits" }
-            : { page: "wardrobe", id: deepLink() };
-          if (lifecycleBusy()) {
-            UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
-          } else if (editing()) {
-            if (busy()) {
-              UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
-            } else if (name() || photos().length || type()) {
-              requestedDestination = destination;
-              confirmDiscard.set(true);
-            } else {
-              resetDraft();
-              navigate(destination);
-            }
-          } else {
-            navigate(destination);
-          }
-        })
-      : () => {};
+    const stopNavigation = observeWebAddress(() => {
+      const destination: Destination = accountLocation()
+        ? { page: "account" }
+        : outfitLocation()
+          ? { page: "outfits" }
+          : { page: "wardrobe", id: deepLink() };
+      if (lifecycleBusy()) {
+        UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
+      } else if (editing()) {
+        if (busy()) {
+          UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
+        } else if (name() || photos().length || type()) {
+          requestedDestination = destination;
+          confirmDiscard.set(true);
+        } else {
+          resetDraft();
+          navigate(destination);
+        }
+      } else {
+        navigate(destination);
+      }
+    });
     return () => {
       stopNavigation();
       lifetime.abort();
@@ -316,7 +317,7 @@ export function Wardrobe(props: {
         <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
           我的衣橱
         </Text>
-        <Action label="退出登录" onPress={props.onLogout} />
+        {!editing() ? <Action label="我的" onPress={() => props.onAccount()} /> : null}
       </View>
       {error() ? (
         <Text role="alert" class="text-[#9A332D]">
@@ -498,7 +499,6 @@ export function Wardrobe(props: {
             />
             <Action label="穿搭" onPress={() => props.onOutfits()} />
             <Action label="清理历史" onPress={() => lifecycle.set("history")} disabled={busy()} />
-            <Action label="回收站" onPress={() => lifecycle.set("trash")} disabled={busy()} />
             <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
           </View>
           {!list() && busy() ? <Text accessibilityLiveRegion="polite">正在读取衣橱…</Text> : null}
@@ -519,26 +519,12 @@ export function Wardrobe(props: {
       )}
       {lifecycle() ? (
         <LifecycleDialog
-          title={
-            lifecycle() === "history"
-              ? "清理历史"
-              : lifecycle() === "trash"
-                ? "回收站"
-                : "确认衣物操作"
-          }
+          title={lifecycle() === "history" ? "清理历史" : "确认衣物操作"}
           busy={lifecycleBusy()}
           onClose={closeLifecycle}
         >
           {lifecycle() === "history" ? (
             <ClearanceHistory
-              api={props.lifecycleApi}
-              onAccountChange={props.onAccountChange}
-              onMutation={lifecycleBusy.set}
-              onBack={closeLifecycle}
-              mutationPending={lifecycleBusy()}
-            />
-          ) : lifecycle() === "trash" ? (
-            <Trash
               api={props.lifecycleApi}
               onAccountChange={props.onAccountChange}
               onMutation={lifecycleBusy.set}

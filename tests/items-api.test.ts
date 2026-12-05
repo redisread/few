@@ -201,6 +201,28 @@ it("账号匹配条件只拒绝过时请求，不改变会话归属", async () =
     user: { id: string };
   }>();
   const expected = { "x-palette-expected-owner": session.user.id };
+  const readProfile = (cookie: string) =>
+    app.request(`${origin}/api/me`, { headers: { cookie, ...expected } }, env);
+  expect((await readProfile(first)).status).toBe(200);
+  expect((await readProfile(second)).status).toBe(401);
+  const otherProfile = () => request("/me", "GET", undefined, second);
+  const beforeName = (await (await otherProfile()).json<{ user: { name: string } }>()).user.name;
+  expect(
+    (
+      await app.request(
+        `${origin}/api/auth/update-user`,
+        {
+          method: "POST",
+          headers: { cookie: second, origin, "content-type": "application/json", ...expected },
+          body: JSON.stringify({ name: "旧账号的名称" }),
+        },
+        env,
+      )
+    ).status,
+  ).toBe(401);
+  expect((await (await otherProfile()).json<{ user: { name: string } }>()).user.name).toBe(
+    beforeName,
+  );
   const read = (cookie: string) =>
     app.request(`${origin}/api/outfits`, { headers: { cookie, ...expected } }, env);
   expect((await read(first)).status).toBe(200);
