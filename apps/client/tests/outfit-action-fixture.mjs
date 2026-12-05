@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import sharp from "sharp";
 import { account, origin as backend, password } from "./local-accounts.mjs";
 
-export async function seedOutfit(name) {
+export async function seedOutfit(name, effectPhoto) {
   const first = await account();
   const second = await account();
   const signIn = await fetch(`${backend}/api/auth/sign-in/email`, {
@@ -30,10 +30,16 @@ export async function seedOutfit(name) {
     return response.json();
   }
 
-  async function uploadPhoto(background) {
-    const jpeg = await sharp({ create: { width: 37, height: 23, channels: 3, background } })
-      .jpeg()
-      .toBuffer();
+  async function readPhoto(id) {
+    const response = await fetch(`${backend}/api/assets/${id}/content`, {
+      headers: { Cookie: cookie },
+      redirect: "error",
+    });
+    assert.equal(response.status, 200);
+    return Buffer.from(await response.arrayBuffer());
+  }
+
+  async function uploadPhoto(jpeg) {
     const { id } = await api("/api/assets", {});
     const uploaded = await fetch(`${backend}/api/assets/${id}/content`, {
       method: "PUT",
@@ -46,9 +52,15 @@ export async function seedOutfit(name) {
     return { id, jpeg };
   }
 
+  function solidPhoto(background) {
+    return sharp({ create: { width: 37, height: 23, channels: 3, background } })
+      .jpeg()
+      .toBuffer();
+  }
+
   let { revision } = await api("/api/bootstrap", {});
-  const { id: imageId, jpeg } = await uploadPhoto("#45678a");
-  const { id: garmentPhotoId } = await uploadPhoto("#976c38");
+  const { id: imageId, jpeg } = await uploadPhoto(effectPhoto ?? (await solidPhoto("#45678a")));
+  const { id: garmentPhotoId } = await uploadPhoto(await solidPhoto("#976c38"));
   const itemIds = [];
   for (const [name, typeId] of [
     ["第二层衬衫", "top_shirt"],
@@ -64,5 +76,5 @@ export async function seedOutfit(name) {
     itemIds.push(item.id);
   }
   const source = await api("/api/outfits", { revision, outfit: { name, itemIds, imageId } });
-  return { first, second, api, source, itemIds, imageId, jpeg };
+  return { first, second, api, readPhoto, source, itemIds, imageId, jpeg };
 }
