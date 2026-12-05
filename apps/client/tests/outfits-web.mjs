@@ -189,12 +189,23 @@ try {
   await button("新建穿搭").click();
   await button("配饰").click();
   await button("添加 应从分页移除").waitFor();
-  ({ revision } = await api("/api/bootstrap", {}));
-  await api(`/api/items/${staleAccessory}/clearance`, {
-    revision,
-    clearedOn: "2026-11-30",
-    disposition: "donated",
-  });
+  await page.route(
+    (url) => url.pathname.endsWith("/api/items") && url.searchParams.has("cursor"),
+    async (route) => {
+      const oldPage = await route.fetch();
+      assert.equal(oldPage.status(), 200);
+      ({ revision } = await api("/api/bootstrap", {}));
+      const staleRevision = (await oldPage.json()).revision;
+      assert.equal(staleRevision, revision);
+      await api(`/api/items/${staleAccessory}/clearance`, {
+        revision,
+        clearedOn: "2026-11-30",
+        disposition: "donated",
+      });
+      await route.fulfill({ response: oldPage });
+    },
+    { times: 1 },
+  );
   const refreshed = page.waitForResponse((response) => {
     const url = new URL(response.url());
     return (

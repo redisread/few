@@ -50,7 +50,8 @@ export function OutfitEditor(
   const saveState = signal<"ready" | "stale" | "changed" | "unknown">("ready");
   const lifetime = new AbortController();
   const { signal: abort } = lifetime;
-  const inspection = () => inspectOutfit(items());
+  const previewItems = () => items().filter(({ id }) => !unavailable().includes(id));
+  const inspection = () => inspectOutfit(previewItems());
   const hasUnavailable = () => items().some(({ id }) => unavailable().includes(id));
   const disabled = () => busy() || confirm() || saveState() === "unknown";
 
@@ -82,11 +83,13 @@ export function OutfitEditor(
       const result = await props.api.list(cursor, abort, query);
       abort.throwIfAborted();
       const prior = cursor ? itemPage() : null;
-      if (prior && prior.revision !== result.revision) {
+      if (prior) {
         const fresh = await props.api.list(null, abort, query);
         abort.throwIfAborted();
-        itemPage.set(fresh);
-        return;
+        if (prior.revision !== result.revision || fresh.revision !== result.revision) {
+          itemPage.set(fresh);
+          return;
+        }
       }
       const previous = prior?.items ?? [];
       const seen = new Set(previous.map((item) => item.id));
@@ -325,7 +328,11 @@ export function OutfitEditor(
         disabled={disabled()}
       />
       <OutfitStatusText status={inspection().status} missingGroups={inspection().missingGroups} />
-      <OutfitPreview api={props.api} onAccountChange={props.onAccountChange} items={items()} />
+      <OutfitPreview
+        api={props.api}
+        onAccountChange={props.onAccountChange}
+        items={previewItems()}
+      />
       <OutfitMembers
         items={items()}
         unavailable={unavailable()}
