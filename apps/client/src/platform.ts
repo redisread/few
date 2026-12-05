@@ -1,5 +1,6 @@
 import { expectedOwnerHeader } from "@palette/api/http";
 import { host, platform, UrlScheme } from "nsh";
+import { type CropSettings, defaultCrop } from "./photo-crop.ts";
 import {
   announceWebAccountChange,
   localApiPrefix,
@@ -64,10 +65,10 @@ export async function send(path: string, init: RequestInit): Promise<Response> {
   });
 }
 
-export async function renderPhoto(file: Blob, turns: number, square: boolean): Promise<Blob> {
-  if (isWeb) return renderWebPhoto(file, turns, square);
+export async function renderPhoto(file: Blob, settings: CropSettings = defaultCrop): Promise<Blob> {
+  if (isWeb) return renderWebPhoto(file, settings);
   const data = byteString(new Uint8Array(await file.arrayBuffer()));
-  const result = await host.call("palette.photo", { data, turns, square });
+  const result = await host.call("palette.photo", { data, ...settings });
   if (typeof result !== "string") throw new Error("原生图片处理不可用");
   return new Blob([fromBase64(result)], { type: "image/jpeg" });
 }

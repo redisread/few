@@ -4,6 +4,7 @@ import { isWeb } from "../platform.ts";
 
 export function LifecycleDialog(props: {
   title: string;
+  role?: "dialog";
   busy?: boolean;
   showMainNavigation?: boolean;
   onClose: () => void;
@@ -12,6 +13,7 @@ export function LifecycleDialog(props: {
   return (
     <Dialog
       open
+      role={props.role}
       animation="none"
       presentation="pageSheet"
       class={

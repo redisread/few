@@ -1,8 +1,11 @@
 import { effect, Image, Picker, signal, Text, View } from "nsh";
 import type { Client } from "../api.ts";
+import { type CropSettings, defaultCrop } from "../photo-crop.ts";
 import { capturePhoto, isWeb, renderPhoto } from "../platform.ts";
 import { Action, headerRole } from "../ui.tsx";
 import { MAX_PHOTO_BYTES, MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "../upload.ts";
+
+import { type CropDraft, PhotoCropDialog } from "./photo-crop-dialog.tsx";
 
 type Photo = {
   key: string;
@@ -11,8 +14,7 @@ type Photo = {
   draft?: UploadPhoto;
   source?: Blob;
   url?: string;
-  turns: number;
-  square: boolean;
+  crop: CropSettings;
 };
 
 export function photoPreview(photo: Photo, existing: { id: string; url: string }[]) {
@@ -28,9 +30,10 @@ export function createEditPhotos(
   onError: (cause: unknown, fallback: string) => void,
 ) {
   const existingPhotos = (ids: string[]): Photo[] =>
-    ids.map((id) => ({ existingId: id, key: id, turns: 0, square: false }));
+    ids.map((id) => ({ existingId: id, key: id, crop: defaultCrop }));
   const photos = signal(existingPhotos(initialIds));
   const original = signal(initialIds);
+  const photoCrop = signal<CropDraft | null>(null);
   const previews = new Set<string>();
 
   function release(url: string | undefined) {
@@ -40,14 +43,13 @@ export function createEditPhotos(
     for (const url of previews) URL.revokeObjectURL(url);
   });
 
-  async function prepare(photo: Photo, source: Blob, turns: number, square: boolean) {
-    const jpeg = await renderPhoto(source, turns, square);
+  async function prepare(photo: Photo, source: Blob, crop: CropSettings, jpeg: Blob) {
     const bytes = new Uint8Array(await jpeg.arrayBuffer());
     abort.throwIfAborted();
     if (!bytes.length || bytes.length > MAX_PHOTO_BYTES) throw Error("图片最大 8 MB，请换一张");
     const url = URL.createObjectURL(jpeg);
     previews.add(url);
-    return { ...photo, source, url, turns, square, draft: { key: photo.key, bytes } };
+    return { ...photo, source, url, crop, draft: { key: photo.key, bytes } };
   }
 
   async function add(camera: boolean, replacing?: Photo) {
@@ -69,10 +71,10 @@ export function createEditPhotos(
       if (files.length > room) throw Error("最多保留 5 张图片，请减少选择数量");
       for (const file of files) {
         const photo = await prepare(
-          { key: crypto.randomUUID(), turns: 0, square: false },
+          { key: crypto.randomUUID(), crop: defaultCrop },
           file,
-          0,
-          false,
+          defaultCrop,
+          await renderPhoto(file),
         );
         if (replacing) {
           release(replacing.url);
@@ -90,21 +92,48 @@ export function createEditPhotos(
     }
   }
 
+  async function sourceFor(photo: Photo) {
+    const source =
+      photo.source ?? (photo.existingId ? await api.image(photo.existingId, abort) : null);
+    abort.throwIfAborted();
+    if (!source) throw Error("无法读取原图");
+    return source;
+  }
+
+  async function applyPhoto(photo: Photo, source: Blob, crop: CropSettings, jpeg: Blob) {
+    const next = await prepare(photo, source, crop, jpeg);
+    release(photo.url);
+    photos.update((current) => current.map((entry) => (entry.key === photo.key ? next : entry)));
+  }
+
+  function closeCrop() {
+    photoCrop.set(null);
+    onBusy(false);
+  }
+
+  async function openCrop(photo: Photo) {
+    onBusy(true);
+    try {
+      const source = await sourceFor(photo);
+      photoCrop.set({
+        source,
+        settings: photo.crop,
+        apply: (jpeg, crop) => applyPhoto(photo, source, crop, jpeg),
+      });
+    } catch (cause) {
+      onError(cause, "无法读取原图，请重试");
+      if (!abort.aborted) onBusy(false);
+    }
+  }
+
   async function transform(photo: Photo, rotate: boolean) {
     onBusy(true);
     try {
-      const source =
-        photo.source ?? (photo.existingId ? await api.image(photo.existingId, abort) : null);
-      abort.throwIfAborted();
-      if (!source) throw Error("无法读取原图");
-      const next = await prepare(
-        photo,
-        source,
-        rotate ? (photo.turns + 1) % 4 : photo.turns,
-        rotate ? photo.square : !photo.square,
-      );
-      release(photo.url);
-      photos.update((current) => current.map((entry) => (entry.key === photo.key ? next : entry)));
+      const source = await sourceFor(photo);
+      const crop: CropSettings = rotate
+        ? { ...photo.crop, turns: (photo.crop.turns + 1) % 4 }
+        : { ...photo.crop, aspect: photo.crop.aspect === 1 ? 0 : 1 };
+      await applyPhoto(photo, source, crop, await renderPhoto(source, crop));
     } catch (cause) {
       onError(cause, "无法调整图片，请重试");
     } finally {
@@ -183,6 +212,9 @@ export function createEditPhotos(
 
   return {
     photos,
+    photoCrop,
+    openCrop,
+    closeCrop,
     add,
     transform,
     remove,
@@ -202,10 +234,17 @@ export function EditPhotos(props: {
   disabled: boolean;
 }) {
   const photos = props.draft.photos;
+  const photoCrop = () => {
+    const draft = props.draft.photoCrop();
+    return draft ? [draft] : [];
+  };
   const preview = (photo: Photo) => photoPreview(photo, props.initialPreviews);
 
   return (
     <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+      <Each of={photoCrop()} key={(draft) => draft}>
+        {(draft) => <PhotoCropDialog draft={draft()} onClose={props.draft.closeCrop} />}
+      </Each>
       <Text role={headerRole} class="text-lg font-semibold">
         图片 {photos().length}/{MAX_PHOTOS}
       </Text>
@@ -242,12 +281,17 @@ export function EditPhotos(props: {
                   />
                   <Action
                     label={
-                      photo().square
+                      photo().crop.aspect === 1
                         ? `恢复图片 ${index() + 1} 原比例`
                         : `方形裁剪图片 ${index() + 1}`
                     }
                     disabled={props.disabled}
                     onPress={() => props.draft.transform(photo(), false)}
+                  />
+                  <Action
+                    label={`裁剪图片 ${index() + 1}`}
+                    disabled={props.disabled}
+                    onPress={() => props.draft.openCrop(photo())}
                   />
                   {index() > 0 ? (
                     <Action

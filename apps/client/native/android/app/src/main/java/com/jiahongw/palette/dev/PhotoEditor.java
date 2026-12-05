@@ -6,7 +6,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.Rect;
 import android.graphics.RectF;
 import android.media.ExifInterface;
 import android.util.Base64;
@@ -16,11 +15,22 @@ import java.io.ByteArrayOutputStream;
 final class PhotoEditor {
     static final int INPUT_BYTES = 40 * 1024 * 1024;
 
-    static String transform(byte[] bytes, int turns, boolean square) throws Exception {
+    record Crop(int turns, double aspect, double zoom, double x, double y) {
+        static final Crop ORIGINAL = new Crop(0, 0, 1, 50, 50);
+
+        Crop {
+            if (turns < 0 || turns > 3 || !(aspect == 0 || aspect == 1 || aspect == 0.75 || aspect == 4.0 / 3)
+                || !(zoom >= 1 && zoom <= 3) || !(x >= 0 && x <= 100) || !(y >= 0 && y <= 100)) {
+                throw new IllegalArgumentException("无效的裁剪参数");
+            }
+        }
+    }
+
+    static String transform(byte[] bytes, Crop crop) throws Exception {
         var bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
-        if (bounds.outWidth < 1 || bounds.outHeight < 1 || turns < 0 || turns > 3) {
+        if (bounds.outWidth < 1 || bounds.outHeight < 1) {
             throw new IllegalArgumentException("无法读取图片");
         }
         var options = new BitmapFactory.Options();
@@ -56,35 +66,38 @@ final class PhotoEditor {
                     normalized = Bitmap.createBitmap(decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), orientation, true);
                 }
             }
-            return encode(normalized, turns, square);
+            return encode(normalized, crop);
         } finally {
             if (normalized != decoded) normalized.recycle();
             decoded.recycle();
         }
     }
 
-    private static String encode(Bitmap photo, int turns, boolean square) throws Exception {
-        int width = photo.getWidth();
-        int height = photo.getHeight();
-        int side = Math.min(width, height);
-        int cropWidth = square ? side : width;
-        int cropHeight = square ? side : height;
-        int left = (width - cropWidth) / 2;
-        int top = (height - cropHeight) / 2;
-        var crop = new Rect(left, top, left + cropWidth, top + cropHeight);
+    private static String encode(Bitmap photo, Crop crop) throws Exception {
+        boolean odd = crop.turns() % 2 != 0;
+        double width = odd ? photo.getHeight() : photo.getWidth();
+        double height = odd ? photo.getWidth() : photo.getHeight();
+        double cropWidth = (crop.aspect() == 0 ? width : Math.min(width, height * crop.aspect())) / crop.zoom();
+        double cropHeight = crop.aspect() == 0 ? height / crop.zoom() : cropWidth / crop.aspect();
+        double left = (width - cropWidth) * crop.x() / 100;
+        double top = (height - cropHeight) * crop.y() / 100;
 
         double scale = Math.min(1, Math.min(2048.0 / Math.max(cropWidth, cropHeight),
-            Math.sqrt(4_000_000.0 / (cropWidth * (double) cropHeight))));
+            Math.sqrt(4_000_000.0 / (cropWidth * cropHeight))));
         int w = Math.max(1, (int) (cropWidth * scale));
         int h = Math.max(1, (int) (cropHeight * scale));
-        Bitmap output = Bitmap.createBitmap(turns % 2 == 0 ? w : h, turns % 2 == 0 ? h : w, Bitmap.Config.ARGB_8888);
+        Bitmap output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
 
         try (var jpeg = new ByteArrayOutputStream()) {
             var canvas = new Canvas(output);
             canvas.drawColor(Color.WHITE);
-            canvas.translate(output.getWidth() / 2f, output.getHeight() / 2f);
-            canvas.rotate(turns * 90);
-            canvas.drawBitmap(photo, crop, new RectF(-w / 2f, -h / 2f, w / 2f, h / 2f), new Paint(Paint.FILTER_BITMAP_FLAG));
+            canvas.scale((float) (w / cropWidth), (float) (h / cropHeight));
+            canvas.translate((float) (width / 2 - left), (float) (height / 2 - top));
+            canvas.rotate(crop.turns() * 90);
+            float halfWidth = photo.getWidth() / 2f;
+            float halfHeight = photo.getHeight() / 2f;
+            canvas.drawBitmap(photo, null, new RectF(-halfWidth, -halfHeight, halfWidth, halfHeight),
+                new Paint(Paint.FILTER_BITMAP_FLAG));
             if (!output.compress(Bitmap.CompressFormat.JPEG, 88, jpeg) || jpeg.size() > PaletteTransport.MAX_BYTES) {
                 throw new IllegalStateException("处理后的图片过大");
             }

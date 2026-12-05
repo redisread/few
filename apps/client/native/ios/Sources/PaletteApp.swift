@@ -42,8 +42,11 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
             guard let args = input as? [String: Any], let encoded = args["data"] as? String,
                   let bytes = Data(base64Encoded: encoded), bytes.count <= 40 * 1024 * 1024,
                   let image = UIImage(data: bytes), let turns = args["turns"] as? Int,
-                  let square = args["square"] as? Bool else { throw BridgeError.invalidRequest }
-            return try Self.render(image, turns: turns, square: square)
+                  let aspect = args["aspect"] as? Double, let zoom = args["zoom"] as? Double,
+                  let x = args["x"] as? Double, let y = args["y"] as? Double else {
+                throw BridgeError.invalidRequest
+            }
+            return try Self.render(image, turns: turns, aspect: aspect, zoom: zoom, x: x, y: y)
         }
         app.handle("palette.camera") { [weak self] _ in
             guard let self else { throw BridgeError.unavailable }
@@ -91,22 +94,30 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
         capture = nil
         do {
             guard let image = info[.originalImage] as? UIImage else { throw BridgeError.unavailable }
-            completion?.resume(returning: try Self.render(image, turns: 0, square: false))
+            completion?.resume(returning: try Self.render(image))
         } catch {
             completion?.resume(throwing: error)
         }
     }
 
-    private static func render(_ image: UIImage, turns: Int, square: Bool) throws -> String {
-        guard (0...3).contains(turns), image.size.width >= 1, image.size.height >= 1 else {
+    private static func render(
+        _ image: UIImage, turns: Int = 0, aspect: Double = 0, zoom: Double = 1,
+        x: Double = 50, y: Double = 50
+    ) throws -> String {
+        guard (0...3).contains(turns), [0, 1, 0.75, 4.0 / 3].contains(aspect),
+              (1...3).contains(zoom), (0...100).contains(x), (0...100).contains(y),
+              image.size.width >= 1, image.size.height >= 1 else {
             throw BridgeError.invalidRequest
         }
-        let side = min(image.size.width, image.size.height)
-        let crop = square ? CGSize(width: side, height: side) : image.size
-        let scale = min(1, 2048 / max(crop.width, crop.height), sqrt(4_000_000 / (crop.width * crop.height)))
-        let width = max(1, floor(crop.width * scale))
-        let height = max(1, floor(crop.height * scale))
-        let output = turns % 2 == 0 ? CGSize(width: width, height: height) : CGSize(width: height, height: width)
+        let odd = turns % 2 != 0
+        let width = odd ? image.size.height : image.size.width
+        let height = odd ? image.size.width : image.size.height
+        let cropWidth = (aspect == 0 ? width : min(width, height * aspect)) / zoom
+        let cropHeight = aspect == 0 ? height / zoom : cropWidth / aspect
+        let left = (width - cropWidth) * x / 100
+        let top = (height - cropHeight) * y / 100
+        let scale = min(1, 2048 / max(cropWidth, cropHeight), sqrt(4_000_000 / (cropWidth * cropHeight)))
+        let output = CGSize(width: max(1, floor(cropWidth * scale)), height: max(1, floor(cropHeight * scale)))
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
@@ -114,9 +125,10 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
             UIColor.white.setFill()
             renderer.fill(CGRect(origin: .zero, size: output))
             let context = renderer.cgContext
-            context.translateBy(x: output.width / 2, y: output.height / 2)
+            context.scaleBy(x: output.width / cropWidth, y: output.height / cropHeight)
+            context.translateBy(x: width / 2 - left, y: height / 2 - top)
             context.rotate(by: CGFloat(turns) * .pi / 2)
-            let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+            let size = image.size
             image.draw(in: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height))
         }
         guard jpeg.count <= 8 * 1024 * 1024 else { throw BridgeError.badResponse }

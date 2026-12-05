@@ -40,13 +40,16 @@ public final class PaletteActivity extends Activity {
         client.handle("palette.photo", (input, reply) -> worker.execute(() -> {
             try {
                 if (!(input instanceof Map<?, ?> args) || !(args.get("data") instanceof String data)
-                    || !(args.get("turns") instanceof Number turns) || !(args.get("square") instanceof Boolean square)
+                    || !(args.get("turns") instanceof Number turns) || turns.intValue() != turns.doubleValue()
+                    || !(args.get("aspect") instanceof Number aspect) || !(args.get("zoom") instanceof Number zoom)
+                    || !(args.get("x") instanceof Number x) || !(args.get("y") instanceof Number y)
                     || data.length() > (PhotoEditor.INPUT_BYTES + 2) / 3 * 4) {
                     throw new IllegalArgumentException();
                 }
                 byte[] bytes = Base64.decode(data, Base64.NO_WRAP);
                 if (bytes.length > PhotoEditor.INPUT_BYTES) throw new IllegalArgumentException();
-                reply.resolve(PhotoEditor.transform(bytes, turns.intValue(), square));
+                reply.resolve(PhotoEditor.transform(bytes, new PhotoEditor.Crop(
+                    turns.intValue(), aspect.doubleValue(), zoom.doubleValue(), x.doubleValue(), y.doubleValue())));
             } catch (Exception failure) {
                 reply.reject("无法处理图片");
             }
@@ -108,7 +111,7 @@ public final class PaletteActivity extends Activity {
         worker.execute(() -> {
             try (var stream = new FileInputStream(file)) {
                 byte[] photo = PaletteTransport.readBounded(stream, PhotoEditor.INPUT_BYTES);
-                reply.resolve(PhotoEditor.transform(photo, 0, false));
+                reply.resolve(PhotoEditor.transform(photo, PhotoEditor.Crop.ORIGINAL));
             } catch (Exception failure) {
                 reply.reject("无法读取拍摄的照片");
             } finally {

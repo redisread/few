@@ -71,12 +71,26 @@ node apps/client/tests/account-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 
 录入或编辑衣物时，可在「场景」选择「新增场景」，输入名称后「创建并选用」。新场景立即存入当前账号并勾选；与衣物的关联在保存衣物后生效。放弃衣物草稿时，已创建的场景仍可在其他表单选用。
 
-在「清理历史」打开当前已清理的衣物，可用同一个编辑器修改并返回原历史详情。保存衣物会保留清理日期和状态。另一端恢复、重新清理或移入回收站后，页面会保留当前输入、停止保存，并提示返回核对。照片支持居中方裁和旋转，裁剪框缩放与位置调整留待图片编辑迁移。
+在「清理历史」打开当前已清理的衣物，可用同一个编辑器修改并返回原历史详情。保存衣物会保留清理日期和状态。另一端恢复、重新清理或移入回收站后，页面会保留当前输入、停止保存，并提示返回核对。
 
 ```sh
 node apps/client/tests/item-edit-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 node apps/client/tests/inline-scenes-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 node apps/client/tests/cleared-item-edit-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
+```
+
+## 裁剪衣物照片
+
+录入或编辑衣物时，从照片旁的「裁剪图片」进入调整。可选原比例、1:1、3:4 或 4:3，可旋转 90°、放大 1 至 3 倍，并在旋转后的画面上调整水平及垂直位置。应用时使用预览的 JPEG，随衣物保存才会上传。取消裁剪保留当前草稿照片，放弃衣物编辑保留已保存的私图和顺序。
+
+```sh
+node apps/client/tests/photo-crop-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
+```
+
+浏览器回归使用有颜色分区和偏心标记的合成图，在 320px 下核对预览、鉴权读回的尺寸和标记、取消与换账号。iOS 可用 `node apps/client/tests/local-accounts.mjs --crop` 生成夹具，再运行 `testCropsPrivatePhotoAndReopensDetail`。两种模拟器完成裁剪后，可用下列命令鉴权读回合成私图。
+
+```sh
+node apps/client/tests/photo-crop-native-readback.mjs apps/client/native/ios/.local/Accounts.json
 ```
 
 ## 主导航与统计
@@ -123,4 +137,4 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 
 ## 边界
 
-这批保留原 Web 和 Expo 客户端。新增客户端只支持本地开发和验证，真机需要另行配置可访问的 HTTPS 测试后端。未提交的表单与上传进度保留在当前编辑页。已保存的穿搭草稿可从穿搭列表重开。Web 可重开穿搭详情地址。编辑时请用页面内的「返回」离开表单。如果最终保存结果未知，允许回衣橱检查，暂停重复提交。当前裁剪是居中方形，任意裁剪区域、穿搭收藏修改与复制删除、注册属于后续切片。
+这批保留原 Web 和 Expo 客户端。新增客户端只支持本地开发和验证，真机需要另行配置可访问的 HTTPS 测试后端。未提交的表单与上传进度保留在当前编辑页。已保存的穿搭草稿可从穿搭列表重开。Web 可重开穿搭详情地址。编辑时请用页面内的「返回」离开表单。如果最终保存结果未知，允许回衣橱检查，暂停重复提交。穿搭收藏修改与复制删除、注册属于后续切片。

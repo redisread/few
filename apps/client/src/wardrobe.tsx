@@ -7,6 +7,7 @@ import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
 import { ItemEditor } from "./items/edit.tsx";
 import { itemFields } from "./items/edit-input.ts";
+import { type CropDraft, PhotoCropDialog } from "./items/photo-crop-dialog.tsx";
 import { ItemFacts } from "./items/review-fields.tsx";
 import { ItemSceneFields } from "./items/scene-fields.tsx";
 import { createItemScenes } from "./items/scenes.ts";
@@ -20,6 +21,7 @@ import {
   setItemDraftLocation,
 } from "./navigation.ts";
 import { isAccountError, withOwner } from "./owner.ts";
+import { type CropSettings, defaultCrop } from "./photo-crop.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
 import { Action, Field, headerRole } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
@@ -31,7 +33,7 @@ type ItemLocation = { id: string; clearanceId?: string; temporary?: boolean; vis
 type HistoryLocation = { history: true; visit?: string };
 type WardrobeLocation = ItemLocation | HistoryLocation;
 type Destination = WardrobeLocation | "other-section";
-type Photo = UploadPhoto & { url: string; file: Blob; turns: number; square: boolean };
+type Photo = UploadPhoto & { url: string; file: Blob; crop: CropSettings };
 
 const itemUuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const itemLink = new RegExp(`^#item=(${itemUuid})$`, "i");
@@ -97,6 +99,11 @@ export function Wardrobe(props: {
   const name = signal("");
   const type = signal<GarmentTypeId | null>(null);
   const photos = signal<Photo[]>([]);
+  const photoCrop = signal<CropDraft | null>(null);
+  const activeCrop = () => {
+    const draft = photoCrop();
+    return draft ? [draft] : [];
+  };
   const busy = signal(false);
   const error = signal("");
   const saveUnknown = signal(false);
@@ -404,15 +411,14 @@ export function Wardrobe(props: {
           ).map(({ file }) => file);
       for (const file of files.slice(0, MAX_PHOTOS - photos().length)) {
         lifetime.signal.throwIfAborted();
-        const jpeg = await renderPhoto(file, 0, false);
+        const jpeg = await renderPhoto(file);
         const bytes = new Uint8Array(await jpeg.arrayBuffer());
         lifetime.signal.throwIfAborted();
         photos.update((all) => [
           ...all,
           {
             file,
-            turns: 0,
-            square: false,
+            crop: defaultCrop,
             bytes,
             url: createUrl(jpeg),
             key: crypto.randomUUID(),
@@ -429,23 +435,41 @@ export function Wardrobe(props: {
     }
   }
 
+  async function applyPhoto(photo: Photo, jpeg: Blob, crop: CropSettings) {
+    const bytes = new Uint8Array(await jpeg.arrayBuffer());
+    lifetime.signal.throwIfAborted();
+    const url = createUrl(jpeg);
+    release(photo.url);
+    photos.update((all) =>
+      all.map((entry) => (entry.key === photo.key ? { ...entry, crop, bytes, url } : entry)),
+    );
+  }
+
+  function closeCrop() {
+    photoCrop.set(null);
+    busy.set(false);
+  }
+
+  function openCrop(photo: Photo) {
+    if (busy() || confirmDiscard() || saveUnknown() || photo.slot) return;
+    busy.set(true);
+    error.set("");
+    photoCrop.set({
+      source: photo.file,
+      settings: photo.crop,
+      apply: (jpeg, crop) => applyPhoto(photo, jpeg, crop),
+    });
+  }
+
   async function editPhoto(photo: Photo, rotate: boolean) {
     if (busy() || confirmDiscard() || saveUnknown() || photo.slot) return;
     busy.set(true);
     error.set("");
     try {
-      const turns = rotate ? (photo.turns + 1) % 4 : photo.turns;
-      const square = rotate ? photo.square : !photo.square;
-      const jpeg = await renderPhoto(photo.file, turns, square);
-      const bytes = new Uint8Array(await jpeg.arrayBuffer());
-      lifetime.signal.throwIfAborted();
-      release(photo.url);
-      const url = createUrl(jpeg);
-      photos.update((all) =>
-        all.map((entry) =>
-          entry.key === photo.key ? { ...entry, turns, square, bytes, url } : entry,
-        ),
-      );
+      const crop: CropSettings = rotate
+        ? { ...photo.crop, turns: (photo.crop.turns + 1) % 4 }
+        : { ...photo.crop, aspect: photo.crop.aspect === 1 ? 0 : 1 };
+      await applyPhoto(photo, await renderPhoto(photo.file, crop), crop);
     } catch (cause) {
       notify(cause, "无法调整图片，已保留原图");
     } finally {
@@ -574,6 +598,9 @@ export function Wardrobe(props: {
 
   return (
     <>
+      <Each of={activeCrop()} key={(draft) => draft}>
+        {(draft) => <PhotoCropDialog draft={draft()} onClose={closeCrop} />}
+      </Each>
       {!editingItem() && (!isWeb || lifecycle() !== "history") ? (
         <View class="gap-5">
           <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
@@ -657,8 +684,13 @@ export function Wardrobe(props: {
                         disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
                       />
                       <Action
-                        label={photo().square ? "恢复原比例" : "裁成正方形"}
+                        label={photo().crop.aspect === 1 ? "恢复原比例" : "裁成正方形"}
                         onPress={() => editPhoto(photo(), false)}
+                        disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
+                      />
+                      <Action
+                        label={`裁剪图片 ${index() + 1}`}
+                        onPress={() => openCrop(photo())}
                         disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
                       />
                       <Action

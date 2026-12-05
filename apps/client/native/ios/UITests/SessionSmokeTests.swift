@@ -8,6 +8,7 @@ final class SessionSmokeTests: XCTestCase {
         let privateItem: String
         let editableItem: String
         let clearedItem: String?
+        let cropItem: String?
     }
 
     @MainActor
@@ -293,6 +294,56 @@ final class SessionSmokeTests: XCTestCase {
         tapButton("返回清理历史", in: app, scrollDown: false)
         tapButton("返回衣橱", in: app, scrollDown: false)
         XCTAssertFalse(app.buttons[item].exists)
+    }
+
+    @MainActor
+    func testCropsPrivatePhotoAndReopensDetail() throws {
+        continueAfterFailure = false
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
+        guard let item = accounts.cropItem else {
+            throw XCTSkip("Generate the optional crop fixture using local-accounts.mjs --crop.")
+        }
+        let app = XCUIApplication()
+        app.launch()
+        if app.buttons["我的"].waitForExistence(timeout: 2) { signOut(app) }
+        try login(app, email: accounts.first, password: accounts.password)
+        tapButton(item, in: app)
+        tapButton("编辑衣物", in: app)
+        tapButton("裁剪图片 1", in: app)
+        tapButton("4:3", in: app)
+        tapButton("旋转 90°", in: app)
+        for (before, position, after) in [
+            ("放大 1.00×", 0.5, "放大 2.00×"),
+            ("水平位置 50%", 1.0, "水平位置 100%"),
+            ("垂直位置 50%", 0.0, "垂直位置 0%"),
+        ] {
+            let label = app.staticTexts[before]
+            XCTAssertTrue(label.waitForExistence(timeout: 10), before)
+            for _ in 0..<5 where !label.isHittable { app.swipeDown() }
+            XCTAssertTrue(label.isHittable, before)
+            // NSH draws its own slider track below the accessible value label.
+            let y = label.frame.maxY - app.frame.minY + 24
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let center = origin.withOffset(CGVector(dx: app.frame.width / 2, dy: y))
+            if position == 0.5 {
+                center.tap()
+            } else {
+                let edge = origin.withOffset(CGVector(dx: position == 0 ? 20 : app.frame.width - 20, dy: y))
+                center.press(forDuration: 0.1, thenDragTo: edge)
+            }
+            XCTAssertTrue(app.staticTexts[after].waitForExistence(timeout: 5), after)
+        }
+        tapButton("应用调整", in: app)
+        let save = app.buttons["保存衣物"]
+        for _ in 0..<6 where !save.exists || !save.isHittable { app.swipeUp() }
+        tapButton("保存衣物", in: app)
+        XCTAssertTrue(app.images[item].waitForExistence(timeout: 15))
+        app.terminate()
+        app.launch()
+        tapButton(item, in: app)
+        XCTAssertTrue(app.images[item].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.images[item + " · 图片 2"].exists)
     }
 
     @MainActor

@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { pattern } from "./photo-crop-fixture.mjs";
 
 export const origin = "http://localhost:5191";
 export const password = "local-nsh-smoke-password";
@@ -33,7 +34,7 @@ export async function account() {
   return email;
 }
 
-async function seedPrivatePhoto(email, withHistory) {
+async function seedPrivatePhoto(email, { withHistory, withCrop }) {
   const signIn = await fetch(`${origin}/api/auth/sign-in/email`, {
     method: "POST",
     headers: { Origin: origin, "Content-Type": "application/json" },
@@ -57,11 +58,13 @@ async function seedPrivatePhoto(email, withHistory) {
     return response.json();
   }
   const { revision } = await post("/api/bootstrap", {});
-  async function image(width, background) {
+  async function image(width, background, fixture) {
     const { id } = await post("/api/assets", {});
-    const jpeg = await sharp({ create: { width, height: 24, channels: 3, background } })
-      .jpeg()
-      .toBuffer();
+    const jpeg =
+      fixture ??
+      (await sharp({ create: { width, height: 24, channels: 3, background } })
+        .jpeg()
+        .toBuffer());
     const uploaded = await fetch(`${origin}/api/assets/${id}/content`, {
       method: "PUT",
       headers: { Cookie: cookie, Origin: origin, "Content-Type": "image/jpeg" },
@@ -103,6 +106,18 @@ async function seedPrivatePhoto(email, withHistory) {
     });
     Object.assign(fixtures, { clearedItem, historyItemId: historical.id, historyPhotos });
   }
+  if (withCrop) {
+    const cropItem = "裁剪模拟器验证";
+    const fixture = await sharp(await pattern(240, 160, 35, 40))
+      .jpeg()
+      .toBuffer();
+    const cropImages = [await image(240, "#bbb", fixture), id];
+    const item = await post("/api/items", {
+      revision: editable.revision,
+      item: { name: cropItem, typeId: "top_shirt", imageIds: cropImages },
+    });
+    Object.assign(fixtures, { cropItem, cropItemId: item.id, cropImages });
+  }
   await post("/api/auth/sign-out", {});
   return fixtures;
 }
@@ -110,7 +125,10 @@ async function seedPrivatePhoto(email, withHistory) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const first = await account();
   const second = await account();
-  const items = await seedPrivatePhoto(first, process.argv.includes("--history"));
+  const withHistory = process.argv.includes("--history");
+  const withCrop = process.argv.includes("--crop");
+  assert.ok(!(withHistory && withCrop), "choose a single optional fixture");
+  const items = await seedPrivatePhoto(first, { withHistory, withCrop });
   const root = new URL("../native/ios/.local/Accounts.json", import.meta.url);
   await writeFile(root, JSON.stringify({ first, second, password, ...items }), { mode: 0o600 });
 }

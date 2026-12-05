@@ -160,7 +160,7 @@ export function OutfitEditor(
           ).map((entry) => entry.file);
       if (!file) return;
       abort.throwIfAborted();
-      const jpeg = await renderPhoto(file, 0, false);
+      const jpeg = await renderPhoto(file);
       const bytes = new Uint8Array(await jpeg.arrayBuffer());
       abort.throwIfAborted();
       if (!bytes.length || bytes.length > MAX_PHOTO_BYTES) {

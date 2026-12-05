@@ -8,6 +8,7 @@ import {
 } from "../src/items/edit-input.ts";
 import { mergeItemFields } from "../src/items/edit-review.ts";
 import { choicesForPlan } from "../src/items/type-choices.ts";
+import { cropFrame, defaultCrop, landscapeAspect } from "../src/photo-crop.ts";
 import { uploadPhotos } from "../src/upload.ts";
 
 const id = "12345678-1234-4234-8234-123456789012";
@@ -482,4 +483,38 @@ test("checks the current clearance for only the requested item and owner", async
   }, secondId);
   assert.deepEqual(await api.currentClearance(id), { entries: [], revision: 9, nextCursor: null });
   assert.deepEqual(calls, [[`/api/clearances?scope=current&itemId=${id}`, "GET", secondId]]);
+});
+
+test("crop positioning uses the rotated image axes", () => {
+  assert.deepEqual(
+    cropFrame(240, 160, {
+      ...defaultCrop,
+      turns: 1,
+      aspect: landscapeAspect,
+      zoom: 2,
+      x: 100,
+      y: 0,
+    }),
+    {
+      left: 80,
+      top: 0,
+      width: 80,
+      height: 60,
+    },
+  );
+  assert.deepEqual(cropFrame(160, 240, { ...defaultCrop, aspect: 0.75, zoom: 2, x: 0, y: 100 }), {
+    left: 0,
+    top: 240 - 80 / 0.75,
+    width: 80,
+    height: 80 / 0.75,
+  });
+});
+
+test("default crop keeps the entire upright or rotated photo", () => {
+  assert.deepEqual(cropFrame(240, 160, { ...defaultCrop, turns: 1 }), {
+    left: 0,
+    top: 0,
+    width: 160,
+    height: 240,
+  });
 });
