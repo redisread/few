@@ -1,6 +1,6 @@
 # Palette NSH 客户端
 
-第一批覆盖已验证邮箱登录、衣橱列表和详情，以及从原生拍照或相册录入衣物。Web 从浏览器选图。Web 测试覆盖选图、中心方形裁剪、90° 旋转、部分上传重试、刷新恢复会话、私有图片和换账号。iOS 与 Android 的相机、会话和编辑通过各自宿主接入。同一套 TSX 页面复用现有 `@palette/api` 契约。
+客户端覆盖邮箱注册、验证与登录、衣橱列表和详情，以及从原生拍照或相册录入衣物。Web 从浏览器选图。Web 测试覆盖选图、中心方形裁剪、90° 旋转、部分上传重试、刷新恢复会话、私有图片和换账号。iOS 与 Android 的相机、会话和编辑通过各自宿主接入。同一套 TSX 页面复用现有 `@palette/api` 契约。
 
 在主导航选择「穿搭」可浏览全部、收藏、有效、失效和草稿。详情按部位列出衣物，并显示组合预览、缺件说明、已清理衣物和上身效果图。选衣可叠加类型、季节多选与场景筛选。新建和编辑可以按部位选衣、增删一张效果图，组合不完整时可保存草稿。若其他端已修改同一套穿搭，当前输入会留在编辑页，返回详情可读到最新版本。
 
@@ -15,6 +15,24 @@ corepack pnpm dev --port 5191
 ```
 
 旧 Web 在 `http://localhost:5191`，NSH Web 通过下方命令绑定 `http://palette-nsh.localhost:5192`。NSH 登录 Cookie 使用单独的名称和代理路径，旧 Web 即使用回环 IP 打开也不会收到 NSH 会话。NSH 会拒绝从其他地址启动，旧 Web 与 NSH 不支持同一主机名并行登录，仅修改端口也不支持。NSH 开发服务把同源 API 请求转给本地 Worker，限制为本切片所用的路由并拒绝跨站请求。iOS 模拟器连接本机 5191，Android 模拟器经 `10.0.2.2:5191` 转到本机。两个移动宿主只允许固定测试地址和所列 API 路径，拒绝跳转。浏览器沿用 HttpOnly Cookie，iOS 用设备专属 Keychain 项，Android 用 Keystore 密钥加密会话。NSH 的 Web 代理和原生桥接都不会在响应正文提供会话 token。私图从鉴权请求读取，无本地磁盘图片缓存。退出时销毁当前衣橱或穿搭视图和临时图片 URL。穿搭读取与写入携带可选的 `X-Palette-Expected-Owner`，由 Worker 比对实际会话。账号不符时返回 401，资源归属始终取实际会话。旧 Web 和 Expo 仍可按原有接口请求。
+
+## 邮箱注册和验证
+
+从登录页选择「注册账号」，填写邮箱与 10–128 个字符的密码。打开验证邮件中的链接后，回到 NSH 登录。未验证的账号尝试登录会进入验证页，可重新发送邮件。链接继续由 Better Auth 验证并打开现有 Web 的登录页。
+
+本地回归使用测试专用 Worker、内存收件箱与隔离 D1/R2。停止已有 5191 后端，在两个终端中设置同一个临时的 `PALETTE_REGISTRATION_TEST_SECRET`，值由 `openssl rand -hex 32` 生成。先在第一个终端运行：
+
+```sh
+node apps/client/tests/run-registration-worker.mjs
+```
+
+第二个终端使用 NSH Web 包运行：
+
+```sh
+node apps/client/tests/registration-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
+```
+
+原生使用同一测试后端，串行运行以免触发共享认证限流。iOS 先运行 `node apps/client/tests/registration-native.mjs seed apps/client/native/ios/.local/Accounts.json`，再运行 `testRegistersAndVerifiesEmail`。Android 用同一 seed 命令在临时目录保存一份独立的 Accounts.json，再运行 `python3 apps/client/tests/registration-android.py /path/to/adb emulator-5554 /path/to/Accounts.json`。测试在重发后打开本地邮件中的真实链接，等验证完成才继续登录。
 
 ## Web 回归
 
@@ -137,4 +155,4 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 
 ## 边界
 
-这批保留原 Web 和 Expo 客户端。新增客户端只支持本地开发和验证，真机需要另行配置可访问的 HTTPS 测试后端。未提交的表单与上传进度保留在当前编辑页。已保存的穿搭草稿可从穿搭列表重开。Web 可重开穿搭详情地址。编辑时请用页面内的「返回」离开表单。如果最终保存结果未知，允许回衣橱检查，暂停重复提交。穿搭收藏修改与复制删除、注册属于后续切片。
+这批保留原 Web 和 Expo 客户端。新增客户端只支持本地开发和验证，真机需要另行配置可访问的 HTTPS 测试后端。未提交的表单与上传进度保留在当前编辑页。已保存的穿搭草稿可从穿搭列表重开。Web 可重开穿搭详情地址。编辑时请用页面内的「返回」离开表单。如果最终保存结果未知，允许回衣橱检查，暂停重复提交。穿搭收藏修改与复制删除属于后续切片。

@@ -1,11 +1,13 @@
 import type { StatsQuery } from "@palette/api/stats";
-import { effect, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
+import { effect, Keyboard, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
+import { z } from "zod";
 import { Account } from "./src/account.tsx";
 import { ApiError, createClient } from "./src/api.ts";
 import {
   currentPage,
   type Navigation,
   type NavigationAvailability,
+  observeAndroidBack,
   type Page,
   parseStatsLocation,
   setItemDraftLocation,
@@ -29,6 +31,10 @@ import { Wardrobe } from "./src/wardrobe.tsx";
 import { returnToPreviousWebPage } from "./src/web-navigation.js";
 
 const api = createClient(send);
+type AuthMode = "login" | "signup" | "verify";
+const emailAddress = z.email();
+const registrationPassword = z.string().min(10).max(128);
+const checkMail = "如果这个邮箱需要验证，请打开收件箱或垃圾邮件中的验证链接，然后返回衣谱登录。";
 type State = "loading" | "signed-out" | "signed-in" | "locked" | "unavailable";
 const unconfirmedLogoutMessage = "退出尚未确认，衣橱已隐藏。请重新退出后再切换账号";
 
@@ -132,6 +138,8 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
 function App() {
   const state = signal<State>("loading");
   const owner = signal<string | null>(null);
+  const authMode = signal<AuthMode>("login");
+  const authMessage = signal("");
   const email = signal("");
   const password = signal("");
   const working = signal(false);
@@ -189,10 +197,67 @@ function App() {
     try {
       await request();
     } catch (cause) {
-      if (!(cause instanceof ApiError) || cause.status >= 500) announceAccountChange();
+      if (
+        !(cause instanceof ApiError) ||
+        (cause.status >= 500 && cause.code !== "MAIL_DELIVERY_FAILED")
+      ) {
+        announceAccountChange();
+      }
       throw cause;
     }
     announceAccountChange();
+  }
+
+  function showAuth(mode: AuthMode) {
+    Keyboard.dismiss();
+    authMode.set(mode);
+    password.set("");
+    authMessage.set("");
+    error.set("");
+  }
+
+  async function sendVerification(mode: "signup" | "verify") {
+    if (working() || state() !== "signed-out" || authMode() !== mode) return;
+    authMessage.set("");
+    error.set("");
+    const address = emailAddress.safeParse(email().trim());
+    if (!address.success) {
+      error.set("请填写有效的邮箱地址");
+      return;
+    }
+    const secret = password();
+    if (mode === "signup" && !registrationPassword.safeParse(secret).success) {
+      error.set("密码需要 10–128 个字符");
+      return;
+    }
+    Keyboard.dismiss();
+    working.set(true);
+    try {
+      await withAccountLock(async () => {
+        operation.signal.throwIfAborted();
+        if (restorePending) return;
+        if (mode === "signup") await api.signUp(address.data, secret, operation.signal);
+        else await api.resendVerification(address.data, operation.signal);
+        if (operation.signal.aborted || restorePending) return;
+        showAuth("verify");
+        email.set(address.data);
+        authMessage.set(checkMail);
+      });
+    } catch (cause) {
+      if (operation.signal.aborted || restorePending) return;
+      if (cause instanceof ApiError && cause.code === "MAIL_DELIVERY_FAILED") {
+        showAuth("verify");
+        error.set("验证邮件暂时未能发送，请稍后重新发送。");
+      } else {
+        error.set(
+          cause instanceof ApiError && cause.status === 429
+            ? "尝试次数太多，请稍后重试。"
+            : "暂时无法完成，请稍后重试。已有账号可以直接登录。",
+        );
+      }
+    } finally {
+      finishOperation();
+    }
   }
 
   async function login() {
@@ -212,8 +277,24 @@ function App() {
       });
     } catch (cause) {
       if (operation.signal.aborted) return;
-      error.set(cause instanceof ApiError ? cause.message : "登录结果未知，请检查会话");
-      if (!(cause instanceof ApiError) || cause.status >= 500) state.set("locked");
+      if (
+        cause instanceof ApiError &&
+        (cause.code === "EMAIL_NOT_VERIFIED" || cause.code === "MAIL_DELIVERY_FAILED")
+      ) {
+        showAuth("verify");
+        authMessage.set("请先验证邮箱，再返回衣谱登录。");
+        if (cause.code === "MAIL_DELIVERY_FAILED") {
+          error.set("验证邮件暂时未能发送，请稍后重新发送。");
+        }
+      } else {
+        error.set(cause instanceof ApiError ? cause.message : "登录结果未知，请检查会话");
+      }
+      if (
+        !(cause instanceof ApiError) ||
+        (cause.status >= 500 && cause.code !== "MAIL_DELIVERY_FAILED")
+      ) {
+        state.set("locked");
+      }
       finishOperation();
       return;
     }
@@ -228,8 +309,7 @@ function App() {
     logoutPending.set(true);
     working.set(true);
     email.set("");
-    password.set("");
-    error.set("");
+    showAuth("login");
     try {
       await withAccountLock(async () => {
         operation.signal.throwIfAborted();
@@ -248,6 +328,7 @@ function App() {
   function accountChanged() {
     if (isWeb && currentPage() !== "wardrobe") UrlScheme.setUrl("#", { history: "replace" });
     owner.set(null);
+    showAuth("login");
     state.set("loading");
     if (working()) restorePending = true;
     else void restore();
@@ -259,9 +340,15 @@ function App() {
           if (!working() && state() === "signed-in") void restore();
         })
       : () => {};
+    const stopBack = observeAndroidBack(() => {
+      if (state() !== "signed-out" || authMode() === "login") return false;
+      if (!working()) showAuth("login");
+      return true;
+    });
     void restore();
     return () => {
       stop();
+      stopBack();
       operation.abort();
     };
   });
@@ -273,7 +360,7 @@ function App() {
           {(id) => <SignedIn owner={id()} onLogout={logout} onAccountChange={accountChanged} />}
         </Each>
       ) : (
-        <Scroll class="flex-1 bg-[#F6F5EE]">
+        <Scroll class="flex-1 bg-[#F6F5EE]" keyboardShouldPersistTaps="handled">
           <View class="w-full max-w-2xl self-center gap-6 px-5 pb-10 pt-[env(safe-area-inset-top)]">
             <View class="gap-1 pt-6">
               <Text class="text-lg font-semibold text-[#234547]">Palette 衣谱</Text>
@@ -291,29 +378,76 @@ function App() {
             {state() === "signed-out" ? (
               <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-5">
                 <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
-                  登录衣橱
+                  {authMode() === "signup"
+                    ? "注册衣谱"
+                    : authMode() === "verify"
+                      ? "验证邮箱"
+                      : "登录衣橱"}
                 </Text>
+                {authMode() === "verify" && !authMessage() ? (
+                  <Text>打开验证邮件中的链接，完成后返回登录。</Text>
+                ) : null}
                 <Field
                   label="邮箱地址"
                   kind="email"
                   value={email()}
                   onChange={email.set}
-                  disabled={working()}
+                  disabled={working() || authMode() === "verify"}
                 />
-                <Field
-                  label="密码"
-                  kind="password"
-                  value={password()}
-                  onChange={password.set}
-                  onSubmit={login}
-                  disabled={working()}
-                />
-                <Action
-                  label={working() ? "正在登录…" : "登录"}
-                  onPress={login}
-                  disabled={working()}
-                  primary
-                />
+                {authMode() !== "verify" ? (
+                  <Field
+                    label="密码"
+                    kind="password"
+                    newPassword={authMode() === "signup"}
+                    value={password()}
+                    onChange={password.set}
+                    onSubmit={() =>
+                      authMode() === "signup" ? sendVerification("signup") : login()
+                    }
+                    disabled={working()}
+                  />
+                ) : null}
+                {authMode() === "signup" ? <Text>使用 10–128 个字符的密码。</Text> : null}
+                {authMessage() ? (
+                  <Text accessibilityLiveRegion="polite">{authMessage()}</Text>
+                ) : null}
+                {authMode() === "login" ? (
+                  <>
+                    <Action
+                      label={working() ? "正在登录…" : "登录"}
+                      onPress={login}
+                      disabled={working()}
+                      primary
+                    />
+                    <Action
+                      label="注册账号"
+                      onPress={() => showAuth("signup")}
+                      disabled={working()}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Action
+                      label={
+                        working()
+                          ? "正在发送…"
+                          : authMode() === "signup"
+                            ? "注册并发送验证邮件"
+                            : "重新发送验证邮件"
+                      }
+                      onPress={() =>
+                        sendVerification(authMode() === "signup" ? "signup" : "verify")
+                      }
+                      disabled={working()}
+                      primary
+                    />
+                    <Action
+                      label="返回登录"
+                      onPress={() => showAuth("login")}
+                      disabled={working()}
+                    />
+                  </>
+                )}
               </View>
             ) : null}
             {state() === "locked" && !working() ? (

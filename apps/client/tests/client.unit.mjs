@@ -537,3 +537,40 @@ test("rounds floating-point error at integral photo dimensions and floors actual
   assert.equal(photoPixelLength(119.999999), 119);
   assert.equal(photoPixelLength(0.5), 1);
 });
+
+test("registers and resends verification without relying on a session response", async () => {
+  const requests = [];
+  const client = createClient(async (path, init) => {
+    requests.push({ path, method: init.method, body: JSON.parse(init.body) });
+    return new Response(null, { status: 204 });
+  });
+  await client.signUp("  local@example.com  ", "local-test-passphrase");
+  await client.resendVerification("  local@example.com  ");
+  assert.deepEqual(requests, [
+    {
+      path: "/api/auth/sign-up/email",
+      method: "POST",
+      body: {
+        email: "local@example.com",
+        password: "local-test-passphrase",
+        name: "衣谱用户",
+        callbackURL: "/login?verified=1",
+      },
+    },
+    {
+      path: "/api/auth/send-verification-email",
+      method: "POST",
+      body: { email: "local@example.com", callbackURL: "/login?verified=1" },
+    },
+  ]);
+});
+
+test("recovers the registration email state from the known Better Auth failures", async () => {
+  const client = createClient(async () =>
+    Response.json({ message: "mail failure", code: "MAIL_DELIVERY_FAILED" }, { status: 503 }),
+  );
+  await assert.rejects(() => client.signUp("local@example.com", "local-test-passphrase"), {
+    status: 503,
+    code: "MAIL_DELIVERY_FAILED",
+  });
+});

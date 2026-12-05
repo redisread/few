@@ -374,6 +374,102 @@ final class SessionSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testRegistersAndVerifiesEmail() async throws {
+        struct RegistrationAccounts: Decodable {
+            let first: String
+            let second: String
+            let password: String
+            let registration: Bool?
+            let mailboxKey: String?
+        }
+        continueAfterFailure = false
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(RegistrationAccounts.self, from: Data(contentsOf: fixture))
+        guard accounts.registration == true, let mailboxKey = accounts.mailboxKey else {
+            throw XCTSkip("Use registration-native.mjs to seed local registration accounts.")
+        }
+        let before = try await registrationMail(email: accounts.first, key: mailboxKey)
+        XCTAssertTrue(before.isEmpty, "test mailbox starts empty")
+        let app = XCUIApplication()
+        app.launch()
+        if app.buttons["我的"].waitForExistence(timeout: 2) { signOut(app) }
+        tapButton("注册账号", in: app)
+        let email = app.textFields.firstMatch
+        let password = app.secureTextFields.firstMatch
+        XCTAssertTrue(email.waitForExistence(timeout: 10))
+        email.tap()
+        email.typeText(accounts.first)
+        password.tap()
+        password.typeText(accounts.password)
+        XCTAssertEqual((password.value as? String)?.count, accounts.password.count, "注册密码已输入")
+        password.typeText("\n")
+        XCTAssertTrue(app.staticTexts["验证邮箱"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["我的衣橱"].exists)
+        if !app.buttons["返回登录"].isHittable {
+            // iOS may overlay the system save-password sheet without exposing
+            // its “Later” button in the app's accessibility tree.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.615)).tap()
+        }
+        tapButton("返回登录", in: app, scrollDown: false)
+        try login(app, email: accounts.first, password: accounts.password)
+        XCTAssertTrue(app.staticTexts["请先验证邮箱，再返回衣谱登录。"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["我的衣橱"].exists)
+        tapButton("重新发送验证邮件", in: app)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "如果这个邮箱需要验证")).firstMatch.waitForExistence(timeout: 15))
+        try await verifyRegistrationMail(email: accounts.first, key: mailboxKey)
+        tapButton("返回登录", in: app, scrollDown: false)
+        try login(app, email: accounts.first, password: accounts.password)
+        XCTAssertTrue(app.staticTexts["衣橱暂无衣物"].waitForExistence(timeout: 15))
+        tapButton("我的", in: app)
+        XCTAssertTrue(app.staticTexts["登录邮箱：" + accounts.first].waitForExistence(timeout: 15))
+        tapButton("退出登录", in: app)
+        try login(app, email: accounts.second, password: accounts.password)
+        XCTAssertTrue(app.staticTexts["衣橱暂无衣物"].waitForExistence(timeout: 15))
+    }
+
+    private final class RefuseMailboxRedirect: NSObject, URLSessionTaskDelegate, Sendable {
+        func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest,
+            completionHandler: @escaping @Sendable (URLRequest?) -> Void
+        ) {
+            completionHandler(nil)
+        }
+    }
+
+    @MainActor
+    private func registrationMail(email: String, key: String) async throws -> [String] {
+        let endpoint = try XCTUnwrap(URL(string: "http://localhost:5191/api/__nsh-registration-test/mail"))
+        var request = URLRequest(url: endpoint, timeoutInterval: 5)
+        request.httpMethod = "POST"
+        request.setValue(key, forHTTPHeaderField: "X-NSH-Registration-Test")
+        request.httpBody = Data(email.utf8)
+        let session = URLSession(configuration: .ephemeral, delegate: RefuseMailboxRedirect(), delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        let (body, response) = try await session.data(for: request)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+        return try JSONDecoder().decode([String].self, from: body)
+    }
+
+    @MainActor
+    private func verifyRegistrationMail(email: String, key: String) async throws {
+        let messages = try await registrationMail(email: email, key: key)
+        XCTAssertEqual(messages.count, 3, "registration, blocked login and explicit resend")
+        let message = try XCTUnwrap(messages.last)
+        let link = try XCTUnwrap(message.split(whereSeparator: \.isWhitespace).first { $0.hasPrefix("http://") })
+        let url = try XCTUnwrap(URL(string: String(link)))
+        XCTAssertEqual(url.scheme, "http")
+        XCTAssertEqual(url.host, "localhost")
+        XCTAssertEqual(url.port, 5191)
+        XCTAssertEqual(url.path, "/api/auth/verify-email")
+        let (_, landing) = try await URLSession.shared.data(from: url)
+        XCTAssertEqual((landing as? HTTPURLResponse)?.statusCode, 200)
+        XCTAssertEqual(landing.url?.absoluteString, "http://localhost:5191/login?verified=1")
+    }
+
+    @MainActor
     private func signOut(_ app: XCUIApplication) {
         tapButton("我的", in: app, scrollDown: false)
         tapButton("退出登录", in: app)
@@ -400,8 +496,10 @@ final class SessionSmokeTests: XCTestCase {
         let nativePassword = app.secureTextFields.firstMatch
         XCTAssertTrue(nativeEmail.exists)
         XCTAssertTrue(nativePassword.exists)
-        nativeEmail.tap()
-        nativeEmail.typeText(email)
+        if nativeEmail.value as? String != email {
+            nativeEmail.tap()
+            nativeEmail.typeText(email)
+        }
         XCTAssertEqual((nativeEmail.value as? String)?.count, email.count, "邮箱字段已经输入")
         nativePassword.tap()
         nativePassword.typeText(password)
