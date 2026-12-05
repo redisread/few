@@ -76,7 +76,7 @@ for (let index = 1; index <= 30; index++) {
 }
 const newAccessory = await fixtureItem("测试配饰", "accessory_bag");
 const staleAccessory = await fixtureItem("应从分页移除", "accessory_bag");
-await fixtureOutfit("较早的草稿");
+const earlier = await fixtureOutfit("较早的草稿");
 for (let index = 1; index <= 20; index++) await fixtureOutfit(`分页草稿 ${index}`);
 const clearedOutfit = await fixtureOutfit("已收藏的失效组合", [
   top,
@@ -155,6 +155,27 @@ try {
   }
   assert.equal(sessionReads, beforeOutfits, "opening different outfits must not query get-session");
   assert.ok(initialOwner, "outfit requests include the owner precondition");
+  await page.route(
+    (url) => url.pathname.endsWith("/api/outfits") && url.searchParams.has("cursor"),
+    async (route) => {
+      const oldPage = await route.fetch();
+      const stale = await oldPage.json();
+      assert.ok(stale.outfits.some(({ id }) => id === earlier));
+      await api(
+        `/api/outfits/${earlier}`,
+        {
+          revision: stale.revision,
+          outfit: { name: "更新后的早期草稿", itemIds: [] },
+        },
+        "PATCH",
+      );
+      await route.fulfill({ response: oldPage });
+    },
+    { times: 1 },
+  );
+  await button("加载更多穿搭").click();
+  await button("更新后的早期草稿").waitFor();
+  assert.equal(await button("较早的草稿").count(), 0);
   await button("收藏 1").click();
   await button("已收藏的失效组合").waitFor();
   assert.equal(await button("较早的草稿").count(), 0);

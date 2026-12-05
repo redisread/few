@@ -63,7 +63,8 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
       const result = await props.api.outfits(nextFilter, cursor, abort);
       const prior = cursor ? list() : null;
       if (!prior) return result;
-      if (prior.revision !== result.revision) return props.api.outfits(nextFilter, null, abort);
+      const fresh = await props.api.outfits(nextFilter, null, abort);
+      if (prior.revision !== result.revision || fresh.revision !== result.revision) return fresh;
       const seen = new Set(prior.outfits.map((outfit) => outfit.id));
       const outfits = [
         ...prior.outfits,
