@@ -1,11 +1,13 @@
 import { type ClearanceEntry, dispositionLabels, type HistoryPage } from "@palette/api/lifecycle";
-import { signal, Text, View } from "nsh";
+import { effect, signal, Text, View } from "nsh";
+import { isWeb } from "../platform.ts";
 import { Action, headerRole } from "../ui.tsx";
+import { observeWebEscape } from "../web-navigation.js";
 import { LifecycleDialog } from "./dialog.tsx";
 import { type ItemAction, ItemActionPanel } from "./item-action.tsx";
 import { type LifecycleOwner, lifecycleRequest } from "./request.ts";
 
-export function ClearanceHistory(
+function ClearanceHistory(
   props: LifecycleOwner & {
     onBack: () => void;
     onOpen: (entry: ClearanceEntry) => void;
@@ -37,6 +39,13 @@ export function ClearanceHistory(
     );
   }
   request.start(() => void load());
+  effect(() => {
+    if (isWeb) {
+      return observeWebEscape(() => {
+        if (!target()) props.onBack();
+      });
+    }
+  });
 
   function closeAction() {
     target.set(null);
@@ -151,5 +160,15 @@ export function ClearanceHistory(
         </View>
       ) : null}
     </View>
+  );
+}
+
+export function ClearanceHistoryScreen(props: Parameters<typeof ClearanceHistory>[0]) {
+  return isWeb ? (
+    <ClearanceHistory {...props} />
+  ) : (
+    <LifecycleDialog title="清理历史" busy={props.mutationPending} onClose={props.onBack}>
+      <ClearanceHistory {...props} />
+    </LifecycleDialog>
   );
 }

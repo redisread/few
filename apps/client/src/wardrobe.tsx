@@ -11,7 +11,7 @@ import { ItemFacts } from "./items/review-fields.tsx";
 import { ItemSceneFields } from "./items/scene-fields.tsx";
 import { createItemScenes } from "./items/scenes.ts";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
-import { ClearanceHistory } from "./lifecycle/history.tsx";
+import { ClearanceHistoryScreen } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
 import {
   currentPage,
@@ -839,35 +839,28 @@ export function Wardrobe(props: {
           />
         )}
       </Each>
-      {lifecycle() ? (
-        <LifecycleDialog
-          title={lifecycle() === "history" ? "清理历史" : "确认衣物操作"}
-          showMainNavigation={lifecycle() === "history"}
-          busy={lifecycleBusy()}
-          onClose={closeLifecycle}
-        >
-          {lifecycle() === "history" ? (
-            <ClearanceHistory
-              api={props.lifecycleApi}
-              onAccountChange={props.onAccountChange}
-              onMutation={lifecycleBusy.set}
-              onBack={closeLifecycle}
-              onOpen={(entry) => void open(entry.itemId, true, entry.id)}
-              scope={historyScope()}
-              onScopeChange={historyScope.set}
-              mutationPending={lifecycleBusy()}
-            />
-          ) : lifecycle() === "clear" || lifecycle() === "delete" ? (
-            <ItemActionPanel
-              api={props.lifecycleApi}
-              onAccountChange={props.onAccountChange}
-              onMutation={lifecycleBusy.set}
-              id={itemId()}
-              action={lifecycle() === "delete" ? "delete" : "clear"}
-              onBack={closeLifecycle}
-              onDone={() => open("")}
-            />
-          ) : null}
+      {lifecycle() === "history" ? (
+        <ClearanceHistoryScreen
+          api={props.lifecycleApi}
+          onAccountChange={props.onAccountChange}
+          onMutation={lifecycleBusy.set}
+          onBack={closeLifecycle}
+          onOpen={(entry) => void open(entry.itemId, true, entry.id)}
+          scope={historyScope()}
+          onScopeChange={historyScope.set}
+          mutationPending={lifecycleBusy()}
+        />
+      ) : lifecycle() ? (
+        <LifecycleDialog title="确认衣物操作" busy={lifecycleBusy()} onClose={closeLifecycle}>
+          <ItemActionPanel
+            api={props.lifecycleApi}
+            onAccountChange={props.onAccountChange}
+            onMutation={lifecycleBusy.set}
+            id={itemId()}
+            action={lifecycle() === "delete" ? "delete" : "clear"}
+            onBack={closeLifecycle}
+            onDone={() => open("")}
+          />
         </LifecycleDialog>
       ) : null}
     </>
