@@ -125,7 +125,7 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
         let width = odd ? image.size.height : image.size.width
         let height = odd ? image.size.width : image.size.height
         let cropWidth = (aspect == 0 ? width : min(width, height * aspect)) / zoom
-        let cropHeight = aspect == 0 ? height / zoom : cropWidth / aspect
+        let cropHeight = (aspect == 0 ? height : min(height, width / aspect)) / zoom
         let left = (width - cropWidth) * x / 100
         let top = (height - cropHeight) * y / 100
         let scale = min(1, 2048 / max(cropWidth, cropHeight), sqrt(4_000_000 / (cropWidth * cropHeight)))

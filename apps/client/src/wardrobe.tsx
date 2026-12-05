@@ -456,6 +456,7 @@ export function Wardrobe(props: {
     error.set("");
     photoCrop.set({
       source: photo.file,
+      previewUrl: photo.url,
       settings: photo.crop,
       apply: (jpeg, crop) => applyPhoto(photo, jpeg, crop),
     });

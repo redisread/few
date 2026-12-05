@@ -17,7 +17,9 @@ export function cropFrame(sourceWidth: number, sourceHeight: number, settings: C
   const cropWidth = settings.aspect
     ? Math.min(width, height * aspect) / settings.zoom
     : width / settings.zoom;
-  const cropHeight = settings.aspect ? cropWidth / aspect : height / settings.zoom;
+  const cropHeight = settings.aspect
+    ? Math.min(height, width / aspect) / settings.zoom
+    : height / settings.zoom;
   return {
     left: ((width - cropWidth) * settings.x) / 100,
     top: ((height - cropHeight) * settings.y) / 100,

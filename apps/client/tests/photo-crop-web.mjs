@@ -207,6 +207,9 @@ try {
   const writesBeforeUnchanged = writes;
   await button("编辑衣物").click();
   await beginCrop(2);
+  await slider("水平位置", ["End"], 100);
+  const unchangedPreview = await renderedPreview(80, 106, 32, 51);
+  await assertPreviewMatches(editedPhoto, unchangedPreview);
   await button("应用调整", dialog).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("textbox", { name: "品牌" }).fill("保留原图验收");

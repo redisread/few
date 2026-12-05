@@ -504,9 +504,9 @@ test("crop positioning uses the rotated image axes", () => {
   );
   assert.deepEqual(cropFrame(160, 240, { ...defaultCrop, aspect: 0.75, zoom: 2, x: 0, y: 100 }), {
     left: 0,
-    top: 240 - 80 / 0.75,
+    top: 240 - 160 / 0.75 / 2,
     width: 80,
-    height: 80 / 0.75,
+    height: 160 / 0.75 / 2,
   });
 });
 
@@ -517,4 +517,11 @@ test("default crop keeps the entire upright or rotated photo", () => {
     width: 160,
     height: 240,
   });
+});
+
+test("height-limited 4:3 crop retains the full pixel height", () => {
+  const frame = cropFrame(650, 385, { ...defaultCrop, aspect: landscapeAspect });
+  assert.equal(Math.floor(frame.width), 513);
+  assert.equal(frame.height, 385);
+  assert.equal(frame.top, 0);
 });

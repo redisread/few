@@ -117,6 +117,7 @@ export function createEditPhotos(
       const source = await sourceFor(photo);
       photoCrop.set({
         source,
+        previewUrl: photo.url,
         settings: photo.crop,
         apply: (jpeg, crop) => applyPhoto(photo, source, crop, jpeg),
       });

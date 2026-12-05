@@ -78,7 +78,7 @@ final class PhotoEditor {
         double width = odd ? photo.getHeight() : photo.getWidth();
         double height = odd ? photo.getWidth() : photo.getHeight();
         double cropWidth = (crop.aspect() == 0 ? width : Math.min(width, height * crop.aspect())) / crop.zoom();
-        double cropHeight = crop.aspect() == 0 ? height / crop.zoom() : cropWidth / crop.aspect();
+        double cropHeight = (crop.aspect() == 0 ? height : Math.min(height, width / crop.aspect())) / crop.zoom();
         double left = (width - cropWidth) * crop.x() / 100;
         double top = (height - cropHeight) * crop.y() / 100;
 

@@ -20,12 +20,24 @@ const controls = [
 
 export type CropDraft = {
   source: Blob;
+  previewUrl?: string;
   settings: CropSettings;
   apply: (jpeg: Blob, settings: CropSettings) => Promise<void>;
 };
 
 export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }) {
-  const settings = signal(props.draft.settings);
+  const initial = props.draft.settings;
+  const suppliedPreview = props.draft.previewUrl;
+  const originalUrl = suppliedPreview ?? URL.createObjectURL(props.draft.source);
+  const settings = signal(initial);
+  function isUnchanged(crop: CropSettings) {
+    return (
+      crop.turns === initial.turns &&
+      crop.aspect === initial.aspect &&
+      crop.zoom === initial.zoom &&
+      ((crop.aspect === 0 && crop.zoom === 1) || (crop.x === initial.x && crop.y === initial.y))
+    );
+  }
   const preview = signal<{ crop: CropSettings; jpeg: Blob; url: string } | null>(null);
   const failure = signal<CropSettings | null>(null);
   const applying = signal(false);
@@ -36,6 +48,7 @@ export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }
 
   effect(() => {
     const crop = settings();
+    if (isUnchanged(crop)) return;
     let disposed = false;
     const timer = setTimeout(() => {
       renderQueue = renderQueue.then(async () => {
@@ -60,6 +73,7 @@ export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }
   });
   effect(() => () => {
     if (url) URL.revokeObjectURL(url);
+    if (!suppliedPreview) URL.revokeObjectURL(originalUrl);
   });
 
   function update(patch: Partial<CropSettings>) {
@@ -68,19 +82,13 @@ export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }
   }
 
   async function apply() {
-    const current = preview();
-    if (applying() || !current || current.crop !== settings()) return;
-    const original = props.draft.settings;
-    if (
-      current.crop.turns === original.turns &&
-      current.crop.aspect === original.aspect &&
-      current.crop.zoom === original.zoom &&
-      current.crop.x === original.x &&
-      current.crop.y === original.y
-    ) {
+    if (applying()) return;
+    if (isUnchanged(settings())) {
       props.onClose();
       return;
     }
+    const current = preview();
+    if (!current || current.crop !== settings()) return;
 
     applying.set(true);
     applyError.set(false);
@@ -94,18 +102,19 @@ export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }
     }
   }
 
-  const ready = () => preview()?.crop === settings();
+  const ready = () => isUnchanged(settings()) || preview()?.crop === settings();
+  const previewUrl = () => (isUnchanged(settings()) ? originalUrl : preview()?.url);
   return (
     <LifecycleDialog role="dialog" title="裁剪与旋转" busy={applying()} onClose={props.onClose}>
       <Text role={headerRole} class="pt-4 text-xl font-semibold">
         裁剪与旋转
       </Text>
       <View class="h-48 rounded-xl bg-[#E9ECE3]">
-        {preview() ? (
+        {previewUrl() ? (
           <Image
             role="image"
             accessibilityLabel="裁剪预览"
-            src={preview()?.url ?? ""}
+            src={previewUrl() ?? ""}
             class="h-full w-full"
             style={{ objectFit: "contain" }}
           />
