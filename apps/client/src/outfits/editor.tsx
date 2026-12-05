@@ -40,8 +40,8 @@ export function OutfitEditor(
   const revision = signal<number | null>(original?.revision ?? null);
   const unavailable = signal<string[]>([]);
   const recentRefresh = signal(0);
-  const replacementReview = signal<Category[]>([]);
-  const recentReplacements = new Set<string>();
+  const replacementRepairs = signal<Category[]>([]);
+  const replacementCandidates = new Map<Category, string | null>();
   const name = signal(original?.name ?? "");
   const items = signal<OutfitItem[]>(original?.items ?? []);
   const imageId = signal(original?.imageId ?? null);
@@ -57,6 +57,10 @@ export function OutfitEditor(
   const { signal: abort } = lifetime;
   const previewItems = () => items().filter(({ id }) => !unavailable().includes(id));
   const inspection = () => inspectOutfit(previewItems());
+  const replacementReview = () => {
+    const available = previewItems();
+    return replacementRepairs().filter((part) => !available.some((item) => item.category === part));
+  };
   const hasUnavailable = () => items().some(({ id }) => unavailable().includes(id));
   const selectedIds = () => new Set(items().map(({ id }) => id));
   const disabled = () => busy() || confirm() || saveState() === "unknown";
@@ -128,7 +132,10 @@ export function OutfitEditor(
   }
 
   function removeMember(id: string) {
-    recentReplacements.delete(id);
+    const member = items().find((item) => item.id === id);
+    if (member && replacementCandidates.get(member.category) === id) {
+      replacementCandidates.set(member.category, null);
+    }
     unavailable.update((ids) => ids.filter((candidate) => candidate !== id));
     items.update((all) => all.filter((item) => item.id !== id));
   }
@@ -166,16 +173,9 @@ export function OutfitEditor(
     if (kept.length >= 40) {
       return "一套穿搭最多 40 件单品";
     }
-    if (kept.length < selected.length) {
-      for (const previous of selected) {
-        if (previous.category === item.category) recentReplacements.delete(previous.id);
-      }
+    if (kept.length < selected.length || replacementCandidates.has(item.category)) {
+      replacementCandidates.set(item.category, item.id);
     }
-    const pendingParts = replacementReview();
-    if (kept.length < selected.length || pendingParts.includes(item.category)) {
-      recentReplacements.add(item.id);
-    }
-    replacementReview.set(pendingParts.filter((part) => part !== item.category));
     unavailable.update((ids) => ids.filter((id) => kept.some((member) => member.id === id)));
     if (acceptedRevision === null && observedRevision !== undefined) {
       revision.set(observedRevision);
@@ -249,13 +249,16 @@ export function OutfitEditor(
       const currentRevision = current?.revision ?? (await props.api.bootstrap(abort)).revision;
       const savedItems = new Map(current?.items.map((item) => [item.id, item]));
       const blocked: string[] = [];
-      const review = new Set(replacementReview());
+      const review = new Set(replacementRepairs());
+      for (const [part, candidate] of replacementCandidates) {
+        if (candidate === null) review.add(part);
+      }
       const refreshed: OutfitItem[] = [];
       const selected = items();
       for (let offset = 0; offset < selected.length; offset += 4) {
         const batch = await Promise.all(
           selected.slice(offset, offset + 4).map(async (item) => {
-            const replacing = recentReplacements.has(item.id);
+            const replacing = replacementCandidates.get(item.category) === item.id;
             const stillFits = (category: Category, cleared: boolean) =>
               !replacing || (!cleared && category === item.category);
             const saved = savedItems.get(item.id);
@@ -290,12 +293,14 @@ export function OutfitEditor(
       items.set(refreshed);
       unavailable.set(blocked);
       itemPage.set(null);
-      replacementReview.set([...review]);
+      replacementRepairs.set([...review]);
       recentRefresh.update((value) => value + 1);
       source.set(current);
       revision.set(currentRevision);
       saveState.set("ready");
-      if (blocked.length && !review.size) error.set("部分新选衣物已不可用，请移除后重新选择");
+      if (blocked.length && !replacementReview().length) {
+        error.set("部分新选衣物已不可用，请移除后重新选择");
+      }
     } catch (cause) {
       showError(cause, "无法核对最新版本，请重试");
     } finally {
@@ -462,6 +467,9 @@ export function OutfitEditor(
         <Text role="alert" class="text-[#9A332D]">
           {error()}
         </Text>
+      ) : null}
+      {replacementReview().length ? (
+        <Text class="text-[#9A332D]">请完成快捷替换后再保存。</Text>
       ) : null}
       {confirm() ? (
         <View class="gap-2">
