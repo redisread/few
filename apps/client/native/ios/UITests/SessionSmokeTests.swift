@@ -94,6 +94,8 @@ final class SessionSmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["恢复完成"].waitForExistence(timeout: 15))
         tapButton("完成", in: app)
         XCTAssertTrue(app.staticTexts["回收站为空"].waitForExistence(timeout: 15))
+        tapButton("返回衣橱", in: app, scrollDown: false)
+        XCTAssertTrue(app.buttons[accounts.privateItem].waitForExistence(timeout: 15))
         tapButton("退出登录", in: app, scrollDown: false)
     }
 

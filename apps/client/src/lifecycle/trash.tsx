@@ -86,7 +86,12 @@ export function Trash(
                       ) : null}
                       <Action
                         label={`单项恢复 ${entry().name}`}
-                        onPress={() => target.set({ kind: entry().kind, id: entry().id })}
+                        onPress={() => {
+                          const revision = page()?.revision;
+                          if (revision !== undefined) {
+                            target.set({ kind: entry().kind, id: entry().id, revision });
+                          }
+                        }}
                         disabled={request.busy()}
                       />
                     </View>
