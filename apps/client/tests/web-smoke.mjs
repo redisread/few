@@ -209,6 +209,21 @@ try {
   await page.getByRole("button", { name: "录入衣物", exact: true }).click();
   const draft = page.locator('input[aria-label="衣物名称"]');
   await draft.fill("切换旧网页时保留的草稿");
+  const staleTab = await context.newPage();
+  await staleTab.route(
+    (url) => url.pathname === `${localApiPrefix}/api/auth/get-session`,
+    (route) => route.fulfill({ json: null }),
+  );
+  await staleTab.route(`${origin}${localApiPrefix}/api/auth/sign-in/email`, (route) =>
+    route.fulfill({ status: 401, json: { message: "测试登录被拒绝" } }),
+  );
+  await staleTab.goto(`${origin}/`);
+  await staleTab.locator('input[aria-label="邮箱地址"]').fill(second);
+  await staleTab.locator('input[aria-label="密码"]').fill("fixture-incorrect-password");
+  await staleTab.getByRole("button", { name: "登录", exact: true }).click();
+  await staleTab.getByText("测试登录被拒绝", { exact: true }).waitFor();
+  await staleTab.close();
+  assert.equal(await draft.inputValue(), "切换旧网页时保留的草稿");
   await legacyAuth("sign-out", {});
   assert.equal(await draft.inputValue(), "切换旧网页时保留的草稿");
   await page.getByRole("button", { name: "返回衣橱", exact: true }).click();
@@ -221,6 +236,8 @@ try {
   await otherTab.getByRole("button", { name, exact: true }).waitFor();
   let logoutCommitted = false;
   let verificationDisconnected = false;
+  const verificationStarted = Promise.withResolvers();
+  const releaseVerification = Promise.withResolvers();
   const sessionEndpoint = `${localApiPrefix}/api/auth/get-session`;
   const logoutEndpoint = `${localApiPrefix}/api/auth/sign-out`;
   await otherTab.route(
@@ -233,13 +250,27 @@ try {
         return route.fulfill({ response });
       }
       if (logoutCommitted) {
+        verificationStarted.resolve();
+        await releaseVerification.promise;
         verificationDisconnected = true;
         return route.abort("failed");
       }
       return route.continue();
     },
   );
-  await otherTab.getByRole("button", { name: "退出登录", exact: true }).click();
+  try {
+    await otherTab.getByRole("button", { name: "退出登录", exact: true }).click();
+    await Promise.race([
+      verificationStarted.promise,
+      page.waitForTimeout(8_000).then(() => {
+        throw new Error("Logout did not start the follow-up session verification");
+      }),
+    ]);
+    await firstImage.waitFor({ state: "detached" });
+    await secondImage.waitFor({ state: "detached" });
+  } finally {
+    releaseVerification.resolve();
+  }
   await otherTab
     .getByRole("button", { name: "重试退出", exact: true })
     .waitFor({ timeout: 20_000 })

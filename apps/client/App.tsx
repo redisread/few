@@ -72,9 +72,11 @@ function App() {
         operation.signal.throwIfAborted();
         try {
           await api.signIn(email(), secret, operation.signal);
-        } finally {
-          announceAccountChange();
+        } catch (cause) {
+          if (!(cause instanceof ApiError) || cause.status >= 500) announceAccountChange();
+          throw cause;
         }
+        announceAccountChange();
       });
     } catch (cause) {
       if (operation.signal.aborted) return;
@@ -100,10 +102,10 @@ function App() {
         operation.signal.throwIfAborted();
         try {
           await api.signOut(operation.signal);
-          if (await api.session(operation.signal)) throw new Error("会话尚未关闭");
         } finally {
           announceAccountChange();
         }
+        if (await api.session(operation.signal)) throw new Error("会话尚未关闭");
       });
       state.set("signed-out");
     } catch {
