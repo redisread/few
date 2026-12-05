@@ -372,6 +372,7 @@ try {
   await button("移除 测试配饰").click();
   await button("保存草稿").click();
   await heading("其他端更新").waitFor();
+  await button("我的").click();
   await button("退出登录").click();
   await login(second);
   await button("穿搭").click();

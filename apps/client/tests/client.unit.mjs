@@ -6,6 +6,38 @@ import { uploadPhotos } from "../src/upload.ts";
 const id = "12345678-1234-4234-8234-123456789012";
 const secondId = "12345678-1234-4234-8234-123456789013";
 
+test("reads profile and updates only the validated name for the current account", async () => {
+  const calls = [];
+  const api = createClient(async (path, init) => {
+    calls.push({ path, init });
+    if (init.method === "GET") {
+      return Response.json({
+        user: { id, name: "我的衣谱", email: "local@example.com", emailVerified: true },
+        isDemo: false,
+      });
+    }
+    return new Response(null, { status: 204 });
+  }, id);
+  assert.deepEqual(await api.profile(), {
+    user: { name: "我的衣谱", email: "local@example.com" },
+    isDemo: false,
+  });
+  await api.updateProfile("  新名称  ");
+  await assert.rejects(api.updateProfile("   "));
+  assert.deepEqual(
+    calls.map(({ path, init }) => [
+      path,
+      init.method,
+      init.headers.get("X-Palette-Expected-Owner"),
+      init.body,
+    ]),
+    [
+      ["/api/me", "GET", id, undefined],
+      ["/api/auth/update-user", "POST", id, '{"name":"新名称"}'],
+    ],
+  );
+});
+
 test("uses the same-origin session and validates the actual create-item contract", async () => {
   const calls = [];
   const api = createClient(async (path, init) => {

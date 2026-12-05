@@ -76,6 +76,7 @@ try {
   const otherTab = await context.newPage();
   otherTab.setDefaultTimeout(12_000);
   await otherTab.goto(localWebOrigin);
+  await otherTab.getByRole("button", { name: "我的", exact: true }).click();
   const secondTabLogout = otherTab.getByRole("button", { name: "退出登录", exact: true });
   await secondTabLogout.waitFor();
   await button("回收测试衬衫").click();
@@ -121,6 +122,7 @@ try {
   await button("返回衣橱").click();
   let impact = await api(`/api/items/${trousers}/impact`);
   await api(`/api/items/${trousers}/delete`, { revision: impact.revision, cascade: false });
+  await button("我的").click();
   await button("回收站").click();
   await button("恢复本次删除").click();
   await text("请先恢复：跨批依赖长裤").waitFor();
@@ -172,7 +174,7 @@ try {
   ({ revision } = await api("/api/bootstrap", {}));
   const repeated = await item("重新删除的衣物", "top_shirt");
   ({ revision } = await api(`/api/items/${repeated}/delete`, { revision, cascade: false }));
-  await button("返回衣橱").click();
+  await button("返回我的").click();
   await button("回收站").click();
   const restoreRepeated = button("单项恢复 重新删除的衣物");
   await restoreRepeated.waitFor();
@@ -190,7 +192,7 @@ try {
   ({ revision } = await api("/api/bootstrap", {}));
   const pendingItem = await item("换号前的待恢复衣物", "top_shirt");
   await api(`/api/items/${pendingItem}/delete`, { revision, cascade: false });
-  await button("返回衣橱").click();
+  await button("返回我的").click();
   await button("回收站").click();
   const captured = Promise.withResolvers();
   const release = Promise.withResolvers();
@@ -225,6 +227,7 @@ try {
   await delivered.promise;
   assert.equal(await text("确认恢复内容").isVisible(), false);
   assert.equal(await text("换号前的待恢复衣物").isVisible(), false);
+  await button("我的").click();
   await button("回收站").click();
   await text("回收站为空").waitFor();
   assert.equal(await text("测试通勤组合").count(), 0);

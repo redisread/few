@@ -1,4 +1,6 @@
 import { effect, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
+import { Account } from "./src/account.tsx";
+import { accountLocation, setAccountLocation } from "./src/account-route.ts";
 import { ApiError, createClient } from "./src/api.ts";
 import { Outfits } from "./src/outfits/index.tsx";
 import { outfitLocation, setOutfitLocation } from "./src/outfits/route.ts";
@@ -18,29 +20,49 @@ type State = "loading" | "signed-out" | "signed-in" | "locked" | "unavailable";
 const unconfirmedLogoutMessage = "退出尚未确认，衣橱已隐藏。请重新退出后再切换账号";
 
 function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange: () => void }) {
-  const outfits = signal(outfitLocation() !== null);
+  const page = signal<"wardrobe" | "outfits" | "account">(
+    accountLocation() ? "account" : outfitLocation() ? "outfits" : "wardrobe",
+  );
   const ownerApi = createClient(send, props.owner);
+
+  function openAccount(updateAddress = true) {
+    if (updateAddress) setAccountLocation();
+    page.set("account");
+  }
+  function openOutfits(updateAddress = true) {
+    if (updateAddress) setOutfitLocation(null);
+    page.set("outfits");
+  }
 
   return (
     <View>
-      {outfits() ? (
-        <Outfits
+      {page() === "account" ? (
+        <Account
           api={ownerApi}
           onLogout={props.onLogout}
           onAccountChange={props.onAccountChange}
-          onWardrobe={() => outfits.set(false)}
+          onWardrobe={() => {
+            if (isWeb) UrlScheme.setUrl("#", { history: "push" });
+            page.set("wardrobe");
+          }}
+          onOutfits={openOutfits}
+          onHistoryLeave={() => page.set(outfitLocation() ? "outfits" : "wardrobe")}
+        />
+      ) : page() === "outfits" ? (
+        <Outfits
+          api={ownerApi}
+          onAccount={openAccount}
+          onAccountChange={props.onAccountChange}
+          onWardrobe={() => page.set("wardrobe")}
         />
       ) : (
         <Wardrobe
           api={api}
           lifecycleApi={ownerApi}
           owner={props.owner}
-          onLogout={props.onLogout}
+          onAccount={openAccount}
           onAccountChange={props.onAccountChange}
-          onOutfits={(updateAddress = true) => {
-            if (updateAddress) setOutfitLocation(null);
-            outfits.set(true);
-          }}
+          onOutfits={openOutfits}
         />
       )}
     </View>
@@ -164,6 +186,7 @@ function App() {
   }
 
   function accountChanged() {
+    if (accountLocation()) UrlScheme.setUrl("#", { history: "replace" });
     owner.set(null);
     state.set("loading");
     if (working()) restorePending = true;

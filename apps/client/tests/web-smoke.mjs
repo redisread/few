@@ -239,6 +239,7 @@ try {
     (route) => route.fulfill({ status: 500, json: { message: "测试退出结果未确认" } }),
     { times: 1 },
   );
+  await otherTab.getByRole("button", { name: "我的", exact: true }).click();
   await otherTab.getByRole("button", { name: "退出登录", exact: true }).click();
   const retryLogout = otherTab.getByRole("button", { name: "重试退出", exact: true });
   await retryLogout.waitFor();

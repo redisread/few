@@ -10,6 +10,7 @@ import {
 } from "@palette/api/item-contracts";
 import { type ClearanceInput, clearanceSchema, deleteItemSchema } from "@palette/api/lifecycle";
 import { type outfitQuerySchema, saveOutfitSchema } from "@palette/api/outfit-contracts";
+import { profileSchema } from "@palette/api/profile";
 import {
   assetSchema,
   clearancePageSchema,
@@ -19,6 +20,7 @@ import {
   outfitResponseSchema,
   outfitsSchema,
   restoreSchema,
+  statsSchema,
   trashBatchesSchema,
 } from "@palette/api/responses";
 import { z } from "zod";
@@ -28,6 +30,10 @@ const sessionSchema = z
     user: z.object({ id: z.string().min(1), emailVerified: z.boolean() }),
   })
   .nullable();
+const profileResponseSchema = z.object({
+  user: z.object({ name: z.string(), email: z.email() }),
+  isDemo: z.boolean(),
+});
 const uuid = z.uuid();
 const failureSchema = z.object({ message: z.string(), code: z.string().optional() });
 
@@ -121,6 +127,18 @@ export function createClient(send: Send, expectedOwner?: string) {
       const reply = await response("/api/auth/sign-out", post({}, signal));
       await expectOk(reply);
       await reply.body?.cancel();
+    },
+    profile(signal?: AbortSignal) {
+      return json("/api/me", profileResponseSchema, { signal });
+    },
+    async updateProfile(name: string, signal?: AbortSignal) {
+      const input = profileSchema.parse({ name });
+      const reply = await response("/api/auth/update-user", post(input, signal));
+      await expectOk(reply);
+      await reply.body?.cancel();
+    },
+    stats(signal?: AbortSignal) {
+      return json("/api/stats", statsSchema, { signal });
     },
     bootstrap(signal: AbortSignal) {
       return json("/api/bootstrap", bootstrapSchema, post({}, signal));

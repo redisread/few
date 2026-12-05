@@ -29,6 +29,8 @@ const lifecycleWrite =
   /^\/api\/(?:items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(?:clearance(?:\/restore)?|delete)|trash\/(?:item|outfit|batch)\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/restore)$/i;
 
 function allowedMethod(method, path) {
+  if (path === "/api/me" || path === "/api/stats") return method === "GET";
+  if (path === "/api/auth/update-user") return method === "POST";
   if (lifecycleRead.test(path)) return method === "GET";
   if (lifecycleWrite.test(path)) return method === "POST";
   if (outfitPath.test(path)) {
@@ -49,7 +51,11 @@ export async function serveWeb(dist) {
 
     if (url.pathname.startsWith(`${localApiPrefix}/`)) {
       const path = url.pathname.slice(localApiPrefix.length);
-      if (![apiPath, outfitPath, lifecycleRead, lifecycleWrite].some((route) => route.test(path))) {
+      const accountPath = ["/api/me", "/api/stats", "/api/auth/update-user"].includes(path);
+      if (
+        !accountPath &&
+        ![apiPath, outfitPath, lifecycleRead, lifecycleWrite].some((route) => route.test(path))
+      ) {
         return res.writeHead(404).end();
       }
       const site = req.headers["sec-fetch-site"];

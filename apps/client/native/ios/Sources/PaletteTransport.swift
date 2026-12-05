@@ -150,7 +150,7 @@ final class PaletteTransport {
         }
         var result = body
         if (200..<300).contains(reply.statusCode) {
-            if changesAccount {
+            if changesAccount || relative.path == "/api/auth/update-user" {
                 result = Data()
             } else if relative.path == "/api/auth/get-session" {
                 let decoded = try JSONSerialization.jsonObject(with: body, options: .fragmentsAllowed)
@@ -178,6 +178,8 @@ final class PaletteTransport {
 
     private func allowed(_ method: String, _ path: String) -> Bool {
         switch (method, path) {
+        case ("GET", "/api/me"), ("GET", "/api/stats"), ("POST", "/api/auth/update-user"):
+            return true
         case ("POST", "/api/auth/sign-in/email"), ("POST", "/api/auth/sign-out"),
              ("GET", "/api/auth/get-session"), ("GET", "/api/items"),
              ("POST", "/api/bootstrap"), ("POST", "/api/items"), ("POST", "/api/assets"),

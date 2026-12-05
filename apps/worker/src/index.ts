@@ -1,4 +1,4 @@
-import { mutationConflictCodes } from "@palette/api/http";
+import { expectedOwnerHeader, mutationConflictCodes } from "@palette/api/http";
 import { scheduleJobs } from "@palette/jobs/server";
 import { logger } from "@palette/observability/server";
 import { Hono } from "hono";
@@ -42,6 +42,10 @@ app.get("/api/me", async (c) => {
   if (!session) return c.json({ error: "UNAUTHORIZED", message: "请先登录" }, 401);
   if (!session.user.emailVerified) {
     return c.json({ error: "EMAIL_UNVERIFIED", message: "请先验证邮箱" }, 403);
+  }
+  const expectedOwner = c.req.header(expectedOwnerHeader);
+  if (expectedOwner !== undefined && expectedOwner !== session.user.id) {
+    return c.json({ error: "UNAUTHORIZED", message: "当前账号已切换，请重新打开页面" }, 401);
   }
   return c.json({
     user: session.user,
