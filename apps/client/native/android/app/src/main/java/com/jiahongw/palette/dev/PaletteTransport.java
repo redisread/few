@@ -31,9 +31,10 @@ final class PaletteTransport {
         Object rawPath = fields.get("path");
         Object rawMethod = fields.get("method");
         if (!(rawPath instanceof String path) || !(rawMethod instanceof String method)
-            || !path.startsWith("/api/") || path.contains("\\") || path.contains("..")) {
+            || !path.startsWith("/api/") || path.contains("\\")) {
             throw new IllegalArgumentException("请求路径无效");
         }
+        // The route allowlist checks path segments. Search terms stay in the query.
         URI route = URI.create(path);
         if (route.getHost() != null || route.getRawFragment() != null || !allowed(method, route.getRawPath())) {
             throw new IllegalArgumentException("请求路径无效");

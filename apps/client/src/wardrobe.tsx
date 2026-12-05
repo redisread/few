@@ -11,6 +11,7 @@ import { type CropDraft, PhotoCropDialog } from "./items/photo-crop-dialog.tsx";
 import { ItemFacts } from "./items/review-fields.tsx";
 import { ItemSceneFields } from "./items/scene-fields.tsx";
 import { createItemScenes } from "./items/scenes.ts";
+import { type Filters, WardrobeFilters } from "./items/wardrobe-filters.tsx";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { ClearanceHistoryScreen } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
@@ -76,6 +77,16 @@ export function Wardrobe(props: {
 }) {
   const initialLocation = wardrobeLocation();
   const list = signal<ItemList | null>(null);
+  const search = signal("");
+  const appliedSearch = signal("");
+  const filters = signal<Filters>({ seasons: [] });
+  const scenes = signal<Scene[] | null>(null);
+  const sceneError = signal("");
+  const loadingScenes = signal(false);
+  const isFiltered = () => {
+    const { category, type, scene, seasons } = filters();
+    return Boolean(appliedSearch() || category || type || scene || seasons.length);
+  };
   const detail = signal<Item | null>(null);
   const detailScenes = signal<Scene[]>([]);
   const detailScenesLoading = signal(false);
@@ -156,17 +167,27 @@ export function Wardrobe(props: {
     if (busy()) return;
     busy.set(true);
     error.set("");
+    const { signal } = lifetime;
+    const { category, type, seasons, scene } = filters();
+    const query = { q: appliedSearch(), category, type, season: seasons.join(","), scene };
     try {
-      const result = await forOwner(() => props.api.list(cursor, lifetime.signal));
-      lifetime.signal.throwIfAborted();
-      if (cursor) {
-        const items = list()?.items ?? [];
-        const seen = new Set(items.map((item) => item.id));
+      const result = await props.lifecycleApi.list(cursor, signal, query);
+      signal.throwIfAborted();
+      const previous = cursor ? list() : null;
+      if (!previous) {
+        list.set(result);
+      } else if (previous.revision !== result.revision) {
+        list.set(null);
+        const fresh = await props.lifecycleApi.list(null, signal, query);
+        signal.throwIfAborted();
+        list.set(fresh);
+      } else {
+        const seen = new Set(previous.items.map((item) => item.id));
         list.set({
           ...result,
-          items: [...items, ...result.items.filter((item) => !seen.has(item.id))],
+          items: [...previous.items, ...result.items.filter((item) => !seen.has(item.id))],
         });
-      } else list.set(result);
+      }
     } catch (cause) {
       notify(cause, "无法读取衣橱，请检查网络后重试");
     } finally {
@@ -174,11 +195,39 @@ export function Wardrobe(props: {
     }
   }
 
+  function applyQuery(q: string, next: Filters) {
+    if (busy()) return;
+    const term = q.trim();
+    appliedSearch.set(term);
+    search.set(term);
+    filters.set(next);
+    list.set(null);
+    void refresh();
+  }
+
+  async function loadFilterScenes() {
+    if (loadingScenes()) return;
+    const { signal } = lifetime;
+    loadingScenes.set(true);
+    sceneError.set("");
+    try {
+      const result = await props.lifecycleApi.scenes(signal);
+      signal.throwIfAborted();
+      scenes.set(result.scenes);
+    } catch (cause) {
+      if (signal.aborted) return;
+      if (isAccountError(cause)) props.onAccountChange();
+      else sceneError.set("无法读取场景，请重试");
+    } finally {
+      loadingScenes.set(false);
+    }
+  }
+
   async function readDetailScenes(signal: AbortSignal) {
     if (detailScenesLoading()) return;
     detailScenesLoading.set(true);
     try {
-      const { scenes } = await props.api.scenes(signal);
+      const { scenes } = await props.lifecycleApi.scenes(signal);
       if (!signal.aborted) detailScenes.set(scenes);
     } catch (cause) {
       if (!signal.aborted && isAccountError(cause)) props.onAccountChange();
@@ -869,10 +918,38 @@ export function Wardrobe(props: {
                 <Action label="清理历史" onPress={startHistory} disabled={busy()} />
                 <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
               </View>
+              <Field
+                label="搜索衣物"
+                value={search()}
+                onChange={search.set}
+                onSubmit={() => applyQuery(search(), filters())}
+                limit={100}
+              />
+              <View class="flex-row flex-wrap gap-2">
+                <Action
+                  label="搜索"
+                  onPress={() => applyQuery(search(), filters())}
+                  disabled={busy()}
+                />
+                <WardrobeFilters
+                  value={filters()}
+                  scenes={scenes()}
+                  sceneError={sceneError()}
+                  disabled={busy()}
+                  canClear={isFiltered()}
+                  onOpen={loadFilterScenes}
+                  onApply={(next) => applyQuery(search(), next)}
+                  onClear={() => applyQuery("", { seasons: [] })}
+                />
+              </View>
               {!list() && busy() ? (
                 <Text accessibilityLiveRegion="polite">正在读取衣橱…</Text>
               ) : null}
-              {list()?.items.length === 0 ? <Text>衣橱暂无衣物</Text> : null}
+              {!busy() && list()?.items.length === 0 ? (
+                <Text accessibilityLiveRegion="polite">
+                  {isFiltered() ? "没有符合条件的衣物" : "衣橱暂无衣物"}
+                </Text>
+              ) : null}
               <Each of={list()?.items} key={(item) => item.id}>
                 {(item) => (
                   <Action label={item().name} onPress={() => open(item().id)} disabled={busy()} />
