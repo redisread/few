@@ -4,9 +4,10 @@ import { z } from "zod";
 
 export const createItemSchema = z.strictObject({ revision: revisionSchema, item: itemInputSchema });
 export const revisionInputSchema = z.strictObject({ revision: revisionSchema });
+export const MAX_SCENE_NAME_LENGTH = 40;
 export const sceneInputSchema = z.strictObject({
   revision: revisionSchema,
-  name: z.string().trim().min(1).max(40),
+  name: z.string().trim().min(1).max(MAX_SCENE_NAME_LENGTH),
 });
 export const itemQuerySchema = z.strictObject({
   q: z.string().trim().max(100).optional(),

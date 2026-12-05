@@ -61,3 +61,7 @@ export function parseItemFields(fields: ItemEditFields, imageIds: string[]) {
     ? { item: parsed.data }
     : { error: parsed.error.issues[0]?.message ?? "请检查衣物资料。" };
 }
+
+export function canAdvanceAfterSceneCreation(itemRevision: number, before: number, after: number) {
+  return itemRevision === before && after === before + 1;
+}

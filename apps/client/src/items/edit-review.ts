@@ -1,6 +1,6 @@
 import { garmentTypes, seasonLabels } from "@palette/api/garment-types";
-import type { Scene } from "@palette/api/item-contracts";
 import type { ItemEditFields } from "./edit-input.ts";
+import type { ItemScene } from "./scenes.ts";
 
 export const itemFieldLabels = {
   name: "衣物名称",
@@ -45,11 +45,11 @@ export function mergeItemFields(
   return { fields, changes };
 }
 
-export function itemSceneName(id: string, index: number, scenes: Scene[]) {
+export function itemSceneName(id: string, index: number, scenes: ItemScene[]) {
   return scenes.find((scene) => scene.id === id)?.name ?? `场景 ${index + 1} 名称暂不可用`;
 }
 
-export function itemFieldValue(fields: ItemEditFields, field: ItemField, scenes: Scene[]) {
+export function itemFieldValue(fields: ItemEditFields, field: ItemField, scenes: ItemScene[]) {
   switch (field) {
     case "typeId":
       return garmentTypes.find(({ id }) => id === fields.typeId)?.name;

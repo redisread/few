@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "exports": {
-    "./outfit-rules": "./src/outfit-rules.ts"
+    "./outfit-rules": "./src/outfit-rules.ts",
+    "./scenes": "./src/scenes.ts"
   },
   "dependencies": {
     "@palette/api": "workspace:*"

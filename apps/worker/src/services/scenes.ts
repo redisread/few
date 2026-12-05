@@ -1,3 +1,4 @@
+import { sceneNameKey } from "@palette/domain/scenes";
 import { sql } from "drizzle-orm";
 import { commitWardrobeChange, prepared } from "../db/commit";
 import { HttpError } from "../http";
@@ -8,7 +9,7 @@ export async function createScene(
   expectedRevision: number,
   name: string,
 ) {
-  const normalized = name.normalize("NFKC").trim().toLocaleLowerCase("en-US");
+  const normalized = sceneNameKey(name);
   if (!normalized) throw new HttpError(422, "请填写场景名称");
   const existing = await prepared(
     db,

@@ -1,8 +1,9 @@
 import { categoryLabels, garmentTypes, seasonLabels, seasons } from "@palette/api/garment-types";
-import type { Scene } from "@palette/api/item-contracts";
 import { signal, Text, View } from "nsh";
 import { Action, Field, headerRole } from "../ui.tsx";
 import type { ItemEditFields } from "./edit-input.ts";
+import { ItemSceneFields } from "./scene-fields.tsx";
+import type { createItemScenes } from "./scenes.ts";
 
 const swatches = [
   ["白色", "#FFFFFF"],
@@ -25,9 +26,7 @@ function toggle<T>(values: T[], value: T) {
 export function EditItemFields(props: {
   fields: ItemEditFields;
   onChange: (fields: ItemEditFields) => void;
-  scenes: Scene[] | null;
-  scenesError: string;
-  onRetryScenes: () => void;
+  scenes: ReturnType<typeof createItemScenes>;
   disabled: boolean;
 }) {
   const choosingType = signal(false);
@@ -84,33 +83,11 @@ export function EditItemFields(props: {
           )}
         </Each>
       </View>
-      <Text role={headerRole} class="text-lg font-semibold">
-        场景
-      </Text>
-      {props.scenesError ? (
-        <View class="gap-2">
-          <Text role="alert">{props.scenesError}</Text>
-          <Action label="重新读取场景" disabled={props.disabled} onPress={props.onRetryScenes} />
-        </View>
-      ) : !props.scenes ? (
-        <Text accessibilityLiveRegion="polite">正在读取场景…</Text>
-      ) : (
-        <View class="flex-row flex-wrap gap-2">
-          <Each of={props.scenes} key={(scene) => scene.id}>
-            {(scene) => (
-              <View style={{ maxWidth: "100%" }}>
-                <Action
-                  label={scene().name}
-                  selected={props.fields.sceneIds.includes(scene().id)}
-                  primary={props.fields.sceneIds.includes(scene().id)}
-                  disabled={props.disabled}
-                  onPress={() => change("sceneIds", toggle(props.fields.sceneIds, scene().id))}
-                />
-              </View>
-            )}
-          </Each>
-        </View>
-      )}
+      <ItemSceneFields
+        draft={props.scenes}
+        selected={props.fields.sceneIds}
+        disabled={props.disabled}
+      />
       <Field
         label="颜色名称"
         value={props.fields.colorName}

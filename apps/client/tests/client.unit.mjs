@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "../src/api.ts";
-import { itemFields, parseItemFields } from "../src/items/edit-input.ts";
+import {
+  canAdvanceAfterSceneCreation,
+  itemFields,
+  parseItemFields,
+} from "../src/items/edit-input.ts";
 import { mergeItemFields } from "../src/items/edit-review.ts";
 import { choicesForPlan } from "../src/items/type-choices.ts";
 import { uploadPhotos } from "../src/upload.ts";
@@ -444,4 +448,28 @@ test("reports a rejected type-change contract as not submitted", async () => {
     { status: 422, message: /未提交保存/ },
   );
   assert.equal(called, false);
+});
+
+test("creates a scene with the current owner and the observed wardrobe version", async () => {
+  const calls = [];
+  const api = createClient(async (path, init) => {
+    calls.push({
+      path,
+      method: init.method,
+      owner: init.headers.get("X-Palette-Expected-Owner"),
+      input: JSON.parse(init.body),
+    });
+    return Response.json({ id, revision: 8 });
+  }, secondId);
+  assert.deepEqual(await api.createScene(7, "  旅行  "), { id, revision: 8 });
+  await assert.rejects(api.createScene(8, "   "));
+  assert.deepEqual(calls, [
+    { path: "/api/scenes", method: "POST", owner: secondId, input: { revision: 7, name: "旅行" } },
+  ]);
+});
+
+test("advances the item revision only for the sole confirmed scene change", () => {
+  assert.equal(canAdvanceAfterSceneCreation(7, 7, 8), true);
+  assert.equal(canAdvanceAfterSceneCreation(6, 7, 8), false);
+  assert.equal(canAdvanceAfterSceneCreation(7, 7, 9), false);
 });
