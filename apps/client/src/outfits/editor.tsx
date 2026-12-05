@@ -24,7 +24,6 @@ import { RecentOutfitItems } from "./recent-items.tsx";
 type Photo = UploadPhoto & { url: string };
 type QuickReplacement = {
   candidateId: string;
-  displacedIds: ReadonlySet<string>;
   canceled: boolean;
 };
 const modifiedElsewhere = "另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本";
@@ -47,6 +46,8 @@ export function OutfitEditor(
   const recentRefresh = signal(0);
   const replacementRepairs = signal<Category[]>([]);
   const replacementCandidates = new Map<Category, QuickReplacement>();
+  // Keep displaced IDs for every recheck until this editor closes.
+  const displacedMemberIds = new Set<string>();
   const name = signal(original?.name ?? "");
   const items = signal<OutfitItem[]>(original?.items ?? []);
   const imageId = signal(original?.imageId ?? null);
@@ -181,19 +182,13 @@ export function OutfitEditor(
     if (kept.length >= 40) {
       return "一套穿搭最多 40 件单品";
     }
-    const previousReplacement = replacementCandidates.get(item.category);
-    if (kept.length < selected.length || previousReplacement) {
-      const displacedIds = new Set(previousReplacement?.displacedIds);
-      if (replacing) {
-        for (const previous of selected) {
-          if (previous.category === item.category) displacedIds.add(previous.id);
-        }
+    if (kept.length < selected.length) {
+      for (const previous of selected) {
+        if (previous.category === item.category) displacedMemberIds.add(previous.id);
       }
-      replacementCandidates.set(item.category, {
-        candidateId: item.id,
-        displacedIds,
-        canceled: false,
-      });
+    }
+    if (kept.length < selected.length || replacementCandidates.has(item.category)) {
+      replacementCandidates.set(item.category, { candidateId: item.id, canceled: false });
     }
     unavailable.update((ids) => ids.filter((id) => kept.some((member) => member.id === id)));
     if (acceptedRevision === null && observedRevision !== undefined) {
@@ -257,9 +252,6 @@ export function OutfitEditor(
       const current = before ? await props.api.outfit(before.id, abort) : null;
       const selected = items();
       const keptIds = new Set(selected.map((item) => item.id));
-      const displacedIds = new Set(
-        [...replacementCandidates.values()].flatMap(({ displacedIds }) => [...displacedIds]),
-      );
       if (
         before &&
         current &&
@@ -268,7 +260,7 @@ export function OutfitEditor(
           !sameItems(current.items, before.items) ||
           current.items.some(
             (item, index) =>
-              displacedIds.has(item.id) &&
+              displacedMemberIds.has(item.id) &&
               !keptIds.has(item.id) &&
               item.category !== before.items[index]?.category,
           ))

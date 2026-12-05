@@ -72,6 +72,11 @@ const keptOutfit = await api("/api/outfits", {
   revision: canceledOutfit.revision,
   outfit: { name: "保留成员换了部位", itemIds: [a.id, b.id, otherShoes.id] },
 });
+const secondOriginal = choices.get("bottom")[2];
+const canceledTwiceOutfit = await api("/api/outfits", {
+  revision: keptOutfit.revision,
+  outfit: { name: "取消后原成员再次变动", itemIds: [a.id, secondOriginal.id, c.id] },
+});
 const server = await serveWeb(dist);
 const browser = await chromium.launch();
 
@@ -127,7 +132,11 @@ try {
   async function login(email, target = page) {
     await target.locator('input[aria-label="邮箱地址"]').fill(email);
     await target.locator('input[aria-label="密码"]').fill(password);
+    const signedIn = target.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith("/api/auth/sign-in/email"),
+    );
     await button("登录", target).click();
+    assert.equal((await signedIn).status(), 204);
     await target.getByRole("heading", { name: "我的衣橱" }).waitFor();
   }
 
@@ -366,6 +375,27 @@ try {
   await expect(button("编辑穿搭")).toBeVisible();
   assert.deepEqual(await readIds(keptOutfit.id), [a.id, otherShoes.id, d.id]);
 
+  await page.goto(`${origin}/#outfit=${canceledTwiceOutfit.id}`);
+  await expect(
+    page.getByRole("heading", { name: "取消后原成员再次变动", exact: true }),
+  ).toBeVisible();
+  await button("编辑穿搭").click();
+  await button("最近下装").click();
+  await recent(d).click();
+  await recent(d).click();
+  await moveType(choices.get("bottom")[3]);
+  await button("保存草稿").click();
+  await button("核对最新版本").click();
+  await expect(button("保存草稿")).toBeEnabled();
+  await moveType(secondOriginal);
+  await button("保存草稿").click();
+  await button("核对最新版本").click();
+  await expect(page.getByRole("alert")).toContainText("另一处已修改这套穿搭");
+  await expect(button("保存草稿")).toBeDisabled();
+  assert.deepEqual(await readIds(canceledTwiceOutfit.id), [a.id, secondOriginal.id, c.id]);
+  await button("返回").click();
+  await button("放弃修改并返回").click();
+
   await page.goto(`${origin}/#outfit=${displacedOutfit.id}`);
   await expect(page.getByRole("heading", { name: "原成员已换部位", exact: true })).toBeVisible();
   await button("编辑穿搭").click();
@@ -406,6 +436,8 @@ try {
   await page.goto(`${origin}/#outfit=${source.id}`);
   // Release the old account's actual list only after the new account is visible.
   await button("编辑穿搭").click();
+  // Let the local authentication window expire before opening the second session.
+  await delay(61_000);
   const heldAccount = await holdRecent("accessory");
   await button("最近配饰").click();
   await heldAccount.received.promise;
