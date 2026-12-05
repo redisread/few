@@ -1,7 +1,6 @@
 import { garmentTypes, seasonLabels } from "@palette/api/garment-types";
 import type { Bootstrap, ItemDetail as Item } from "@palette/api/item-contracts";
 import type { ItemImpact } from "@palette/api/lifecycle";
-import { outfitStatusLabels } from "@palette/domain/outfit-rules";
 import { Suspense, useEffect, useState } from "react";
 import {
   Await,
@@ -16,6 +15,7 @@ import { useDialogData } from "../../navigation/async-dialog";
 import { authenticated } from "../../navigation/loaders";
 import { RouteDialog } from "../../navigation/route-dialog";
 import { assetUrl } from "../media/upload-image";
+import { outfitStatusLabels } from "../outfits/outfit-status-labels";
 import { GarmentPlaceholder } from "./garment-placeholder";
 import { ItemActions } from "./item-actions";
 export async function itemDetailLoader({ params, request }: LoaderFunctionArgs) {

@@ -36,6 +36,32 @@ function localPath(file, spec) {
   }
 }
 
+const jsExtensions = [".ts", ".tsx", ".d.ts", ".js", ".jsx"];
+const substitutions = new Map([
+  [".js", jsExtensions],
+  [".jsx", jsExtensions],
+  [".mjs", [".mts", ".d.mts", ".mjs"]],
+  [".cjs", [".cts", ".d.cts", ".cjs"]],
+]);
+const isFile = (file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile();
+
+function* resolvedSources(base) {
+  const ext = path.extname(base);
+  const extensions = substitutions.get(ext);
+  const candidates = extensions
+    ? extensions.map((suffix) => base.slice(0, -ext.length) + suffix)
+    : [
+        base,
+        ...[base, path.join(base, "index")].flatMap((stem) =>
+          jsExtensions.map((suffix) => stem + suffix),
+        ),
+      ];
+  const source = candidates.find(isFile);
+  if (source && sourceFile.test(source)) yield source;
+  // A declaration or TypeScript sibling can coexist with the JavaScript loaded at runtime.
+  if (extensions && base !== source && isFile(base)) yield base;
+}
+
 for (const legacy of ["apps/web/src/server", "apps/web/app/api"]) {
   if (fs.existsSync(legacy)) throw new Error(`Backend belongs in apps/worker: ${legacy}`);
 }
@@ -63,16 +89,7 @@ function checkImports(entries, runtime) {
         throw new Error(`Server code reachable from client: ${file} -> ${spec}`);
       if (runtime === "client" && area === "packages" && !clientPackages.has(owner))
         throw new Error(`Server package reachable from client: ${file} -> ${spec}`);
-      const target = [
-        base,
-        `${base}.ts`,
-        `${base}.tsx`,
-        `${base}.js`,
-        path.join(base, "index.ts"),
-        path.join(base, "index.tsx"),
-        path.join(base, "index.js"),
-      ].find((p) => fs.existsSync(p) && fs.statSync(p).isFile());
-      if (target && sourceFile.test(target)) visit(target);
+      for (const target of resolvedSources(base)) visit(target);
     }
   }
   for (const file of entries) visit(path.resolve(file));

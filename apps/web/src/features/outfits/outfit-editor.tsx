@@ -5,12 +5,7 @@ import {
   type OutfitItem,
   outfitInputSchema,
 } from "@palette/api/outfit-contracts";
-import {
-  inspectOutfit,
-  missingPartsText,
-  outfitLimits,
-  outfitStatusLabels,
-} from "@palette/domain/outfit-rules";
+import { inspectOutfit, missingPartsText, outfitLimits } from "@palette/domain/outfit-rules";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { type LoaderFunctionArgs, useNavigate } from "react-router";
@@ -26,6 +21,7 @@ import { ImagePicker } from "../media/image-picker";
 import { InlineItemRail } from "./inline-item-rail";
 import { ItemSelector } from "./item-selector";
 import { OutfitPreview } from "./outfit-preview";
+import { outfitStatusLabels } from "./outfit-status-labels";
 export async function loader({ params, request }: LoaderFunctionArgs) {
   return authenticated(async () => {
     const [bootstrap, result] = await Promise.all([

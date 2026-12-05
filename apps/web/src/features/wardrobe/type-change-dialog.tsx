@@ -1,13 +1,14 @@
 import { categoryLabels, garmentTypes } from "@palette/api/garment-types";
 import type { ItemInput } from "@palette/api/item-input";
 import type { TypeChangePlan, TypeResolution } from "@palette/api/type-changes";
-import { inspectOutfit, outfitStatusLabels } from "@palette/domain/outfit-rules";
+import { inspectOutfit } from "@palette/domain/outfit-rules";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../components/ui/dialog";
 import { ApiError, api } from "../../lib/http";
 import { useCollectionHref } from "../../navigation/collection-navigation";
+import { outfitStatusLabels } from "../outfits/outfit-status-labels";
 
 function choices(plan: TypeChangePlan) {
   return Object.fromEntries(

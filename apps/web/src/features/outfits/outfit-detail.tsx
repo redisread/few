@@ -1,6 +1,6 @@
 import { categories, categoryLabels, garmentTypes } from "@palette/api/garment-types";
 import type { OutfitDetail } from "@palette/api/outfit-contracts";
-import { inspectOutfit, missingPartsText, outfitStatusLabels } from "@palette/domain/outfit-rules";
+import { inspectOutfit, missingPartsText } from "@palette/domain/outfit-rules";
 import { Copy, Pencil, Star } from "lucide-react";
 import { useState } from "react";
 import {
@@ -21,6 +21,7 @@ import { assetUrl } from "../media/upload-image";
 import { GarmentPlaceholder } from "../wardrobe/garment-placeholder";
 import { DeleteOutfit } from "./delete-outfit";
 import { OutfitPreview } from "./outfit-preview";
+import { outfitStatusLabels } from "./outfit-status-labels";
 export const loader = ({ params, request }: LoaderFunctionArgs) =>
   authenticated(() =>
     api<{ outfit: OutfitDetail }>(`/outfits/${params.id}`, { signal: request.signal }),

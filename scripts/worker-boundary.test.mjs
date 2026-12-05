@@ -1,13 +1,38 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { experimental_readRawConfig } from "wrangler";
+
+function assertWorkerEntry(root) {
+  const { rawConfig } = experimental_readRawConfig({ config: path.join(root, "wrangler.jsonc") });
+  const main = path.resolve(root, rawConfig.main);
+  assert.ok(
+    main.startsWith(path.join(root, "apps/worker") + path.sep),
+    "Worker entry must be under apps/worker",
+  );
+  assert.ok(statSync(main).isFile());
+}
+
+test("Wrangler accepts JSONC and rejects an entry outside the Worker", (t) => {
+  const root = mkdtempSync(path.resolve(".worker-boundary-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const app of ["worker", "web"]) {
+    const dir = path.join(root, "apps", app);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, "entry.ts"), "");
+    writeFileSync(
+      path.join(root, "wrangler.jsonc"),
+      `{\n// Runtime entry\n"main": "apps/${app}/entry.ts",\n}`,
+    );
+    if (app === "worker") assertWorkerEntry(root);
+    else assert.throws(() => assertWorkerEntry(root), /Worker entry must be under apps\/worker/);
+  }
+});
 
 test("Wrangler loads the Worker app and Web contains only client source", () => {
-  const { main } = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
-  assert.match(main, /^apps\/worker\//);
-  assert.ok(existsSync(main));
+  assertWorkerEntry(process.cwd());
   for (const legacy of ["apps/web/src/server", "apps/web/app/api"]) {
     assert.ok(!existsSync(legacy), `Move ${legacy} to the Worker`);
   }
@@ -32,6 +57,25 @@ const fixtures = [
     },
     /Worker.*application/,
   ],
+  ...[
+    ["./bridge.js", "bridge.ts"],
+    ["./bridge.js", "bridge.ts", { "shared/bridge.js": "export {};" }],
+    ["./bridge.js", "bridge.js", { "shared/bridge.d.ts": "export {};" }],
+    ["./bridge/index.js", "bridge/index.tsx"],
+    ["./bridge.jsx", "bridge.tsx"],
+    ["./bridge.mjs", "bridge.mts"],
+    ["./bridge.cjs", "bridge.cts"],
+    ["./bridge", "bridge/index.jsx"],
+  ].map(([specifier, source, siblings = {}]) => [
+    `Worker follows ${specifier} to ${source} with ${Object.keys(siblings).length} sibling files`,
+    {
+      ...siblings,
+      [worker]: 'import "../../../shared/helper";',
+      "shared/helper.ts": `import "${specifier}";`,
+      [`shared/${source}`]: 'import "@/view";',
+    },
+    /Worker imports client application: .*bridge.* -> @\/view/,
+  ]),
   [
     "Worker importing Web through an alias",
     { [worker]: 'import "@/view";' },
