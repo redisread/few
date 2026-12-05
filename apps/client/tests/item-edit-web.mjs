@@ -511,9 +511,8 @@ try {
   await page.route(scenesPath, unavailableScenes);
   await button("保存衣物").click();
   await expect(heading("已编辑的衬衫")).toBeVisible();
-  const sceneDetails = page.getByText(/场景 \d+ 名称暂不可用/);
-  await expect(sceneDetails).toBeVisible();
-  await expect(sceneDetails).toContainText("另一端新增场景");
+  await expect(page.getByText(/^场景 \d+ 名称暂不可用$/)).toBeVisible();
+  await expect(page.getByText("另一端新增场景", { exact: true })).toBeVisible();
   await page.unroute(scenesPath, unavailableScenes);
   await button("重新读取衣物场景").click();
   await expect(page.getByText(/详情新增场景/)).toBeVisible();

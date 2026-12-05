@@ -9,6 +9,7 @@ import {
   itemFieldKeys,
   itemFieldLabels,
   itemFieldValue,
+  itemSceneName,
 } from "./edit-review.ts";
 
 export function ItemFacts(props: {
@@ -28,7 +29,13 @@ export function ItemFacts(props: {
         {(field) => (
           <View class="gap-1">
             <Text class="font-semibold">{itemFieldLabels[field()]}</Text>
-            <Text>{itemFieldValue(props.fields, field(), props.scenes)}</Text>
+            {field() === "sceneIds" ? (
+              <Each of={props.fields.sceneIds} key={(id) => id}>
+                {(id, index) => <Text>{itemSceneName(id(), index(), props.scenes)}</Text>}
+              </Each>
+            ) : (
+              <Text>{itemFieldValue(props.fields, field(), props.scenes)}</Text>
+            )}
           </View>
         )}
       </Each>

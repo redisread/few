@@ -45,6 +45,10 @@ export function mergeItemFields(
   return { fields, changes };
 }
 
+export function itemSceneName(id: string, index: number, scenes: Scene[]) {
+  return scenes.find((scene) => scene.id === id)?.name ?? `场景 ${index + 1} 名称暂不可用`;
+}
+
 export function itemFieldValue(fields: ItemEditFields, field: ItemField, scenes: Scene[]) {
   switch (field) {
     case "typeId":
@@ -52,12 +56,7 @@ export function itemFieldValue(fields: ItemEditFields, field: ItemField, scenes:
     case "seasons":
       return fields.seasons.map((season) => seasonLabels[season]).join("、");
     case "sceneIds":
-      return fields.sceneIds
-        .map(
-          (id, index) =>
-            scenes.find((scene) => scene.id === id)?.name ?? `场景 ${index + 1} 名称暂不可用`,
-        )
-        .join("、");
+      return fields.sceneIds.map((id, index) => itemSceneName(id, index, scenes)).join("、");
     default:
       return fields[field];
   }
