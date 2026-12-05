@@ -326,6 +326,13 @@ export function createClient(send: Send, expectedOwner?: string) {
         post(revisionInputSchema.parse({ revision }), signal),
       );
     },
+    deleteOutfit(id: string, revision: number, signal?: AbortSignal) {
+      return json(
+        `/api/outfits/${uuid.parse(id)}/delete`,
+        mutationSchema,
+        post(revisionInputSchema.parse({ revision }), signal),
+      );
+    },
     saveOutfit(id: string | null, revision: number, outfit: unknown, signal?: AbortSignal) {
       const data = saveOutfitSchema.parse({ revision, outfit });
       return json(
