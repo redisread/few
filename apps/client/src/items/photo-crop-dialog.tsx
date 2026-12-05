@@ -70,6 +70,18 @@ export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }
   async function apply() {
     const current = preview();
     if (applying() || !current || current.crop !== settings()) return;
+    const original = props.draft.settings;
+    if (
+      current.crop.turns === original.turns &&
+      current.crop.aspect === original.aspect &&
+      current.crop.zoom === original.zoom &&
+      current.crop.x === original.x &&
+      current.crop.y === original.y
+    ) {
+      props.onClose();
+      return;
+    }
+
     applying.set(true);
     applyError.set(false);
     try {

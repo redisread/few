@@ -38,7 +38,22 @@ async function image(id) {
   return Buffer.from(await (await itemResource(`/api/assets/${id}/content`)).arrayBuffer());
 }
 
-const original = await sharp(await image(cropImages[0])).metadata();
+async function pixelAt(jpeg, left, top) {
+  return sharp(jpeg).extract({ left, top, width: 1, height: 1 }).removeAlpha().raw().toBuffer();
+}
+
+const source = await image(cropImages[0]);
+const original = await sharp(source).metadata();
 assert.deepEqual([original.width, original.height], [1920, 1280]);
-await assertPixels(await image(item.imageIds[0]), 640, 480, 320, 280);
-console.log("模拟器裁剪私图已鉴权读回，640×480 偏心标记、原文件和第二张照片均通过");
+for (const [x, y] of [
+  [280, 320],
+  [200, 1056],
+]) {
+  const [r, g, b] = await pixelAt(source, x, y);
+  assert.ok(r > 180 && g < 65 && b > 160, "both crop markers exist in the source");
+}
+const cropped = await image(item.imageIds[0]);
+await assertPixels(cropped, 640, 480, 320, 280);
+const [r, g, b] = await pixelAt(cropped, 224, 200);
+assert.ok(r < 65 && g > 120 && b < 80, "the earlier left-hand crop marker is absent");
+console.log("模拟器私图鉴权读回通过，640×480 仅保留最后一次裁剪的标记，原文件和第二张照片仍在");

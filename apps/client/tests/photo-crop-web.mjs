@@ -125,8 +125,8 @@ try {
   await button("上装 · 衬衫").click();
   const chooser = page.waitForEvent("filechooser");
   await button("从相册选图").click();
-  const landscape = await pattern(240, 160, 35, 40);
-  const portrait = await pattern(160, 240, 32, 185);
+  const landscape = await pattern(240, 160, [35, 40]);
+  const portrait = await pattern(160, 240, [32, 185]);
   await (await chooser).setFiles([
     { name: "landscape.png", mimeType: "image/png", buffer: landscape },
     { name: "portrait.png", mimeType: "image/png", buffer: portrait },
@@ -156,7 +156,11 @@ try {
 
   await button("编辑衣物").click();
   await beginCrop(2);
+  await button("3:4", dialog).click();
+  await slider("放大", ["Home", ...Array(20).fill("ArrowRight")], 2);
   await slider("水平位置", ["Home"], 0);
+  await slider("垂直位置", ["End"], 100);
+  await renderedPreview(80, 106, 32, 51);
   const writesBeforeCancel = writes;
   await button("取消裁剪", dialog).click();
   await expect(dialog).toBeHidden();
@@ -198,6 +202,23 @@ try {
   await assertPixels(editedPhoto, 80, 106, 32, 51);
   await assertPreviewMatches(editedPhoto, portraitPreview);
   assert.deepEqual(await readback(before[0]), originalCover);
+  await expect(button("编辑衣物")).toBeVisible();
+
+  const writesBeforeUnchanged = writes;
+  await button("编辑衣物").click();
+  await beginCrop(2);
+  await button("应用调整", dialog).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("textbox", { name: "品牌" }).fill("保留原图验收");
+  const update = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/items/${id}`) && response.request().method() === "PATCH",
+  );
+  await button("保存衣物").click();
+  assert.ok((await update).ok());
+  assert.equal(writes, writesBeforeUnchanged + 1, "unchanged crop never asks for an upload");
+  assert.deepEqual((await detail(id)).imageIds, after);
+  assert.deepEqual(await readback(after[1]), editedPhoto);
   await expect(button("编辑衣物")).toBeVisible();
 
   await button("我的").click();

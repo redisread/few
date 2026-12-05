@@ -315,7 +315,6 @@ final class SessionSmokeTests: XCTestCase {
         tapButton("旋转 90°", in: app)
         for (before, position, after) in [
             ("放大 1.00×", 0.5, "放大 2.00×"),
-            ("水平位置 50%", 1.0, "水平位置 100%"),
             ("垂直位置 50%", 0.0, "垂直位置 0%"),
         ] {
             let label = app.staticTexts[before]
@@ -334,7 +333,24 @@ final class SessionSmokeTests: XCTestCase {
             }
             XCTAssertTrue(app.staticTexts[after].waitForExistence(timeout: 5), after)
         }
-        tapButton("应用调整", in: app)
+        let horizontal = app.staticTexts["水平位置 50%"]
+        XCTAssertTrue(horizontal.isHittable)
+        let trackY = horizontal.frame.maxY - app.frame.minY + 24
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let center = origin.withOffset(CGVector(dx: app.frame.width / 2, dy: trackY))
+        let leftEdge = origin.withOffset(CGVector(dx: 20, dy: trackY))
+        let leftThumb = origin.withOffset(CGVector(dx: 28, dy: trackY))
+        let rightEdge = origin.withOffset(CGVector(dx: app.frame.width - 20, dy: trackY))
+        center.press(forDuration: 0.05, thenDragTo: leftEdge)
+        XCTAssertTrue(app.staticTexts["水平位置 0%"].exists)
+        leftThumb.press(forDuration: 0.05, thenDragTo: rightEdge)
+        XCTAssertTrue(app.staticTexts["水平位置 100%"].exists)
+        let apply = app.buttons["应用调整"]
+        if !apply.isEnabled {
+            let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: apply)
+            XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed)
+        }
+        apply.tap()
         let save = app.buttons["保存衣物"]
         for _ in 0..<6 where !save.exists || !save.isHittable { app.swipeUp() }
         tapButton("保存衣物", in: app)

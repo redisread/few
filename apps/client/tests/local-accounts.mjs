@@ -108,7 +108,7 @@ async function seedPrivatePhoto(email, { withHistory, withCrop }) {
   }
   if (withCrop) {
     const cropItem = "裁剪模拟器验证";
-    const fixture = await sharp(await pattern(1920, 1280, 280, 320))
+    const fixture = await sharp(await pattern(1920, 1280, [280, 320], [200, 1056]))
       .jpeg()
       .toBuffer();
     const cropImages = [await image(1920, "#bbb", fixture), id];

@@ -1,20 +1,21 @@
 import assert from "node:assert/strict";
 import sharp from "sharp";
 
-export async function pattern(width, height, markerX, markerY) {
+export async function pattern(width, height, ...markers) {
   const pixels = Buffer.alloc(width * height * 3);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const color =
-        Math.abs(x - markerX) < 12 && Math.abs(y - markerY) < 12
-          ? [240, 10, 225]
-          : y < height / 2
-            ? x < width / 2
-              ? [25, 160, 35]
-              : [230, 40, 10]
-            : x < width / 2
-              ? [20, 45, 200]
-              : [240, 220, 20];
+      const color = markers.some(
+        ([markerX, markerY]) => Math.abs(x - markerX) < 12 && Math.abs(y - markerY) < 12,
+      )
+        ? [240, 10, 225]
+        : y < height / 2
+          ? x < width / 2
+            ? [25, 160, 35]
+            : [230, 40, 10]
+          : x < width / 2
+            ? [20, 45, 200]
+            : [240, 220, 20];
       pixels.set(color, (y * width + x) * 3);
     }
   }
