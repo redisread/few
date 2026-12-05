@@ -182,8 +182,11 @@ try {
       delivered.resolve();
     }
   });
-  await button("单项恢复 换号前的待恢复衣物").click();
   try {
+    await Promise.all([
+      page.waitForRequest("**/api/trash/item/*/preview"),
+      button("单项恢复 换号前的待恢复衣物").click(),
+    ]);
     await text("确认恢复内容").waitFor();
     assert.equal(await captured.promise, 200);
     await secondTabLogout.click();
