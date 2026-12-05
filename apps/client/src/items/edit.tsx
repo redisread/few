@@ -100,7 +100,7 @@ export function ItemEditor(props: {
   const scenes = () => sceneDraft.catalog()?.scenes ?? [];
 
   async function refreshVersion() {
-    if (busy()) return;
+    if (busy() || sceneDraft.uncertain()) return;
     setBusy(true);
     try {
       const latest = await props.api.detail(item.id, abort);
@@ -412,7 +412,11 @@ export function ItemEditor(props: {
           ) : null}
           <View class="flex-row flex-wrap gap-2">
             {saveState() === "stale" ? (
-              <Action label="刷新版本并保留输入" onPress={refreshVersion} disabled={busy()} />
+              <Action
+                label="刷新版本并保留输入"
+                onPress={refreshVersion}
+                disabled={busy() || !!sceneDraft.uncertain()}
+              />
             ) : saveState() === "ready" ? (
               <Action
                 label={busy() ? "处理中…" : "保存衣物"}

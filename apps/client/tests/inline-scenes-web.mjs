@@ -170,6 +170,17 @@ try {
   assert.deepEqual(new Set(edited.sceneIds), new Set([...original.sceneIds, afterScene[0].id]));
 
   await openEdit("带场景的衬衫");
+  const beforeConcurrentEdit = await owned("/api/scenes");
+  await owned("/api/scenes", {
+    revision: beforeConcurrentEdit.revision,
+    name: "核对前的另一端变更",
+  });
+  await button("保存衣物").click();
+  const refreshItem = button("刷新版本并保留输入");
+  await expect(refreshItem).toBeEnabled();
+  await addScene("只存场景不关联");
+  await expect(button("核对前的另一端变更")).toBeVisible();
+
   let scenePosts = 0;
   let sceneReads = 0;
   let createdSceneId;
@@ -187,10 +198,12 @@ try {
     }
   };
   await page.route(sceneEndpoint, loseCreateResponseAndFirstRead);
-  await addScene("只存场景不关联");
+  await button("创建并选用").click();
   await expect(page.getByText("暂无法确认场景是否已创建，请重新核对。")).toBeVisible();
+  await expect(refreshItem).toBeDisabled();
   await button("核对创建结果").click();
   await expect(button("只存场景不关联")).toHaveAttribute("aria-pressed", "true");
+  await expect(refreshItem).toBeEnabled();
   assert.equal(scenePosts, 1);
   assert.equal(sceneReads, 2);
   await page.unroute(sceneEndpoint, loseCreateResponseAndFirstRead);
