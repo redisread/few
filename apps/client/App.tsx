@@ -13,6 +13,7 @@ import { Wardrobe } from "./src/wardrobe.tsx";
 
 const api = createClient(send);
 type State = "loading" | "signed-out" | "signed-in" | "locked" | "unavailable";
+const unconfirmedLogoutMessage = "退出尚未确认，衣橱已隐藏。请重新退出后再切换账号";
 
 function App() {
   const state = signal<State>("loading");
@@ -21,6 +22,7 @@ function App() {
   const password = signal("");
   const working = signal(false);
   const error = signal("");
+  const logoutPending = signal(false);
   const operation = new AbortController();
   let restorePending = false;
 
@@ -37,13 +39,25 @@ function App() {
         const session = await api.session(operation.signal);
         operation.signal.throwIfAborted();
         if (restorePending) return;
+        if (logoutPending() && session) {
+          state.set("locked");
+          error.set(unconfirmedLogoutMessage);
+          return;
+        }
+        logoutPending.set(false);
         owner.set(session?.id ?? null);
         state.set(session ? "signed-in" : "signed-out");
       });
     } catch (cause) {
       if (operation.signal.aborted) return;
       state.set("locked");
-      error.set(cause instanceof ApiError ? cause.message : "无法确认当前会话，请检查网络后重试");
+      error.set(
+        logoutPending()
+          ? unconfirmedLogoutMessage
+          : cause instanceof ApiError
+            ? cause.message
+            : "无法确认当前会话，请检查网络后重试",
+      );
     } finally {
       finishOperation();
     }
@@ -55,6 +69,16 @@ function App() {
       restorePending = false;
       void restore();
     }
+  }
+
+  async function changeAccount(request: () => Promise<void>) {
+    try {
+      await request();
+    } catch (cause) {
+      if (!(cause instanceof ApiError) || cause.status >= 500) announceAccountChange();
+      throw cause;
+    }
+    announceAccountChange();
   }
 
   async function login() {
@@ -70,13 +94,7 @@ function App() {
     try {
       await withAccountLock(async () => {
         operation.signal.throwIfAborted();
-        try {
-          await api.signIn(email(), secret, operation.signal);
-        } catch (cause) {
-          if (!(cause instanceof ApiError) || cause.status >= 500) announceAccountChange();
-          throw cause;
-        }
-        announceAccountChange();
+        await changeAccount(() => api.signIn(email(), secret, operation.signal));
       });
     } catch (cause) {
       if (operation.signal.aborted) return;
@@ -93,6 +111,7 @@ function App() {
     if (isWeb) UrlScheme.setUrl("#");
     state.set("locked");
     owner.set(null);
+    logoutPending.set(true);
     working.set(true);
     email.set("");
     password.set("");
@@ -100,16 +119,13 @@ function App() {
     try {
       await withAccountLock(async () => {
         operation.signal.throwIfAborted();
-        try {
-          await api.signOut(operation.signal);
-        } finally {
-          announceAccountChange();
-        }
+        await changeAccount(() => api.signOut(operation.signal));
         if (await api.session(operation.signal)) throw new Error("会话尚未关闭");
+        logoutPending.set(false);
       });
       state.set("signed-out");
     } catch {
-      if (!operation.signal.aborted) error.set("退出尚未确认，衣橱已隐藏。请重新退出后再切换账号");
+      if (!operation.signal.aborted) error.set(unconfirmedLogoutMessage);
     } finally {
       finishOperation();
     }
@@ -186,11 +202,7 @@ function App() {
         ) : null}
         {state() === "locked" && !working() ? (
           <View class="gap-3">
-            <Action
-              label="检查会话"
-              onPress={restore}
-              disabled={error().startsWith("退出尚未确认")}
-            />
+            <Action label="检查会话" onPress={restore} disabled={logoutPending()} />
             <Action label="重试退出" onPress={logout} />
           </View>
         ) : null}

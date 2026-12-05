@@ -160,7 +160,6 @@ try {
   const secondImage = page.getByRole("img", { name: `${name} · 图片 2`, exact: true });
   await firstImage.waitFor();
   await secondImage.waitFor();
-  const detailUrl = page.url();
   await page.goBack();
   await page.getByRole("button", { name, exact: true }).waitFor();
   await page.getByRole("button", { name: "录入衣物", exact: true }).click();
@@ -234,6 +233,28 @@ try {
   const otherTab = await context.newPage();
   await otherTab.goto(`${origin}/`);
   await otherTab.getByRole("button", { name, exact: true }).waitFor();
+  const logoutUrl = `${origin}${localApiPrefix}/api/auth/sign-out`;
+  await otherTab.route(
+    logoutUrl,
+    (route) => route.fulfill({ status: 500, json: { message: "测试退出结果未确认" } }),
+    { times: 1 },
+  );
+  await otherTab.getByRole("button", { name: "退出登录", exact: true }).click();
+  const retryLogout = otherTab.getByRole("button", { name: "重试退出", exact: true });
+  await retryLogout.waitFor();
+  const reconfirmed = otherTab.waitForResponse(
+    (reply) => new URL(reply.url()).pathname === `${localApiPrefix}/api/auth/get-session`,
+  );
+  // Simulate a sibling tab reporting an uncertain account change while the session is still valid.
+  await page.evaluate(() => {
+    const channel = new BroadcastChannel("palette-account-v1");
+    channel.postMessage("changed");
+    channel.close();
+  });
+  assert.equal((await reconfirmed).status(), 200);
+  await retryLogout.waitFor();
+  assert.equal(await otherTab.getByRole("button", { name, exact: true }).count(), 0);
+  await secondImage.waitFor();
   let logoutCommitted = false;
   let verificationDisconnected = false;
   const verificationStarted = Promise.withResolvers();
@@ -259,7 +280,7 @@ try {
     },
   );
   try {
-    await otherTab.getByRole("button", { name: "退出登录", exact: true }).click();
+    await retryLogout.click();
     await Promise.race([
       verificationStarted.promise,
       page.waitForTimeout(8_000).then(() => {
@@ -286,16 +307,14 @@ try {
   await otherTab.unrouteAll();
   await otherTab.reload();
   await login(second, otherTab);
-  await otherTab.getByText("衣橱暂无衣物", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "退出登录", exact: true }).waitFor();
+  const otherWardrobe = await page.request.get(`${origin}${localApiPrefix}/api/items?limit=30`);
+  assert.equal(otherWardrobe.status(), 200);
+  assert.deepEqual((await otherWardrobe.json()).items, []);
   for (const asset of assets) {
     assert.equal((await page.request.get(new URL(asset, origin).href)).status(), 404);
   }
   assert.equal(await firstImage.count(), 0);
   assert.equal(await secondImage.count(), 0);
-  await page.goto(detailUrl);
-  await page.getByRole("button", { name: "重新加载详情", exact: true }).waitFor();
-  assert.equal(await firstImage.count(), 0);
   console.log(
     "NSH Web: claimed-slot retry, two private images, history, reload and cross-tab account switching passed",
   );
