@@ -8,6 +8,7 @@ import {
 } from "../src/items/edit-input.ts";
 import { mergeItemFields } from "../src/items/edit-review.ts";
 import { choicesForPlan } from "../src/items/type-choices.ts";
+import { cropFrame, defaultCrop, landscapeAspect, photoPixelLength } from "../src/photo-crop.ts";
 import { uploadPhotos } from "../src/upload.ts";
 
 const id = "12345678-1234-4234-8234-123456789012";
@@ -482,4 +483,57 @@ test("checks the current clearance for only the requested item and owner", async
   }, secondId);
   assert.deepEqual(await api.currentClearance(id), { entries: [], revision: 9, nextCursor: null });
   assert.deepEqual(calls, [[`/api/clearances?scope=current&itemId=${id}`, "GET", secondId]]);
+});
+
+test("crop positioning uses the rotated image axes", () => {
+  assert.deepEqual(
+    cropFrame(240, 160, {
+      ...defaultCrop,
+      turns: 1,
+      aspect: landscapeAspect,
+      zoom: 2,
+      x: 100,
+      y: 0,
+    }),
+    {
+      left: 80,
+      top: 0,
+      width: 80,
+      height: 60,
+    },
+  );
+  assert.deepEqual(cropFrame(160, 240, { ...defaultCrop, aspect: 0.75, zoom: 2, x: 0, y: 100 }), {
+    left: 0,
+    top: 240 - 160 / 0.75 / 2,
+    width: 80,
+    height: 160 / 0.75 / 2,
+  });
+});
+
+test("default crop keeps the entire upright or rotated photo", () => {
+  assert.deepEqual(cropFrame(240, 160, { ...defaultCrop, turns: 1 }), {
+    left: 0,
+    top: 0,
+    width: 160,
+    height: 240,
+  });
+});
+
+test("height-limited 4:3 crop retains the full pixel height", () => {
+  const frame = cropFrame(650, 385, { ...defaultCrop, aspect: landscapeAspect });
+  assert.equal(Math.floor(frame.width), 513);
+  assert.equal(frame.height, 385);
+  assert.equal(frame.top, 0);
+});
+
+test("rounds floating-point error at integral photo dimensions and floors actual fractions", () => {
+  const crop = cropFrame(220, 99, { ...defaultCrop, aspect: landscapeAspect, zoom: 1.1 });
+  assert.deepEqual([photoPixelLength(crop.width), photoPixelLength(crop.height)], [120, 90]);
+  const fractional = cropFrame(650, 385, { ...defaultCrop, aspect: landscapeAspect, zoom: 1 });
+  assert.deepEqual(
+    [photoPixelLength(fractional.width), photoPixelLength(fractional.height)],
+    [513, 385],
+  );
+  assert.equal(photoPixelLength(119.999999), 119);
+  assert.equal(photoPixelLength(0.5), 1);
 });

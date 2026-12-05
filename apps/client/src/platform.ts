@@ -1,5 +1,6 @@
 import { expectedOwnerHeader } from "@palette/api/http";
 import { host, platform, UrlScheme } from "nsh";
+import { type CropSettings, defaultCrop } from "./photo-crop.ts";
 import {
   announceWebAccountChange,
   localApiPrefix,
@@ -64,12 +65,19 @@ export async function send(path: string, init: RequestInit): Promise<Response> {
   });
 }
 
-export async function renderPhoto(file: Blob, turns: number, square: boolean): Promise<Blob> {
-  if (isWeb) return renderWebPhoto(file, turns, square);
-  const data = byteString(new Uint8Array(await file.arrayBuffer()));
-  const result = await host.call("palette.photo", { data, turns, square });
-  if (typeof result !== "string") throw new Error("原生图片处理不可用");
-  return new Blob([fromBase64(result)], { type: "image/jpeg" });
+export function photoRenderer(file: Blob) {
+  if (isWeb) return (settings: CropSettings) => renderWebPhoto(file, settings);
+  if (file.size > 40 * 1024 * 1024) throw new Error("原图超过 40 MB");
+  const data = file.arrayBuffer().then((array) => byteString(new Uint8Array(array)));
+  return async (settings: CropSettings) => {
+    const result = await host.call("palette.photo", { data: await data, ...settings });
+    if (typeof result !== "string") throw new Error("原生图片处理不可用");
+    return new Blob([fromBase64(result)], { type: "image/jpeg" });
+  };
+}
+
+export function renderPhoto(file: Blob, settings: CropSettings = defaultCrop) {
+  return photoRenderer(file)(settings);
 }
 
 export function connectionAvailable() {
