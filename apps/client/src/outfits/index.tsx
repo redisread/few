@@ -71,15 +71,15 @@ export function Outfits(props: OwnerProps & { onLogout: () => void; onWardrobe: 
   }
 
   function open(id: string, updateAddress = true) {
-    if (updateAddress && outfitLocation()?.id !== id) setOutfitLocation(id);
     detail.set(null);
     screen.set({ kind: "detail", id });
+    if (updateAddress && outfitLocation()?.id !== id) setOutfitLocation(id);
     void read((abort) => props.api.outfit(id, abort), detail.set);
   }
 
   function showList(updateAddress = true) {
-    if (updateAddress && outfitLocation()?.id) setOutfitLocation(null);
     screen.set({ kind: "list" });
+    if (updateAddress && outfitLocation()?.id) setOutfitLocation(null);
     detail.set(null);
     void load();
   }

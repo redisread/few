@@ -141,6 +141,10 @@ it("清理删除恢复端点校验身份、输入和预览版本", async () => {
     403,
   );
   expect((await request(clearPath, "POST", clearance, cookie)).status).toBe(200);
+  const cleared = await (await request(`/items/${item.id}`, "GET", undefined, cookie)).json<{
+    item: { cleared: boolean };
+  }>();
+  expect(cleared.item.cleared).toBe(true);
   expect(
     (await request(`/items/${item.id}/delete`, "POST", { revision: 1, cascade: false }, cookie))
       .status,

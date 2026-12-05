@@ -32,7 +32,7 @@ export async function getItem(db: D1Database, userId: string, id: string) {
       .select({
         ...getTableColumns(items),
         cleared:
-          sql`EXISTS(SELECT 1 FROM item_clearances c WHERE c.user_id=${items.userId} AND c.item_id=${items.id} AND c.restored_at IS NULL)`.mapWith(
+          sql`EXISTS(SELECT 1 FROM item_clearances c WHERE c.user_id=${userId} AND c.item_id=${id} AND c.restored_at IS NULL)`.mapWith(
             Boolean,
           ),
       })

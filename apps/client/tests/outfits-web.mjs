@@ -84,11 +84,12 @@ const clearedOutfit = await fixtureOutfit("已收藏的失效组合", [top, pant
 
 const browser = await chromium.launch();
 let server;
+let page;
 const errors = [];
 const failedRequests = [];
 try {
   server = await serveWeb(dist);
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(10_000);
   page.on("pageerror", (error) => errors.push(error.message));
   let sessionReads = 0;
@@ -271,6 +272,8 @@ try {
   });
   await button("保存草稿").click();
   await button("核对最新版本").click();
+  assert.equal((await api(`/api/items/${newAccessory}`)).item.cleared, true);
+  await text("部分新选衣物已不可用，请移除后重新选择").waitFor();
   await text("已不可选，请移除").waitFor();
   assert.equal(await button("保存草稿").getAttribute("aria-disabled"), "true");
   await button("移除 测试配饰").click();
@@ -307,7 +310,7 @@ try {
   console.log("NSH 穿搭分页、收藏/失效、缺件、效果图、版本冲突与换号隔离通过");
 } catch (cause) {
   throw new Error(
-    `Outfit flow failed; HTTP errors: ${JSON.stringify(failedRequests)}; page errors: ${JSON.stringify(errors)}`,
+    `Outfit flow failed; HTTP errors: ${JSON.stringify(failedRequests)}; page errors: ${JSON.stringify(errors)}; alerts: ${JSON.stringify(await page?.getByRole("alert").allTextContents())}`,
     { cause },
   );
 } finally {

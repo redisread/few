@@ -14,7 +14,10 @@ export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
     throw new HttpError(403, "请求来源不受信任");
   const expectedOwner = c.req.header(expectedOwnerHeader);
   if (expectedOwner !== undefined && expectedOwner !== session.user.id) {
-    throw new HttpError(401, "当前账号已切换，请重新打开页面");
+    return c.json(
+      { message: "当前账号已切换，请重新打开页面", requestId: c.get("requestId") },
+      401,
+    );
   }
   c.set("userId", session.user.id);
   await next();
