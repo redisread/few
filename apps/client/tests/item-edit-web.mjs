@@ -508,13 +508,20 @@ try {
   await expect(page.getByRole("img", { name: "衣物图片 2", exact: true })).toBeVisible();
   await addPhoto("从相册替换图片 1");
   await expect(page.getByRole("img", { name: "衣物图片 1", exact: true })).toBeVisible();
+  const isScenesRead = (response) =>
+    response.request().method() === "GET" &&
+    new URL(response.url()).pathname === `${localApiPrefix}/api/scenes`;
   await page.route(scenesPath, unavailableScenes);
+  const failedScenesRead = page.waitForResponse(isScenesRead);
   await button("保存衣物").click();
+  assert.equal((await failedScenesRead).status(), 503);
   await expect(heading("已编辑的衬衫")).toBeVisible();
   await expect(page.getByText(/^场景 \d+ 名称暂不可用$/)).toBeVisible();
   await expect(page.getByText("另一端新增场景", { exact: true })).toBeVisible();
   await page.unroute(scenesPath, unavailableScenes);
+  const retriedScenesRead = page.waitForResponse(isScenesRead);
   await button("重新读取衣物场景").click();
+  assert.equal((await retriedScenesRead).status(), 200);
   await expect(page.getByText(/详情新增场景/)).toBeVisible();
   const afterReplacement = (await fixture(`/api/items/${top.id}`)).item;
   assert.equal(afterReplacement.notes, "失效旧图恢复后保留");
