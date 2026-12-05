@@ -197,7 +197,12 @@ function App() {
     try {
       await request();
     } catch (cause) {
-      if (!(cause instanceof ApiError) || cause.status >= 500) announceAccountChange();
+      if (
+        !(cause instanceof ApiError) ||
+        (cause.status >= 500 && cause.code !== "MAIL_DELIVERY_FAILED")
+      ) {
+        announceAccountChange();
+      }
       throw cause;
     }
     announceAccountChange();

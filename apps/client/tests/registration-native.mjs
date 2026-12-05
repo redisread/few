@@ -46,9 +46,17 @@ if (action === "seed") {
     await output.close();
   }
 } else {
-  assert.equal(action, "verify");
   const { first } = JSON.parse(await readFile(file, "utf8"));
-  assert.match(first, /^registration-new-[0-9a-f-]+@example\.com$/);
-  await waitForResendAndVerify(first);
-  console.log("本地注册、未验证时登录提示及重发邮件均已收到，已打开最终验证链接");
+  assert.match(first, /^registration-new-[a-f0-9]{8}@example\.com$/);
+  if (action === "check") {
+    assert.deepEqual(
+      await mailFor(first),
+      [],
+      "the current test mailbox must have a clean fixture",
+    );
+  } else {
+    assert.equal(action, "verify");
+    await waitForResendAndVerify(first);
+    console.log("本地注册、未验证时登录提示及重发邮件均已收到，已打开最终验证链接");
+  }
 }

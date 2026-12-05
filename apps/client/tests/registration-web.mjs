@@ -129,6 +129,24 @@ try {
   const profile = await context.request.get(`${localWebOrigin}${localApiPrefix}/api/me`);
   assert.equal((await profile.json()).user.email, existing);
 
+  await button("退出登录").click();
+  await heading("登录衣橱").waitFor();
+  const otherTab = await context.newPage();
+  await otherTab.goto(localWebOrigin);
+  await otherTab.getByRole("button", { name: "注册账号", exact: true }).click();
+  const otherPassword = otherTab.locator('input[aria-label="密码"]');
+  await otherPassword.fill(password);
+  await page.route(path("sign-in/email"), (route) =>
+    route.fulfill({
+      status: 503,
+      json: { code: "MAIL_DELIVERY_FAILED", message: "本地模拟投递失败" },
+    }),
+  );
+  await signIn(fresh, 503);
+  await heading("验证邮箱").waitFor();
+  await expect(otherTab.getByRole("heading", { name: "注册衣谱", exact: true })).toBeVisible();
+  await expect(otherPassword).toHaveValue(password);
+
   const wrongMethod = await context.request.get(path("sign-up/email"));
   assert.equal(wrongMethod.status(), 405);
   const wrongOrigin = await context.request.post(path("send-verification-email"), {

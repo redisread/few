@@ -388,6 +388,8 @@ final class SessionSmokeTests: XCTestCase {
         guard accounts.registration == true, let mailboxKey = accounts.mailboxKey else {
             throw XCTSkip("Use registration-native.mjs to seed local registration accounts.")
         }
+        let before = try await registrationMail(email: accounts.first, key: mailboxKey)
+        XCTAssertTrue(before.isEmpty, "test mailbox starts empty")
         let app = XCUIApplication()
         app.launch()
         if app.buttons["我的"].waitForExistence(timeout: 2) { signOut(app) }
@@ -425,16 +427,35 @@ final class SessionSmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["衣橱暂无衣物"].waitForExistence(timeout: 15))
     }
 
+    private final class RefuseMailboxRedirect: NSObject, URLSessionTaskDelegate, Sendable {
+        func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest,
+            completionHandler: @escaping @Sendable (URLRequest?) -> Void
+        ) {
+            completionHandler(nil)
+        }
+    }
+
     @MainActor
-    private func verifyRegistrationMail(email: String, key: String) async throws {
+    private func registrationMail(email: String, key: String) async throws -> [String] {
         let endpoint = try XCTUnwrap(URL(string: "http://localhost:5191/api/__nsh-registration-test/mail"))
         var request = URLRequest(url: endpoint, timeoutInterval: 5)
         request.httpMethod = "POST"
         request.setValue(key, forHTTPHeaderField: "X-NSH-Registration-Test")
         request.httpBody = Data(email.utf8)
-        let (body, response) = try await URLSession.shared.data(for: request)
+        let session = URLSession(configuration: .ephemeral, delegate: RefuseMailboxRedirect(), delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        let (body, response) = try await session.data(for: request)
         XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
-        let messages = try JSONDecoder().decode([String].self, from: body)
+        return try JSONDecoder().decode([String].self, from: body)
+    }
+
+    @MainActor
+    private func verifyRegistrationMail(email: String, key: String) async throws {
+        let messages = try await registrationMail(email: email, key: key)
         XCTAssertEqual(messages.count, 3, "registration, blocked login and explicit resend")
         let message = try XCTUnwrap(messages.last)
         let link = try XCTUnwrap(message.split(whereSeparator: \.isWhitespace).first { $0.hasPrefix("http://") })
