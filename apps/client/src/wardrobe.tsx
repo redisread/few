@@ -520,6 +520,7 @@ export function Wardrobe(props: {
       {lifecycle() ? (
         <Dialog
           open
+          animation="none"
           presentation="pageSheet"
           class="flex-1 bg-[#F6F5EE]"
           accessibilityLabel={

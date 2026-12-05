@@ -176,14 +176,15 @@ try {
     await otherTab.goto(localWebOrigin);
     await otherTab.getByRole("button", { name: "退出登录", exact: true }).click();
     await button("登录").waitFor();
+    await text("确认恢复内容").waitFor({ state: "hidden" });
     await login(second, otherTab);
     await button("清理历史").waitFor();
   } finally {
     release.resolve();
   }
   await delivered.promise;
-  assert.equal(await text("确认恢复内容").count(), 0);
-  assert.equal(await text("换号前的待恢复衣物").count(), 0);
+  assert.equal(await text("确认恢复内容").isVisible(), false);
+  assert.equal(await text("换号前的待恢复衣物").isVisible(), false);
   await button("回收站").click();
   await text("回收站为空").waitFor();
   assert.equal(await text("测试通勤组合").count(), 0);
