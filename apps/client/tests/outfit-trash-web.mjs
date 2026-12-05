@@ -9,11 +9,13 @@ const dist = process.argv[2];
 assert.ok(dist, "pass the unpacked NSH Web bundle");
 const name = "回收验证穿搭";
 const { first, second, api, source, itemIds, imageId, jpeg } = await seedOutfit(name);
-const sourceURL = `${origin}${localApiPrefix}/api/outfits/${source.id}`;
+const outfitsURL = `${origin}${localApiPrefix}/api/outfits`;
+const sourceURL = `${outfitsURL}/${source.id}`;
 const deleteURL = `${sourceURL}/delete`;
 const photoURL = `${origin}${localApiPrefix}/api/assets/${imageId}/content`;
 const original = (await api(`/api/outfits/${source.id}`)).outfit;
 const held = Promise.withResolvers();
+const heldForSwitch = Promise.withResolvers();
 
 const server = await serveWeb(dist);
 const browser = await chromium.launch();
@@ -87,6 +89,9 @@ try {
   });
   await page.goto(origin);
   await login(first);
+  await button("我的").click();
+  const accountHash = new URL(page.url()).hash;
+  assert.equal(accountHash, "#account");
   await button("穿搭").click();
   await fromCard.click();
   await expect(dialog.getByText(name, { exact: true })).toBeVisible();
@@ -108,9 +113,42 @@ try {
   await dialog.getByRole("button", { name: "重新读取穿搭", exact: true }).click();
   await expect(confirm).toBeEnabled();
   assert.equal(posts.length, 1);
-  const accepted = deleted();
-  await confirm.dblclick();
-  assert.equal((await accepted).status(), 200);
+  const submitted = Promise.withResolvers();
+  await page.route(
+    deleteURL,
+    async (route) => {
+      try {
+        const written = await route.fetch({ maxRetries: 0 });
+        assert.equal(written.status(), 200);
+        submitted.resolve();
+        await held.promise;
+        await route.fulfill({ response: written });
+      } catch (cause) {
+        submitted.reject(cause);
+      }
+    },
+    { times: 1 },
+  );
+  const address = page.url();
+  const accepted = deleted().then(
+    (response) => response.status(),
+    () => 0,
+  );
+  await Promise.all([confirm.dblclick(), submitted.promise]);
+  const backDestination = await page.evaluate(async (targetHash) => {
+    const entries = navigation.entries();
+    const target = entries.findLast((entry) => new URL(entry.url).hash === targetHash);
+    if (!target || target.index >= navigation.currentEntry.index) {
+      throw new Error("Account address is missing from browser history");
+    }
+    const { committed } = navigation.traverseTo(target.key);
+    return new URL((await committed).url).hash;
+  }, accountHash);
+  assert.equal(backDestination, accountHash);
+  await expect(page).toHaveURL(address);
+  await expect(dialog).toBeVisible();
+  held.resolve();
+  assert.equal(await accepted, 200);
   await expect(button("全部 0")).toBeVisible();
   assert.equal(posts.length, 2);
   assert.equal(posts[0].postDataJSON().revision, original.revision);
@@ -137,7 +175,15 @@ try {
   await dialog.getByRole("button", { name: "重新读取穿搭", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("回收站核对");
   await expect(confirm).toBeDisabled();
+  await page.route(
+    (url) => url.href.startsWith(`${outfitsURL}?filter=`),
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
   await dialog.getByRole("button", { name: "返回穿搭列表", exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(button(name)).toHaveCount(0);
+  await button("刷新穿搭").click();
   await expect(button("全部 0")).toBeVisible();
   assert.equal(posts.length, 3);
   await checkTrash();
@@ -152,7 +198,7 @@ try {
         const written = await route.fetch({ maxRetries: 0 });
         assert.equal(written.status(), 200);
         committed.resolve();
-        await held.promise;
+        await heldForSwitch.promise;
         await route.fulfill({ response: written }).catch(() => {});
       } catch (cause) {
         committed.reject(cause);
@@ -171,7 +217,7 @@ try {
   await login(second, other);
   await expect(dialog).toHaveCount(0);
   await expect(heading("我的衣橱")).toBeVisible();
-  held.resolve();
+  heldForSwitch.resolve();
   await released.promise;
   await button("穿搭").click();
   await expect(button("全部 0")).toBeVisible();
@@ -197,6 +243,7 @@ try {
   console.log("320px 穿搭回收站：列表和详情、取消、版本冲突、回执丢失、原套恢复及换号隔离通过");
 } finally {
   held.resolve();
+  heldForSwitch.resolve();
   await browser.close();
   await new Promise((resolve) => server.close(resolve));
 }

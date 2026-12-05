@@ -128,8 +128,10 @@ export function Outfits(
   function finishTrash(id: string) {
     trashId.set(null);
     const view = screen();
-    if (view.kind === "detail" && view.id === id) void showList();
-    else void refreshActionView();
+    if (view.kind === "detail" && view.id === id) {
+      list.set(null);
+      void showList();
+    } else void refreshActionView();
   }
 
   async function act(kind: OutfitAction, outfit: OutfitRow, revision: number) {
@@ -198,6 +200,11 @@ export function Outfits(
     const off = observeWebAddress(() => {
       const view = screen();
       const destination = outfitLocation();
+      if (trashId() && mutating()) {
+        const id = view.kind === "detail" ? view.id : null;
+        if (!destination || destination.id !== id) setOutfitLocation(id);
+        return;
+      }
       if (!mutating()) trashId.set(null);
       if (view.kind === "edit") {
         const id = view.outfit?.id ?? null;
