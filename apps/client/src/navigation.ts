@@ -25,12 +25,12 @@ export function statsLocation() {
   return hash.startsWith("#stats?") ? new URLSearchParams(hash.slice(7)) : null;
 }
 
-export function setStatsLocation(filter: StatsQuery, history: "push" | "replace" = "push") {
+export function setStatsLocation(filter: StatsQuery) {
   if (!isWeb) return;
   const query = new URLSearchParams();
   if (filter.from) query.set("from", filter.from);
   if (filter.to) query.set("to", filter.to);
-  UrlScheme.setUrl(query.size ? `#stats?${query}` : "#stats", { history });
+  UrlScheme.setUrl(query.size ? `#stats?${query}` : "#stats", { history: "push" });
 }
 
 export function currentPage(): Page {

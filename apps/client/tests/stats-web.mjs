@@ -105,6 +105,8 @@ try {
   await expect(text("范围内已清理 1 件")).toBeVisible();
   await expect(text("失效 1 套")).toBeVisible();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const largestChartControl = await button("类型数量 Top 8表格").boundingBox();
+  assert.ok(largestChartControl && largestChartControl.x + largestChartControl.width <= 320);
   await button("季节分布表格").click();
   await expect(button("季节分布表格")).toHaveAttribute("aria-pressed", "true");
   await expect(
@@ -186,6 +188,26 @@ try {
   await expect(
     page.locator('[role="navigation"] [role="button"][aria-label="我的"]'),
   ).toHaveAttribute("aria-pressed", "true");
+  for (const viewport of [
+    { width: 320, height: 700 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect
+      .poll(async () => {
+        const back = await button("返回我的").boundingBox();
+        const tab = await page
+          .locator('[role="navigation"] [role="button"][aria-label="我的"]')
+          .boundingBox();
+        return (
+          back &&
+          tab &&
+          (viewport.width > 768 ? tab.y + tab.height <= back.y : back.y + back.height <= tab.y)
+        );
+      })
+      .toBe(true);
+  }
+  await expect(button("退出登录")).toHaveCount(0);
   await button("返回我的").click();
   await button("退出登录").click();
   await login(second);
@@ -196,6 +218,10 @@ try {
   await expect(text("范围内已清理 0 件")).toBeVisible();
   await button("去添加衣物").click();
   await button("返回统计").click();
+  await expect(heading("衣橱统计")).toBeVisible();
+  await page.goBack();
+  await expect(heading("我的衣橱")).toBeVisible();
+  await page.goForward();
   await expect(heading("衣橱统计")).toBeVisible();
   await button("去添加衣物").click();
   await expect(heading("录入衣物")).toBeVisible();

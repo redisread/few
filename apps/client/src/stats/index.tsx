@@ -175,17 +175,20 @@ export function Stats(props: {
     if (changed || !activeRequest || error()) void load(filter);
   }
 
+  function restoreFilter(filter: StatsQuery) {
+    apply(filter, false);
+    if (
+      filter.to ||
+      (filter.from && !presets.some(({ days }) => days && rangeStart(days) === filter.from))
+    ) {
+      custom.set(true);
+    }
+  }
+
   function readLocation(address: URLSearchParams) {
     const parsed = statsQuerySchema.safeParse(Object.fromEntries(address));
     if (parsed.success) {
-      apply(parsed.data, false);
-      if (
-        parsed.data.to ||
-        (parsed.data.from &&
-          !presets.some(({ days }) => days && rangeStart(days) === parsed.data.from))
-      ) {
-        custom.set(true);
-      }
+      restoreFilter(parsed.data);
     } else {
       activeRequest?.abort();
       activeRequest = undefined;
@@ -217,7 +220,7 @@ export function Stats(props: {
     untracked(() => {
       const address = statsLocation();
       if (address) readLocation(address);
-      else apply(props.initialFilter, false);
+      else restoreFilter(props.initialFilter);
     });
     const off = observeWebAddress(() => {
       const address = statsLocation();

@@ -41,20 +41,24 @@ export function Distribution(props: {
         <Text role={headerRole} class="text-lg font-semibold text-[#263032]">
           {props.title}
         </Text>
-        <View class="flex-row flex-wrap gap-2">
-          <Action
-            label={`${props.title}图表`}
-            selected={!table()}
-            primary={!table()}
-            onPress={() => setTable(false)}
-          />
-          <Action
-            label={`${props.title}表格`}
-            selected={table()}
-            primary={table()}
-            onPress={() => setTable(true)}
-          />
-        </View>
+        {props.rows.length ? (
+          <View class="flex-row gap-2">
+            <Action
+              label="图表"
+              accessibilityLabel={`${props.title}图表`}
+              selected={!table()}
+              primary={!table()}
+              onPress={() => setTable(false)}
+            />
+            <Action
+              label="表格"
+              accessibilityLabel={`${props.title}表格`}
+              selected={table()}
+              primary={table()}
+              onPress={() => setTable(true)}
+            />
+          </View>
+        ) : null}
       </View>
       {props.pending ? null : !props.rows.length ? (
         <Text class="text-[#526161]">暂无数据</Text>

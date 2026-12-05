@@ -8,7 +8,6 @@ import {
   type NavigationAvailability,
   type Page,
   setPageLocation,
-  setStatsLocation,
 } from "./src/navigation.ts";
 import { Outfits } from "./src/outfits/index.tsx";
 import {
@@ -23,6 +22,7 @@ import { Screen } from "./src/screen.tsx";
 import { Stats } from "./src/stats/index.tsx";
 import { Action, Field, headerRole } from "./src/ui.tsx";
 import { Wardrobe } from "./src/wardrobe.tsx";
+import { returnToPreviousWebPage } from "./src/web-navigation.js";
 
 const api = createClient(send);
 type State = "loading" | "signed-out" | "signed-in" | "locked" | "unavailable";
@@ -68,9 +68,10 @@ function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange:
     const filter = createReturn();
     if (!filter) return;
     createReturn.set(null);
-    if (!saved) {
+    if (saved) return;
+    if (isWeb) returnToPreviousWebPage();
+    else {
       statsFilter.set(filter);
-      setStatsLocation(filter, "replace");
       show("stats");
     }
   }
