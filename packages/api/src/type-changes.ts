@@ -1,4 +1,4 @@
-import type { Category, GarmentTypeId } from "@palette/api/garment-types";
+import { categories } from "@palette/api/garment-types";
 import { itemInputSchema, revisionSchema } from "@palette/api/item-input";
 import { z } from "zod";
 
@@ -24,15 +24,32 @@ export const updateItemSchema = z.strictObject({
   resolutions: typeResolutionsSchema.optional(),
 });
 export type TypeResolution = z.infer<typeof typeResolutionsSchema>[number];
-export type TypeChangePlan = {
-  revision: number;
-  itemId: string;
-  typeId: GarmentTypeId;
-  outfits: {
-    id: string;
-    name: string;
-    deleted: boolean;
-    items: { id: string; name: string; category: Category; cleared: boolean }[];
-    conflicts: { category: Category; limit: number; label: string }[];
-  }[];
-};
+const uuid = z.uuid();
+export const typeChangePlanSchema = z.object({
+  revision: revisionSchema,
+  itemId: uuid,
+  typeId: typeChangeQuerySchema.shape.typeId,
+  outfits: z.array(
+    z.object({
+      id: uuid,
+      name: z.string(),
+      deleted: z.boolean(),
+      items: z.array(
+        z.object({
+          id: uuid,
+          name: z.string(),
+          category: z.enum(categories),
+          cleared: z.boolean(),
+        }),
+      ),
+      conflicts: z.array(
+        z.object({
+          category: z.enum(categories),
+          limit: z.number().int().positive(),
+          label: z.string(),
+        }),
+      ),
+    }),
+  ),
+});
+export type TypeChangePlan = z.infer<typeof typeChangePlanSchema>;

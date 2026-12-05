@@ -21,22 +21,26 @@ const betterAuthName = /^better-auth\.[\w.-]+$/;
 const apiPath =
   /^\/api\/(?:auth\/(?:get-session|sign-in\/email|sign-out)|bootstrap|items(?:\/[0-9a-f-]{36})?|assets(?:\/[0-9a-f-]{36}\/content)?)$/i;
 const updateProfilePath = "/api/auth/update-user";
-const accountMethods = new Map([
+const matchedMethods = new Map([
   ["/api/me", "GET"],
   ["/api/stats", "GET"],
+  ["/api/scenes", "GET"],
   [updateProfilePath, "POST"],
 ]);
+
+const itemDetailPath = /^\/api\/items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 const outfitPath = /^\/api\/outfits(?:\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/i;
 
 const lifecycleRead =
-  /^\/api\/(?:clearances|trash\/batches|items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/impact|trash\/(?:item|outfit|batch)\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/preview)$/i;
+  /^\/api\/(?:clearances|trash\/batches|items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(?:impact|type-change)|trash\/(?:item|outfit|batch)\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/preview)$/i;
 const lifecycleWrite =
   /^\/api\/(?:items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/(?:clearance(?:\/restore)?|delete)|trash\/(?:item|outfit|batch)\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/restore)$/i;
 
 function allowedMethod(method, path) {
-  const accountMethod = accountMethods.get(path);
-  if (accountMethod) return method === accountMethod;
+  const expectedMethod = matchedMethods.get(path);
+  if (expectedMethod) return method === expectedMethod;
+  if (itemDetailPath.test(path)) return method === "GET" || method === "PATCH";
   if (lifecycleRead.test(path)) return method === "GET";
   if (lifecycleWrite.test(path)) return method === "POST";
   if (outfitPath.test(path)) {
@@ -58,7 +62,7 @@ export async function serveWeb(dist) {
     if (url.pathname.startsWith(`${localApiPrefix}/`)) {
       const path = url.pathname.slice(localApiPrefix.length);
       if (
-        !accountMethods.has(path) &&
+        !matchedMethods.has(path) &&
         ![apiPath, outfitPath, lifecycleRead, lifecycleWrite].some((route) => route.test(path))
       ) {
         return res.writeHead(404).end();

@@ -71,18 +71,23 @@ async function seedPrivatePhoto(email) {
   });
   assert.ok(uploaded.ok, `fixture upload: ${uploaded.status}`);
   const privateItem = "iOS 私图验证";
-  await post("/api/items", {
+  const editableItem = "iOS 编辑私图";
+  const created = await post("/api/items", {
     revision,
     item: { name: privateItem, typeId: "top_shirt", imageIds: [id] },
   });
+  await post("/api/items", {
+    revision: created.revision,
+    item: { name: editableItem, typeId: "top_shirt", imageIds: [id] },
+  });
   await post("/api/auth/sign-out", {});
-  return privateItem;
+  return { privateItem, editableItem };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const first = await account();
   const second = await account();
-  const privateItem = await seedPrivatePhoto(first);
+  const items = await seedPrivatePhoto(first);
   const root = new URL("../native/ios/.local/Accounts.json", import.meta.url);
-  await writeFile(root, JSON.stringify({ first, second, password, privateItem }), { mode: 0o600 });
+  await writeFile(root, JSON.stringify({ first, second, password, ...items }), { mode: 0o600 });
 }

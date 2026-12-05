@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "../src/api.ts";
+import { itemFields, parseItemFields } from "../src/items/edit-input.ts";
+import { mergeItemFields } from "../src/items/edit-review.ts";
+import { choicesForPlan } from "../src/items/type-choices.ts";
 import { uploadPhotos } from "../src/upload.ts";
 
 const id = "12345678-1234-4234-8234-123456789012";
@@ -268,4 +271,177 @@ test("filters only clearance statistics with validated dates for the current acc
     ["/api/stats?from=2026-11-01&to=2026-11-30", id],
     ["/api/stats", id],
   ]);
+});
+
+test("edits items with a pinned owner, validated type plan and opening revision", async () => {
+  const calls = [];
+  const api = createClient(async (path, init) => {
+    calls.push([path, init.method, init.headers.get("X-Palette-Expected-Owner"), init.body]);
+    if (path === "/api/scenes") return Response.json({ revision: 9, scenes: [] });
+    if (path.includes("/type-change?")) {
+      return Response.json({ revision: 9, itemId: id, typeId: "bottom_trousers", outfits: [] });
+    }
+    return Response.json({ id, revision: 10 });
+  }, secondId);
+
+  assert.equal((await api.scenes()).revision, 9);
+  const plan = await api.previewItemType(id, "bottom_trousers");
+  assert.equal(plan.itemId, id);
+  assert.equal(plan.revision, 9);
+  const updated = await api.updateItem(id, 9, {
+    name: "黑色长裤",
+    typeId: "bottom_trousers",
+    colorHex: "#252525",
+    priceFen: 1999,
+  });
+  assert.deepEqual(updated, { id, revision: 10 });
+  await assert.rejects(api.updateItem(id, 9, { name: "", typeId: "bottom_trousers" }));
+  assert.deepEqual(
+    calls.map(([path, method, owner]) => [path, method, owner]),
+    [
+      ["/api/scenes", "GET", secondId],
+      [`/api/items/${id}/type-change?typeId=bottom_trousers`, "GET", secondId],
+      [`/api/items/${id}`, "PATCH", secondId],
+    ],
+  );
+  const body = JSON.parse(calls[2][3]);
+  assert.equal(body.revision, 9);
+  assert.equal(body.item.priceFen, 1999);
+  assert.equal(body.item.colorHex, "#252525");
+});
+
+test("rejects an oversized edit before calling the transport", async () => {
+  const calls = [];
+  const api = createClient(async (path) => {
+    calls.push(path);
+    return Response.json({ id, revision: 10 });
+  });
+  const resolutions = Array.from({ length: 18 }, () => ({
+    outfitId: crypto.randomUUID(),
+    keepItemIds: Array.from({ length: 40 }, () => crypto.randomUUID()),
+  }));
+  await assert.rejects(
+    api.updateItem(
+      id,
+      9,
+      { name: "衬衫", typeId: "bottom_trousers", notes: "中".repeat(1800) },
+      resolutions,
+    ),
+    { status: 413 },
+  );
+  assert.deepEqual(calls, []);
+});
+
+test("preserves exact prices and optional fields when editing an item", () => {
+  const item = {
+    imageIds: [id],
+    name: "衬衫",
+    typeId: "top_shirt",
+    seasons: ["spring"],
+    sceneIds: [],
+    brand: null,
+    colorName: null,
+    colorHex: null,
+    purchasedOn: null,
+    notes: null,
+  };
+  const zero = itemFields({ ...item, priceFen: 0 });
+  assert.equal(zero.price, "0.00");
+  assert.equal(parseItemFields(zero, item.imageIds).item.priceFen, 0);
+  assert.equal(parseItemFields({ ...zero, price: "" }, item.imageIds).item.priceFen, null);
+  const maximum = itemFields({ ...item, priceFen: Number.MAX_SAFE_INTEGER });
+  assert.equal(parseItemFields(maximum, item.imageIds).item.priceFen, Number.MAX_SAFE_INTEGER);
+  assert.match(parseItemFields({ ...zero, price: "0.001" }, item.imageIds).error, /最多两位/);
+  assert.match(
+    parseItemFields({ ...zero, purchasedOn: "2026-02-30" }, item.imageIds).error,
+    /有效日期/,
+  );
+});
+
+test("keeps the clearance state when reading a garment detail for editing", async () => {
+  const api = createClient(async (path) => {
+    assert.equal(path, `/api/items/${id}`);
+    return Response.json({
+      item: {
+        id,
+        name: "已清理衬衫",
+        typeId: "top_shirt",
+        cleared: true,
+        createdAt: 1,
+        updatedAt: 2,
+        revision: 3,
+      },
+    });
+  });
+  assert.equal((await api.detail(id)).cleared, true);
+});
+
+test("merges distinct edits and requires a choice only when both values changed", () => {
+  const base = itemFields({
+    name: "衬衫",
+    typeId: "top_shirt",
+    colorName: "原色名",
+    colorHex: "#223344",
+    brand: "原品牌",
+    notes: "原记录",
+    priceFen: null,
+    purchasedOn: null,
+    seasons: ["spring", "summer"],
+    sceneIds: [],
+  });
+  const draft = { ...base, colorName: "本地颜色", brand: "本地品牌" };
+  const latest = { ...base, brand: "远端品牌", notes: "远端记录", seasons: ["summer", "spring"] };
+  const review = mergeItemFields(base, draft, latest);
+  assert.deepEqual(review.changes, [
+    { field: "brand", conflict: true },
+    { field: "notes", conflict: false },
+  ]);
+  assert.equal(review.fields.colorName, "本地颜色");
+  assert.equal(review.fields.brand, "本地品牌");
+  assert.equal(review.fields.notes, "远端记录");
+  assert.equal(mergeItemFields(base, draft, latest, { brand: "remote" }).fields.brand, "远端品牌");
+});
+
+test("retains valid choices when the type plan refreshes", () => {
+  const outfit = (id, ids) => ({
+    id,
+    items: ids.map((id) => ({ id })),
+    conflicts: [{}],
+  });
+  const plan = {
+    itemId: "edited",
+    typeId: "bottom_trousers",
+    outfits: [outfit("unchanged", ["one", "two", "gone"])],
+  };
+  const previous = { plan, choices: { unchanged: ["one", "gone"] } };
+  const refreshed = {
+    ...plan,
+    outfits: [outfit("unchanged", ["two", "new", "one"]), outfit("new", ["one", "two"])],
+  };
+  assert.deepEqual(choicesForPlan(refreshed, previous), {
+    unchanged: ["new", "one"],
+    new: ["one", "two"],
+  });
+  assert.deepEqual(choicesForPlan({ ...refreshed, typeId: "bottom_skirt" }, previous).unchanged, [
+    "two",
+    "new",
+    "one",
+  ]);
+});
+
+test("reports a rejected type-change contract as not submitted", async () => {
+  let called = false;
+  const api = createClient(async () => {
+    called = true;
+    return Response.json({ id, revision: 10 });
+  });
+  const resolutions = Array.from({ length: 501 }, () => ({
+    outfitId: crypto.randomUUID(),
+    keepItemIds: [],
+  }));
+  await assert.rejects(
+    api.updateItem(id, 9, { name: "衬衫", typeId: "bottom_trousers" }, resolutions),
+    { status: 422, message: /未提交保存/ },
+  );
+  assert.equal(called, false);
 });

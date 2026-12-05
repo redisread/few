@@ -1,10 +1,9 @@
-import { expectedOwnerHeader } from "@palette/api/http";
+import { expectedOwnerHeader, wardrobeJsonLimit } from "@palette/api/http";
 import {
   bootstrapSchema,
   createItemSchema,
   type ItemQuery,
   itemListSchema,
-  itemResponseSchema,
   outfitCandidateResponseSchema,
   revisionInputSchema,
 } from "@palette/api/item-contracts";
@@ -24,6 +23,12 @@ import {
   trashBatchesSchema,
 } from "@palette/api/responses";
 import { type StatsQuery, statsQuerySchema } from "@palette/api/stats";
+import {
+  type TypeResolution,
+  typeChangePlanSchema,
+  typeChangeQuerySchema,
+  updateItemSchema,
+} from "@palette/api/type-changes";
 import { z } from "zod";
 
 const sessionSchema = z
@@ -101,6 +106,11 @@ export function createClient(send: Send, expectedOwner?: string) {
   });
   const imagePath = (id: string) => `/api/assets/${uuid.parse(id)}/content`;
 
+  async function detail(id: string, signal?: AbortSignal) {
+    return (await json(`/api/items/${uuid.parse(id)}`, outfitCandidateResponseSchema, { signal }))
+      .item;
+  }
+
   return {
     async session(signal?: AbortSignal) {
       const data = await json("/api/auth/get-session?disableCookieCache=true", sessionSchema, {
@@ -160,17 +170,53 @@ export function createClient(send: Send, expectedOwner?: string) {
       }
       return json(`/api/items?${query}`, itemListSchema, { signal });
     },
-    async detail(id: string, signal?: AbortSignal) {
-      return (await json(`/api/items/${uuid.parse(id)}`, itemResponseSchema, { signal })).item;
-    },
-    async outfitCandidate(id: string, signal: AbortSignal) {
-      return (await json(`/api/items/${uuid.parse(id)}`, outfitCandidateResponseSchema, { signal }))
-        .item;
-    },
+    detail,
+    outfitCandidate: detail,
     createItem(revision: number, item: unknown, signal?: AbortSignal) {
       const data = createItemSchema.parse({ revision, item });
       return json("/api/items", createdSchema, post(data, signal));
     },
+    scenes(signal?: AbortSignal) {
+      return json("/api/scenes", bootstrapSchema, { signal });
+    },
+    async previewItemType(id: string, typeId: string, signal?: AbortSignal) {
+      const filter = typeChangeQuerySchema.parse({ typeId });
+      const query = new URLSearchParams(filter);
+      const plan = await json(
+        `/api/items/${uuid.parse(id)}/type-change?${query}`,
+        typeChangePlanSchema,
+        { signal },
+      );
+      if (plan.itemId !== id || plan.typeId !== filter.typeId)
+        throw new ApiError(502, "类型影响与当前衣物不一致");
+      return plan;
+    },
+    async updateItem(
+      id: string,
+      revision: number,
+      item: unknown,
+      resolutions?: TypeResolution[],
+      signal?: AbortSignal,
+    ) {
+      const parsed = updateItemSchema.safeParse({ revision, item, resolutions });
+      const itemId = uuid.safeParse(id);
+      if (!parsed.success || !itemId.success) {
+        throw new ApiError(422, "修改内容未通过校验，未提交保存，当前输入已保留。");
+      }
+      const body = JSON.stringify(parsed.data);
+      if (new TextEncoder().encode(body).byteLength > wardrobeJsonLimit) {
+        throw new ApiError(413, "修改内容过大，未提交保存，当前输入已保留。");
+      }
+      const updated = await json(`/api/items/${itemId.data}`, createdSchema, {
+        method: "PATCH",
+        body,
+        type: "application/json",
+        signal,
+      });
+      if (updated.id !== id) throw new ApiError(502, "保存结果与当前衣物不一致");
+      return updated;
+    },
+
     itemImpact(id: string, signal?: AbortSignal) {
       return json(`/api/items/${uuid.parse(id)}/impact`, impactSchema, { signal });
     },

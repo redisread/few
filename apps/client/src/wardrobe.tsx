@@ -1,8 +1,12 @@
 import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/garment-types";
+import type { Scene } from "@palette/api/item-contracts";
 import { itemInputSchema } from "@palette/api/item-input";
 import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
+import { ItemEditor } from "./items/edit.tsx";
+import { itemFields } from "./items/edit-input.ts";
+import { ItemFacts } from "./items/review-fields.tsx";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
 import { ClearanceHistory } from "./lifecycle/history.tsx";
 import { type ItemAction, ItemActionPanel } from "./lifecycle/item-action.tsx";
@@ -16,6 +20,7 @@ import { isAccountError, withOwner } from "./owner.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
 import { Action, Field, headerRole } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
+import { returnToPreviousWebPage } from "./web-navigation.js";
 
 type ItemList = Awaited<ReturnType<Client["list"]>>;
 type Item = Awaited<ReturnType<Client["detail"]>>;
@@ -42,9 +47,14 @@ export function Wardrobe(props: {
 }) {
   const list = signal<ItemList | null>(null);
   const detail = signal<Item | null>(null);
+  const detailScenes = signal<Scene[]>([]);
+  const detailScenesLoading = signal(false);
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
   const itemId = signal(deepLink());
   const editing = signal(props.fromStats);
+  const editingItem = signal<Item | null>(null);
+  const itemEditBusy = signal(false);
+  const itemEditExit = signal(0);
   const lifecycle = signal<ItemAction | "history" | null>(null);
   const lifecycleBusy = signal(false);
   const confirmDiscard = signal(false);
@@ -60,6 +70,8 @@ export function Wardrobe(props: {
   const urls = new Set<string>();
   let read = new AbortController();
   let requestedDestination: Destination | null = null;
+  let itemEditDestination: Destination | null = null;
+  let itemEditFollowsDetail = false;
 
   function createUrl(blob: Blob) {
     const url = URL.createObjectURL(blob);
@@ -105,10 +117,24 @@ export function Wardrobe(props: {
     }
   }
 
+  async function readDetailScenes(signal: AbortSignal) {
+    if (detailScenesLoading()) return;
+    detailScenesLoading.set(true);
+    try {
+      const { scenes } = await props.api.scenes(signal);
+      if (!signal.aborted) detailScenes.set(scenes);
+    } catch (cause) {
+      if (!signal.aborted && isAccountError(cause)) props.onAccountChange();
+    } finally {
+      if (!signal.aborted) detailScenesLoading.set(false);
+    }
+  }
+
   async function open(id: string, updateAddress = true) {
     lifecycle.set(null);
     read.abort();
     read = new AbortController();
+    detailScenesLoading.set(false);
     const { signal } = read;
     for (const photo of privatePhotos()) release(photo.url);
     privatePhotos.set([]);
@@ -131,9 +157,48 @@ export function Wardrobe(props: {
           const url = createUrl(blob);
           privatePhotos.update((photos) => [...photos, { id: imageId, url }]);
         }
+        if (item.sceneIds.length) await readDetailScenes(signal);
       }, signal);
     } catch (cause) {
       if (!signal.aborted) notify(cause, "无法读取衣物或私有图片，可以重新加载");
+    }
+  }
+
+  function pushItemEditor(item: Item) {
+    if (isWeb) {
+      itemEditFollowsDetail = deepLink() === item.id;
+      // Distinguish this temporary screen from the preceding detail in browser history.
+      UrlScheme.setUrl(`#edit-item=${crypto.randomUUID()}`, { history: "push" });
+    }
+  }
+
+  function startItemEditor(item: Item) {
+    itemEditDestination = null;
+    pushItemEditor(item);
+    editingItem.set(item);
+  }
+
+  function resumeItemEditor() {
+    const item = editingItem();
+    if (item && itemEditDestination !== null) pushItemEditor(item);
+    itemEditDestination = null;
+  }
+
+  function finishItemEditor(readBack: boolean) {
+    const item = editingItem();
+    if (!item) return;
+    const destination = itemEditDestination;
+    itemEditDestination = null;
+    editingItem.set(null);
+    itemEditBusy.set(false);
+    if (!readBack && destination !== null) {
+      navigate(destination);
+    } else if (isWeb && itemEditFollowsDetail && destination === null) {
+      returnToPreviousWebPage();
+    } else {
+      if (isWeb && deepLink() !== item.id)
+        UrlScheme.setUrl(`#item=${item.id}`, { history: "replace" });
+      void open(item.id, false);
     }
   }
 
@@ -303,7 +368,14 @@ export function Wardrobe(props: {
     const stopNavigation = observeWebAddress(() => {
       const destination: Destination =
         currentPage() === "wardrobe" ? { id: deepLink() } : "other-section";
-      if (lifecycleBusy()) {
+      const editor = editingItem();
+      if (editor) {
+        if (itemEditBusy()) pushItemEditor(editor);
+        else {
+          itemEditDestination = destination;
+          itemEditExit.update((request) => request + 1);
+        }
+      } else if (lifecycleBusy()) {
         UrlScheme.setUrl(itemId() ? `#item=${itemId()}` : "#", { history: "push" });
       } else if (editing()) {
         if (busy()) {
@@ -320,7 +392,7 @@ export function Wardrobe(props: {
       }
     });
     const stopBack = observeAndroidBack(() => {
-      if (lifecycle()) return true;
+      if (lifecycle() || editingItem()) return true;
       if (editing()) {
         if (confirmDiscard()) confirmDiscard.set(false);
         else closeEditor();
@@ -343,13 +415,13 @@ export function Wardrobe(props: {
   effect(() => {
     props.navigation.setAvailability(
       "wardrobe",
-      editing() ? "hidden" : lifecycle() ? "disabled" : "available",
+      editing() || editingItem() ? "hidden" : lifecycle() ? "disabled" : "available",
     );
   });
 
   return (
     <>
-      {!isWeb || lifecycle() !== "history" ? (
+      {!editingItem() && (!isWeb || lifecycle() !== "history") ? (
         <View class="gap-5">
           <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
             我的衣橱
@@ -500,9 +572,39 @@ export function Wardrobe(props: {
             <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
               <Action label="返回衣橱" onPress={() => open("")} />
               {detail() ? (
-                <Text role={headerRole} class="text-xl font-semibold">
-                  {detail()?.name}
-                </Text>
+                <View class="gap-2">
+                  <Text role={headerRole} class="text-xl font-semibold">
+                    {detail()?.name}
+                  </Text>
+                  <Each
+                    of={Array.of(detail()).filter((item) => item !== null)}
+                    key={(item) => item.id}
+                  >
+                    {(item) => (
+                      <ItemFacts
+                        fields={itemFields(item())}
+                        scenes={detailScenes()}
+                        scenesLoading={detailScenesLoading()}
+                        onRetryScenes={() => {
+                          const { signal } = read;
+                          void forOwner(() => readDetailScenes(signal), signal).catch((cause) => {
+                            if (!signal.aborted) notify(cause, "无法读取衣物场景，请重试。");
+                          });
+                        }}
+                      />
+                    )}
+                  </Each>
+                  {!detail()?.cleared ? (
+                    <Action
+                      label="编辑衣物"
+                      disabled={busy()}
+                      onPress={() => {
+                        const item = detail();
+                        if (item && !item.cleared) startItemEditor(item);
+                      }}
+                    />
+                  ) : null}
+                </View>
               ) : null}
               <Each of={privatePhotos()} key={(photo) => photo.id}>
                 {(photo, index) => (
@@ -574,6 +676,20 @@ export function Wardrobe(props: {
           )}
         </View>
       ) : null}
+      <Each of={Array.of(editingItem()).filter((item) => item !== null)} key={(item) => item.id}>
+        {(item) => (
+          <ItemEditor
+            item={item()}
+            api={props.lifecycleApi}
+            initialPreviews={privatePhotos()}
+            exitRequest={itemEditExit()}
+            onBusy={itemEditBusy.set}
+            onExit={finishItemEditor}
+            onContinue={resumeItemEditor}
+            onAccountChange={props.onAccountChange}
+          />
+        )}
+      </Each>
       {lifecycle() ? (
         <LifecycleDialog
           title={lifecycle() === "history" ? "清理历史" : "确认衣物操作"}

@@ -6,6 +6,7 @@ final class SessionSmokeTests: XCTestCase {
         let second: String
         let password: String
         let privateItem: String
+        let editableItem: String
     }
 
     @MainActor
@@ -155,6 +156,43 @@ final class SessionSmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["账号资料"].waitForExistence(timeout: 15))
         tapButton("衣橱", in: app, scrollDown: false)
         XCTAssertTrue(app.staticTexts["我的衣橱"].waitForExistence(timeout: 15))
+    }
+
+    @MainActor
+    func testEditsWardrobeItemAndReloadsPrivatePhoto() throws {
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
+        let app = XCUIApplication()
+        app.launch()
+        if app.buttons["我的"].waitForExistence(timeout: 2) {
+            signOut(app)
+        }
+        try login(app, email: accounts.first, password: accounts.password)
+        let alternate = "Palette Edit QA"
+        let item = app.buttons.matching(NSPredicate(
+            format: "label == %@ OR label == %@",
+            accounts.editableItem,
+            alternate
+        )).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 15))
+        let initial = item.label
+        tapButton(initial, in: app)
+        tapButton("编辑衣物", in: app)
+        let name = app.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 15))
+        let original = try XCTUnwrap(name.value as? String)
+        XCTAssertEqual(original, initial)
+        let updated = initial == accounts.editableItem ? alternate : accounts.editableItem
+        name.tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: original.count))
+        name.typeText(updated + "\n")
+        XCTAssertEqual(name.value as? String, updated)
+        tapButton("保存衣物", in: app)
+        XCTAssertTrue(app.staticTexts[updated].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.images[updated].waitForExistence(timeout: 15))
+        tapButton("返回衣橱", in: app, scrollDown: false)
+        tapButton(updated, in: app)
+        XCTAssertTrue(app.images[updated].waitForExistence(timeout: 15))
     }
 
     @MainActor
