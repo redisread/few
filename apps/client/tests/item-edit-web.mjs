@@ -50,10 +50,11 @@ const secondPhoto = await upload(42, 80, "#876543");
 const initial = await fixture("/api/bootstrap", {});
 const longSceneName = `${"W".repeat(39)}Z`;
 const longScene = await fixture("/api/scenes", { revision: initial.revision, name: longSceneName });
+const originalName = `${"W".repeat(99)}Z`;
 const top = await fixture("/api/items", {
   revision: longScene.revision,
   item: {
-    name: "原照片衬衫",
+    name: originalName,
     typeId: "top_shirt",
     imageIds: [firstPhoto, secondPhoto],
     brand: "原品牌",
@@ -85,6 +86,23 @@ try {
   const field = (label, tab = page) =>
     tab.locator("input,textarea").and(tab.getByLabel(label, { exact: true }));
   const heading = (name) => page.getByRole("heading", { name, exact: true });
+  async function assertTextFits(locator, description) {
+    const layout = await locator.evaluate((element) => {
+      const label = element.querySelector("[aria-label]") ?? element;
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const text = Array.from(range.getClientRects(), ({ left, right }) => ({ left, right }));
+      const bounds = element.getBoundingClientRect();
+      return { text, left: bounds.left, right: bounds.right, viewport: innerWidth };
+    });
+    assert.ok(
+      layout.text.length > 0 &&
+        layout.left >= 0 &&
+        layout.right <= layout.viewport &&
+        layout.text.every(({ left, right }) => left >= layout.left && right <= layout.right),
+      `the full ${description} fits at 320px: ${JSON.stringify(layout)}`,
+    );
+  }
   async function login(tab, email) {
     await field("邮箱地址", tab).fill(email);
     await field("密码", tab).fill(password);
@@ -92,7 +110,9 @@ try {
   }
   await page.goto(localWebOrigin);
   await login(page, first);
-  await button("原照片衬衫").click();
+  await button(originalName).click();
+  await expect(heading(originalName)).toBeVisible();
+  await assertTextFits(heading(originalName), "garment heading");
   await button("编辑衣物").click();
   await expect(heading("编辑衣物")).toBeVisible();
   await expect(field("品牌")).toHaveValue("原品牌");
@@ -118,27 +138,9 @@ try {
   await button("春").click();
   const longSceneButton = button(longSceneName);
   await expect(longSceneButton).toBeVisible();
-  const sceneLayout = await longSceneButton.evaluate((element) => {
-    const label = element.querySelector("[aria-label]");
-    if (!label) throw new Error("scene button has no rendered label");
-    const range = document.createRange();
-    range.selectNodeContents(label);
-    const text = Array.from(range.getClientRects(), ({ left, right }) => ({ left, right }));
-    const bounds = element.getBoundingClientRect();
-    return { text, left: bounds.left, right: bounds.right, viewport: innerWidth };
-  });
-  assert.ok(
-    sceneLayout.text.length > 0 &&
-      sceneLayout.left >= 0 &&
-      sceneLayout.right <= sceneLayout.viewport &&
-      sceneLayout.text.every(
-        ({ left, right }) => left >= sceneLayout.left && right <= sceneLayout.right,
-      ),
-    `the full scene name fits at 320px: ${JSON.stringify(sceneLayout)}`,
-  );
+  await assertTextFits(longSceneButton, "scene name");
   await longSceneButton.click();
   await expect(longSceneButton).toHaveAttribute("aria-pressed", "true");
-  await page.setViewportSize({ width: 390, height: 844 });
   await button("上班").click();
   await button("选择颜色").click();
   await button("黑色").click();
@@ -159,7 +161,7 @@ try {
   await expect(field("衣物名称")).toHaveValue("已编辑的衬衫");
   await expect(field("购买价格（元）")).toHaveValue("19.99");
   await expect(field("备注")).toHaveValue("保留输入的备注\n第二行");
-  assert.equal((await fixture(`/api/items/${top.id}`)).item.name, "原照片衬衫");
+  assert.equal((await fixture(`/api/items/${top.id}`)).item.name, originalName);
 
   await button("刷新版本并保留输入").click();
   await expect(page.getByRole("alert")).toContainText("当前输入已保留");
@@ -206,6 +208,8 @@ try {
   await button("编辑衣物").click();
   await expect(field("品牌")).toHaveValue("本地验证品牌");
   await expect(longSceneButton).toHaveAttribute("aria-pressed", "true");
+  await assertTextFits(longSceneButton, "scene name after reopening");
+  await page.setViewportSize({ width: 390, height: 844 });
   await button("移除图片 3").click();
   await button("移除图片 2").click();
   await button("选择衣物类型").click();
@@ -218,6 +222,12 @@ try {
   await button("返回衣物详情").click();
   await button("放弃修改并返回").click();
   await expect(heading("已编辑的衬衫")).toBeVisible();
+  await button("编辑衣物").click();
+  for (const index of [1, 2, 3]) {
+    await expect(page.getByRole("img", { name: `衣物图片 ${index}`, exact: true })).toBeVisible();
+  }
+  await button("选择衣物类型").click();
+  await expect(button("上装 · 衬衫")).toHaveAttribute("aria-pressed", "true");
   const afterCancel = (await fixture(`/api/items/${top.id}`)).item;
   assert.equal(afterCancel.typeId, firstSave.typeId);
   assert.deepEqual(afterCancel.imageIds, firstSave.imageIds);
@@ -227,11 +237,8 @@ try {
     [top.id, pants.id, shoes.id],
   );
 
-  await button("编辑衣物").click();
-  await expect(page.getByRole("img", { name: "衣物图片 2", exact: true })).toBeVisible();
   await button("移除图片 3").click();
   await button("移除图片 2").click();
-  await button("选择衣物类型").click();
   await button("下装 · 长裤").click();
   await button("保存衣物").click();
   await expect(heading("确认类型变更")).toBeVisible();

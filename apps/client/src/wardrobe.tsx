@@ -552,7 +552,7 @@ export function Wardrobe(props: {
             <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
               <Action label="返回衣橱" onPress={() => open("")} />
               {detail() ? (
-                <View class="flex-row flex-wrap items-center justify-between gap-2">
+                <View class="gap-2">
                   <Text role={headerRole} class="text-xl font-semibold">
                     {detail()?.name}
                   </Text>
