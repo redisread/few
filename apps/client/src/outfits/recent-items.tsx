@@ -57,12 +57,15 @@ export function RecentOutfitItems(
   props: OwnerProps & {
     selected: ReadonlySet<string>;
     disabled: boolean;
-    onSelect: (item: RecentItem, observedRevision: number) => void;
+    refresh: number;
+    replacementReview: readonly Category[];
+    onSelect: (item: RecentItem, observedRevision: number) => string | undefined;
   },
 ) {
   const category = signal<Category>("top");
   const page = signal<ItemPage | null>(null);
   const failed = signal(false);
+  const selectionError = signal("");
   let read: AbortController | undefined;
 
   async function load(part: Category) {
@@ -72,6 +75,7 @@ export function RecentOutfitItems(
     category.set(part);
     page.set(null);
     failed.set(false);
+    selectionError.set("");
     try {
       const result = await props.api.list(null, signal, { category: part, limit: 12 });
       signal.throwIfAborted();
@@ -84,6 +88,7 @@ export function RecentOutfitItems(
   }
 
   effect(() => {
+    props.refresh;
     untracked(() => void load(category()));
     return () => read?.abort();
   });
@@ -109,6 +114,17 @@ export function RecentOutfitItems(
           )}
         </Each>
       </View>
+      {props.replacementReview.length ? (
+        <Text role="alert" class="text-[#9A332D]">
+          快捷替换衣物已换部位或不可用，请重新选择
+          {props.replacementReview.map((part) => categoryLabels[part]).join("、")}。
+        </Text>
+      ) : null}
+      {selectionError() ? (
+        <Text role="alert" class="text-[#9A332D]">
+          {selectionError()}
+        </Text>
+      ) : null}
       {page()?.items.length ? (
         <Scroll horizontal style={{ width: "100%", height: 116 }}>
           <View class="flex-row gap-2">
@@ -122,7 +138,8 @@ export function RecentOutfitItems(
                   disabled={props.disabled}
                   onPress={() => {
                     const snapshot = page();
-                    if (snapshot) props.onSelect(item(), snapshot.revision);
+                    if (snapshot)
+                      selectionError.set(props.onSelect(item(), snapshot.revision) ?? "");
                   }}
                 />
               )}

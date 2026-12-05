@@ -44,6 +44,16 @@ const source = await api("/api/outfits", {
   revision,
   outfit: { name: outfitName, itemIds: [a.id, b.id, c.id] },
 });
+const versionOutfits = [];
+revision = source.revision;
+for (const name of ["重读下装候选", "核对快捷替换草稿"]) {
+  const outfit = await api("/api/outfits", {
+    revision,
+    outfit: { name, itemIds: [a.id, b.id, c.id] },
+  });
+  versionOutfits.push({ id: outfit.id, name });
+  revision = outfit.revision;
+}
 const server = await serveWeb(dist);
 const browser = await chromium.launch();
 
@@ -103,8 +113,8 @@ try {
     await target.getByRole("heading", { name: "我的衣橱" }).waitFor();
   }
 
-  async function readIds() {
-    return (await api(`/api/outfits/${source.id}`)).outfit.items.map((item) => item.id);
+  async function readIds(id = source.id) {
+    return (await api(`/api/outfits/${id}`)).outfit.items.map((item) => item.id);
   }
 
   async function checkCategory(category, label) {
@@ -192,7 +202,9 @@ try {
   await recent(topItems[11]).click();
   await recent(topItems[10]).click();
   await recent(topItems[9]).click();
-  await expect(page.getByRole("alert")).toContainText("上装最多选 3 件");
+  const limitNotice = page.getByRole("alert").filter({ hasText: "上装最多选 3 件" });
+  await expect(limitNotice).toBeVisible();
+  await expect(limitNotice).toBeInViewport();
   await expect(recent(topItems[9])).toHaveAttribute("aria-pressed", "false");
   await recent(topItems[11]).click();
   await expect(recent(topItems[11])).toHaveAttribute("aria-pressed", "false");
@@ -201,6 +213,82 @@ try {
   await expect(button("编辑穿搭")).toBeVisible();
   assert.deepEqual(await readIds(), [a.id, c.id, topItems[10].id, topItems[9].id]);
 
+  const itemWindow = await context.newPage();
+  async function moveToTop(item) {
+    await itemWindow.goto(`${origin}/#item=${item.id}`);
+    await expect(itemWindow.getByRole("heading", { name: item.name, exact: true })).toBeVisible();
+    await button("编辑衣物", itemWindow).click();
+    await button("选择衣物类型", itemWindow).click();
+    await button("上装 · 衬衫", itemWindow).click();
+    const patched = itemWindow.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" && response.url().endsWith(`/api/items/${item.id}`),
+    );
+    await button("保存衣物", itemWindow).click();
+    const confirm = button("确认类型变更并保存", itemWindow);
+    const confirming = await Promise.race([
+      patched.then(() => false),
+      confirm.waitFor().then(() => true),
+    ]);
+    if (confirming) await confirm.click();
+    assert.equal((await patched).status(), 200);
+    assert.equal((await api(`/api/items/${item.id}`)).item.typeId, "top_shirt");
+  }
+
+  for (const [index, outfit] of versionOutfits.entries()) {
+    const candidate = choices.get("bottom")[10 - index];
+    await page.goto(`${origin}/#outfit=${outfit.id}`);
+    await expect(page.getByRole("heading", { name: outfit.name, exact: true })).toBeVisible();
+    await button("编辑穿搭").click();
+    await button("最近下装").click();
+    await expect(recent(candidate)).toBeVisible();
+    if (index === 1) {
+      await recent(candidate).click();
+      await expect(recent(b)).toHaveAttribute("aria-pressed", "false");
+    }
+    await moveToTop(candidate);
+    const conflict = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" &&
+        response.url().endsWith(`/api/outfits/${outfit.id}`),
+    );
+    await button("保存穿搭").click();
+    assert.equal((await conflict).status(), 409);
+    const refreshed = page.waitForResponse(
+      (response) => recentCategory(new URL(response.url())) === "bottom" && response.ok(),
+    );
+    await button("核对最新版本").click();
+    const refreshedItems = (await (await refreshed).json()).items;
+    assert.ok(refreshedItems.some((item) => item.id === b.id));
+    assert.ok(!refreshedItems.some((item) => item.id === candidate.id));
+    await expect(recent(b)).toBeVisible();
+    await expect(recent(candidate)).toHaveCount(0);
+    assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
+    if (index === 1) {
+      await expect(page.getByRole("alert")).toContainText("快捷替换衣物已换部位");
+      await expect(button("保存草稿")).toBeDisabled();
+      await button(`移除 ${candidate.name}`).click();
+      await expect(button("保存草稿")).toBeDisabled();
+      const guardedWrites = [];
+      const track = (request) => {
+        if (request.method() === "PATCH" && request.url().endsWith(`/api/outfits/${outfit.id}`)) {
+          guardedWrites.push(request);
+        }
+      };
+      page.on("request", track);
+      await button("保存草稿").press("Enter");
+      page.off("request", track);
+      assert.equal(guardedWrites.length, 0);
+      assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
+    }
+
+    await recent(d).click();
+    await button("保存穿搭").click();
+    await expect(button("编辑穿搭")).toBeVisible();
+    assert.deepEqual(await readIds(outfit.id), [a.id, c.id, d.id]);
+  }
+  await itemWindow.close();
+  await page.goto(`${origin}/#outfit=${source.id}`);
   // Release the old account's actual list only after the new account is visible.
   await button("编辑穿搭").click();
   const heldAccount = await holdRecent("accessory");
