@@ -160,7 +160,7 @@ final class PaletteTransport {
         let (body, raw) = try await network.data(for: request)
         guard requestGeneration == generation, let reply = raw as? HTTPURLResponse,
               reply.statusCode < 300 || reply.statusCode >= 400,
-              reply.value(forHTTPHeaderField: "Location") == nil || (200..<300).contains(reply.statusCode),
+              reply.value(forHTTPHeaderField: "Location") == nil,
               body.count <= 8 * 1024 * 1024 else { throw BridgeError.badResponse }
 
         if (200..<300).contains(reply.statusCode) {
