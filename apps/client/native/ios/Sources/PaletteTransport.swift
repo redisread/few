@@ -74,7 +74,10 @@ private struct SessionKeychain {
         guard SecItemAdd(entry as CFDictionary, nil) == errSecSuccess else { throw BridgeError.unavailable }
     }
 
-    func remove() throws { try remove(key) }
+    func remove() throws {
+        if let legacyKey { try remove(legacyKey) }
+        try remove(key)
+    }
 
     private func remove(_ key: [String: Any]) throws {
         let status = SecItemDelete(key as CFDictionary)
