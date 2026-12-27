@@ -34,7 +34,7 @@
     "check:icons": "node --test scripts/brand-icons.test.mjs && node scripts/generate-brand-icons.mjs --check"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "1.7.12",
+    "@better-auth/drizzle-adapter": "1.7.16",
     "@cf-wasm/photon": "0.4.0",
     "better-auth": "1.7.16",
     "class-variance-authority": "0.7.1",

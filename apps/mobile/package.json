@@ -11,7 +11,7 @@
     "export": "expo export --platform all"
   },
   "dependencies": {
-    "@better-auth/expo": "1.7.12",
+    "@better-auth/expo": "1.7.16",
     "@palette/api": "workspace:*",
     "better-auth": "1.7.16",
     "expo": "58.0.21",

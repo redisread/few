@@ -10,8 +10,8 @@
     }
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "1.7.12",
-    "@better-auth/expo": "1.7.12",
+    "@better-auth/drizzle-adapter": "1.7.16",
+    "@better-auth/expo": "1.7.16",
     "@palette/db": "workspace:*",
     "better-auth": "1.7.16"
   }
