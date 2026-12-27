@@ -159,7 +159,7 @@ try {
   );
   await button("确认恢复").click();
   await restoreConflict;
-  await button("重新读取恢复计划").click();
+  await button("重新读取计划").click();
   await button("确认恢复").click();
   await text("部分恢复完成").waitFor();
   await button("完成").click();
@@ -202,7 +202,7 @@ try {
   await restoreRepeated.click();
   await text("回收站已发生变化，请重新选择要恢复的记录。").waitFor();
   assert.equal(await button("确认恢复").count(), 0);
-  await button("返回回收站并刷新").click();
+  await button("返回回收站").click();
   await restoreRepeated.click();
   await button("确认恢复").click();
   await text("恢复完成").waitFor();

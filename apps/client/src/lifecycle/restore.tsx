@@ -93,7 +93,7 @@ export function RestorePanel(
         <Action label="重新读取计划" onPress={preview} />
       ) : null}
       <Action
-        label={done() ? "完成" : needsReselect() ? "返回回收站并刷新" : "取消"}
+        label={done() ? "完成" : needsReselect() ? "返回回收站" : "取消"}
         onPress={props.onClose}
         disabled={request.busy()}
       />

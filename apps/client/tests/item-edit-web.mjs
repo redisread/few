@@ -197,8 +197,8 @@ try {
   await expect(field("备注")).toHaveValue("保留输入的备注\n第二行");
   assert.equal((await fixture(`/api/items/${top.id}`)).item.name, originalName);
 
-  await button("刷新版本并保留输入").click();
-  await expect(page.getByRole("alert")).toContainText("当前输入已保留");
+  await button("刷新内容并保留输入").click();
+  await expect(page.getByRole("alert")).toContainText("已保留你的输入");
   const savedResponse = page.waitForResponse(
     (response) =>
       response.url().endsWith(`/api/items/${top.id}`) && response.request().method() === "PATCH",
@@ -255,7 +255,7 @@ try {
   await button("保留 另一端改名的长裤 · 下装").click();
   await button("返回编辑").click();
   await button("返回衣物详情").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   await expect(heading("已编辑的衬衫")).toBeVisible();
   await button("编辑衣物").click();
   for (const index of [1, 2, 3]) {
@@ -320,7 +320,7 @@ try {
     await button(`保留 移除测试长裤 ${index} · 下装`).click();
   }
   await button("保存类型").click();
-  await expect(page.getByRole("alert")).toContainText("未提交保存");
+  await expect(page.getByRole("alert")).toContainText("已保留你的输入");
   assert.deepEqual(attemptedPatches, []);
   await expect(button("移出 移除测试长裤 22 · 下装")).toHaveAttribute("aria-pressed", "false");
   await expect(button("保存类型")).toBeEnabled();
@@ -356,14 +356,14 @@ try {
   await expect(excluded).toHaveAttribute("aria-pressed", "false");
   await expect(confirmType).toBeEnabled();
   await page.goBack();
-  await button("继续编辑衣物").click();
+  await button("继续编辑").click();
   await expect(excluded).toHaveAttribute("aria-pressed", "false");
   await expect(confirmType).toBeEnabled();
   const beforeRefresh = (await fixture(`/api/items/${top.id}`)).item;
   await fixture("/api/scenes", { revision: beforeRefresh.revision, name: "另一端无关场景" });
   await confirmType.click();
-  await button("刷新版本并保留输入").click();
-  await expect(page.getByRole("alert")).toContainText("当前输入已保留");
+  await button("刷新内容并保留输入").click();
+  await expect(page.getByRole("alert")).toContainText("已保留你的输入");
   await button("保存衣物").click();
   await expect(excluded).toHaveAttribute("aria-pressed", "false");
   await expect(confirmType).toBeEnabled();
@@ -440,7 +440,7 @@ try {
   const unavailableScenes = (route) => route.fulfill({ status: 503 });
   await page.route(scenesPath, unavailableScenes);
   await button("保存衣物").click();
-  await button("刷新版本并保留输入").click();
+  await button("刷新内容并保留输入").click();
   await expect(heading("核对另一端的修改")).toBeVisible();
   await expect(page.getByText("本地草稿：本地并发品牌", { exact: true })).toBeVisible();
   await expect(page.getByText("另一端：另一端品牌", { exact: true })).toBeVisible();
@@ -495,7 +495,7 @@ try {
   );
   retireUnattachedAsset(owner, expiredOldImage);
   await button("保存衣物").click();
-  await button("刷新版本并保留输入").click();
+  await button("刷新内容并保留输入").click();
   await expect(heading("核对另一端的修改")).toBeVisible();
   await button("保留草稿图片").click();
   await button("确认并继续编辑").click();
@@ -541,12 +541,12 @@ try {
     reason: "验证另一端清理",
   });
   await button("保存衣物").click();
-  await button("刷新版本并保留输入").click();
-  await expect(page.getByRole("alert")).toContainText("该衣物已清理，当前输入已保留");
+  await button("刷新内容并保留输入").click();
+  await expect(page.getByRole("alert")).toContainText("衣物状态已更新，已保留你的输入");
   await expect(field("品牌")).toHaveValue("清理冲突保留的草稿");
   await expect(button("保存衣物")).toHaveCount(0);
   await button("返回衣物详情").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   await expect(heading("另一端改名的长裤")).toBeVisible();
   await expect(button("编辑衣物")).toHaveCount(0);
   await button("返回衣橱").click();
@@ -570,11 +570,11 @@ try {
   await button("保存类型").click();
   assert.equal((await deletedResponse).status(), 404);
   await expect(heading("确认类型变更")).toHaveCount(0);
-  await expect(page.getByRole("alert")).toContainText("该衣物已移出当前衣橱");
+  await expect(page.getByRole("alert")).toContainText("衣橱已更新，已保留你的输入");
   await expect(field("品牌")).toHaveValue("删除后保留的草稿");
   await expect(button("保存衣物")).toHaveCount(0);
   await button("返回衣物详情").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   await expect(page.getByRole("alert")).toContainText("衣物不存在");
   await button("返回衣橱").click();
   await button("已编辑的衬衫").click();
@@ -582,14 +582,14 @@ try {
   await button("编辑衣物").click();
   await field("衣物名称").fill("从详情放弃的草稿");
   await button("返回衣物详情").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   await expect(heading("已编辑的衬衫")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`#item=${top.id}$`));
 
   await button("编辑衣物").click();
   await field("衣物名称").fill("不离开本页的草稿");
   await page.goBack();
-  await button("继续编辑衣物").click();
+  await button("继续编辑").click();
   await expect(field("衣物名称")).toHaveValue("不离开本页的草稿");
 
   const other = await context.newPage();

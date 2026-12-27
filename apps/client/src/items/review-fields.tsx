@@ -24,10 +24,10 @@ export function ItemFacts(props: {
     );
 
   return (
-    <View class="gap-2">
+    <View class="flex-row flex-wrap gap-2">
       <Each of={filled()} key={(field) => field}>
         {(field) => (
-          <View class="gap-1">
+          <View class="min-w-[46%] flex-1 gap-1 rounded-lg bg-[#f0f3f1] p-3">
             <Text class="font-semibold">{itemFieldLabels[field()]}</Text>
             {field() === "sceneIds" ? (
               <Each of={props.fields.sceneIds} key={(id) => id}>
@@ -144,7 +144,7 @@ export function ReviewItemChanges(props: {
       {props.sceneNamesMissing ? (
         <View class="gap-2">
           {props.scenesLoading ? (
-            <Text accessibilityLiveRegion="polite">正在读取场景名称…</Text>
+            <Text accessibilityLiveRegion="polite">请稍候…</Text>
           ) : (
             <>
               <Text role="alert">请重新读取场景名称后核对。</Text>

@@ -85,6 +85,7 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
   const button = (name, target = page) => target.getByRole("button", { name, exact: true });
+  const saveButton = () => button(/保存(?:草稿|穿搭)/);
   const recent = (item) => button(`选用 ${item.name}`);
   const observed = new Map();
   const ownerHeaders = [];
@@ -212,7 +213,7 @@ try {
   await expect(recent(b)).toHaveAttribute("aria-pressed", "false");
   await button("下装").click();
   await expect(button(`已选 ${d.name}`)).toBeVisible();
-  await button("保存穿搭").click();
+  await saveButton().click();
   await expect(button("编辑穿搭")).toBeVisible();
   assert.deepEqual(await readIds(), [a.id, c.id, d.id]);
 
@@ -221,7 +222,7 @@ try {
   await expect(recent(d)).toHaveAttribute("aria-pressed", "true");
   await recent(d).click();
   await expect(recent(d)).toHaveAttribute("aria-pressed", "false");
-  await button("保存穿搭").click();
+  await button("保存草稿").click();
   await expect(button("编辑穿搭")).toBeVisible();
   assert.deepEqual(await readIds(), [a.id, c.id]);
   await button("编辑穿搭").click();
@@ -236,7 +237,7 @@ try {
   await recent(topItems[11]).click();
   await expect(recent(topItems[11])).toHaveAttribute("aria-pressed", "false");
   await recent(topItems[9]).click();
-  await button("保存穿搭").click();
+  await button("保存草稿").click();
   await expect(button("编辑穿搭")).toBeVisible();
   assert.deepEqual(await readIds(), [a.id, c.id, topItems[10].id, topItems[9].id]);
 
@@ -283,11 +284,11 @@ try {
         response.request().method() === "PATCH" &&
         response.url().endsWith(`/api/outfits/${outfit.id}`),
     );
-    await button("保存穿搭").click();
+    await saveButton().click();
     assert.equal((await conflict).status(), 409);
     if (outfit.mode === "removed") {
       await button(`移除 ${candidate.name}`).click();
-      await expect(button("保存穿搭")).toBeDisabled();
+      await expect(saveButton()).toBeDisabled();
     }
     const refreshed = page.waitForResponse(
       (response) => recentCategory(new URL(response.url())) === "bottom" && response.ok(),
@@ -300,11 +301,11 @@ try {
     await expect(recent(candidate)).toHaveCount(0);
     assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
     if (outfit.mode !== "unchecked") {
-      await expect(page.getByRole("alert")).toContainText("快捷替换需要复核");
-      await expect(page.getByText("请完成快捷替换后再保存。")).toBeVisible();
-      await expect(button("保存穿搭")).toBeDisabled();
+      await expect(page.getByRole("alert").filter({ hasText: "快捷替换需要复核" })).toBeVisible();
+      await expect(page.getByText("请完成快捷替换后再保存", { exact: true })).toBeVisible();
+      await expect(saveButton()).toBeDisabled();
       if (outfit.mode !== "removed") await button(`移除 ${candidate.name}`).click();
-      await expect(button("保存穿搭")).toBeDisabled();
+      await expect(saveButton()).toBeDisabled();
       const guardedWrites = [];
       const track = (request) => {
         if (request.method() === "PATCH" && request.url().endsWith(`/api/outfits/${outfit.id}`)) {
@@ -312,7 +313,7 @@ try {
         }
       };
       page.on("request", track);
-      await button("保存穿搭").press("Enter");
+      await saveButton().press("Enter");
       page.off("request", track);
       assert.equal(guardedWrites.length, 0);
       assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
@@ -326,25 +327,25 @@ try {
           response.request().method() === "PATCH" &&
           response.url().endsWith(`/api/outfits/${outfit.id}`),
       );
-      await button("保存穿搭").click();
+      await saveButton().click();
       assert.equal((await secondConflict).status(), 409);
       await button("读取最新内容").click();
-      await expect(page.getByRole("alert")).toContainText("快捷替换需要复核");
-      await expect(button("保存穿搭")).toBeDisabled();
+      await expect(page.getByRole("alert").filter({ hasText: "快捷替换需要复核" })).toBeVisible();
+      await expect(saveButton()).toBeDisabled();
       await button(`移除 ${secondCandidate.name}`).click();
-      await expect(button("保存穿搭")).toBeDisabled();
+      await expect(saveButton()).toBeDisabled();
       assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
 
       await recent(d).click();
-      await expect(button("保存穿搭")).toBeEnabled();
+      await expect(saveButton()).toBeEnabled();
       await recent(d).click();
-      await expect(button("保存穿搭")).toBeDisabled();
-      await expect(page.getByRole("alert")).toContainText("快捷替换需要复核");
+      await expect(saveButton()).toBeDisabled();
+      await expect(page.getByRole("alert").filter({ hasText: "快捷替换需要复核" })).toBeVisible();
       assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
     }
 
     await recent(d).click();
-    await button("保存穿搭").click();
+    await saveButton().click();
     await expect(button("编辑穿搭")).toBeVisible();
     assert.deepEqual(await readIds(outfit.id), [a.id, c.id, d.id]);
   }
@@ -355,10 +356,10 @@ try {
   await recent(d).click();
   await recent(d).click();
   await moveType(choices.get("bottom")[4]);
-  await button("保存穿搭").click();
+  await saveButton().click();
   await button("读取最新内容").click();
-  await expect(button("保存穿搭")).toBeEnabled();
-  await button("保存穿搭").click();
+  await expect(saveButton()).toBeEnabled();
+  await saveButton().click();
   await expect(button("编辑穿搭")).toBeVisible();
   assert.deepEqual(await readIds(canceledOutfit.id), [a.id, c.id]);
 
@@ -368,10 +369,10 @@ try {
   await button("最近下装").click();
   await recent(d).click();
   await moveType(otherShoes, "配饰 · 包", "accessory_bag");
-  await button("保存穿搭").click();
+  await saveButton().click();
   await button("读取最新内容").click();
-  await expect(button("保存穿搭")).toBeEnabled();
-  await button("保存穿搭").click();
+  await expect(saveButton()).toBeEnabled();
+  await saveButton().click();
   await expect(button("编辑穿搭")).toBeVisible();
   assert.deepEqual(await readIds(keptOutfit.id), [a.id, otherShoes.id, d.id]);
 
@@ -384,17 +385,17 @@ try {
   await recent(d).click();
   await recent(d).click();
   await moveType(choices.get("bottom")[3]);
-  await button("保存穿搭").click();
+  await saveButton().click();
   await button("读取最新内容").click();
-  await expect(button("保存穿搭")).toBeEnabled();
+  await expect(saveButton()).toBeEnabled();
   await moveType(secondOriginal);
-  await button("保存穿搭").click();
+  await saveButton().click();
   await button("读取最新内容").click();
-  await expect(page.getByRole("alert")).toContainText("另一处已修改这套穿搭");
-  await expect(button("保存穿搭")).toBeDisabled();
+  await expect(page.getByRole("alert")).toContainText("穿搭已更新，已保留你的输入");
+  await expect(saveButton()).toBeDisabled();
   assert.deepEqual(await readIds(canceledTwiceOutfit.id), [a.id, secondOriginal.id, c.id]);
   await button("返回").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
 
   await page.goto(`${origin}/#outfit=${displacedOutfit.id}`);
   await expect(page.getByRole("heading", { name: "原成员已换部位", exact: true })).toBeVisible();
@@ -408,14 +409,14 @@ try {
       response.request().method() === "PATCH" &&
       response.url().endsWith(`/api/outfits/${displacedOutfit.id}`),
   );
-  await button("保存穿搭").click();
+  await saveButton().click();
   assert.equal((await displacedConflict).status(), 409);
   await button("读取最新内容").click();
-  await expect(page.getByRole("alert")).toContainText("另一处已修改这套穿搭");
-  await expect(button("保存穿搭")).toBeDisabled();
+  await expect(page.getByRole("alert")).toContainText("穿搭已更新，已保留你的输入");
+  await expect(saveButton()).toBeDisabled();
   assert.deepEqual(await readIds(displacedOutfit.id), [a.id, b.id, c.id]);
   await button("返回").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   await button("返回穿搭列表").click();
   await button("新建穿搭").click();
   await expect(recent(a)).toBeVisible();
@@ -431,7 +432,7 @@ try {
   await expect(recent(a)).toHaveAttribute("aria-pressed", "true");
   await expect(button(`移除 ${a.name}`)).toBeVisible();
   await button("返回").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   await itemWindow.close();
   await page.goto(`${origin}/#outfit=${source.id}`);
   // Release the old account's actual list only after the new account is visible.

@@ -142,9 +142,11 @@ export function Action(props: {
         }}
       >
         <Text
-          class={props.primary ? "font-bold text-white" : "font-bold text-[#1a1d1f]"}
+          class={`${props.primary ? "font-bold text-white" : "font-bold text-[#1a1d1f]"} ${props.wrapLabel ? "min-w-0 max-w-full" : ""}`}
           style={
-            props.wrapLabel ? { numberOfLines: 2, textOverflow: "ellipsis-middle" } : undefined
+            props.wrapLabel
+              ? { numberOfLines: 2, textOverflow: "ellipsis-middle", maxWidth: "100%" }
+              : undefined
           }
         >
           {props.label}

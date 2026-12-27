@@ -36,7 +36,7 @@ export function EditItemFields(props: {
   }
 
   return (
-    <View class="gap-4 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+    <View class="gap-4">
       <Field
         label="衣物名称"
         value={props.fields.name}
@@ -67,94 +67,99 @@ export function EditItemFields(props: {
           </Each>
         </View>
       ) : null}
-      <Text role={headerRole} class="text-lg font-semibold">
-        季节
-      </Text>
-      <View class="flex-row flex-wrap gap-2">
-        <Each of={seasons}>
-          {(season) => (
-            <Action
-              label={seasonLabels[season()]}
-              selected={props.fields.seasons.includes(season())}
-              primary={props.fields.seasons.includes(season())}
-              disabled={props.disabled}
-              onPress={() => change("seasons", toggle(props.fields.seasons, season()))}
-            />
-          )}
-        </Each>
-      </View>
-      <ItemSceneFields
-        draft={props.scenes}
-        selected={props.fields.sceneIds}
-        disabled={props.disabled}
-      />
-      <Field
-        label="颜色名称"
-        value={props.fields.colorName}
-        limit={40}
-        disabled={props.disabled}
-        onChange={(value) => change("colorName", value)}
-      />
-      <Field
-        label="颜色代码（#RRGGBB）"
-        value={props.fields.colorHex}
-        limit={7}
-        disabled={props.disabled}
-        onChange={(value) => change("colorHex", value)}
-      />
-      <Action
-        label="选择颜色"
-        disabled={props.disabled}
-        onPress={() => choosingColor.update((value) => !value)}
-      />
-      {choosingColor() ? (
+      <View class="gap-4 rounded-[10px] bg-[#f0f3f1] p-4">
+        <Text role={headerRole} class="text-lg font-semibold">
+          补充可选信息
+        </Text>
+        <Text role={headerRole} class="text-base font-semibold">
+          季节
+        </Text>
         <View class="flex-row flex-wrap gap-2">
-          <Each of={swatches} key={(entry) => entry[1]}>
-            {(entry) => (
+          <Each of={seasons}>
+            {(season) => (
               <Action
-                label={entry()[0]}
-                selected={props.fields.colorHex === entry()[1]}
+                label={seasonLabels[season()]}
+                selected={props.fields.seasons.includes(season())}
+                primary={props.fields.seasons.includes(season())}
                 disabled={props.disabled}
-                onPress={() => {
-                  const [colorName, colorHex] = entry();
-                  props.onChange({ ...props.fields, colorName, colorHex });
-                  choosingColor.set(false);
-                }}
+                onPress={() => change("seasons", toggle(props.fields.seasons, season()))}
               />
             )}
           </Each>
         </View>
-      ) : null}
-      <Field
-        label="品牌"
-        value={props.fields.brand}
-        limit={100}
-        disabled={props.disabled}
-        onChange={(value) => change("brand", value)}
-      />
-      <Field
-        label="购入日期（YYYY-MM-DD）"
-        value={props.fields.purchasedOn}
-        limit={10}
-        disabled={props.disabled}
-        onChange={(value) => change("purchasedOn", value)}
-      />
-      <Field
-        label="购买价格（元）"
-        value={props.fields.price}
-        limit={17}
-        disabled={props.disabled}
-        onChange={(value) => change("price", value)}
-      />
-      <Field
-        label="备注"
-        testID="palette-input-item-notes"
-        value={props.fields.notes}
-        limit={2000}
-        disabled={props.disabled}
-        multiline
-        onChange={(value) => change("notes", value)}
-      />
+        <ItemSceneFields
+          draft={props.scenes}
+          selected={props.fields.sceneIds}
+          disabled={props.disabled}
+        />
+        <Field
+          label="颜色名称"
+          value={props.fields.colorName}
+          limit={40}
+          disabled={props.disabled}
+          onChange={(value) => change("colorName", value)}
+        />
+        <Field
+          label="颜色代码（#RRGGBB）"
+          value={props.fields.colorHex}
+          limit={7}
+          disabled={props.disabled}
+          onChange={(value) => change("colorHex", value)}
+        />
+        <Action
+          label="选择颜色"
+          disabled={props.disabled}
+          onPress={() => choosingColor.update((value) => !value)}
+        />
+        {choosingColor() ? (
+          <View class="flex-row flex-wrap gap-2">
+            <Each of={swatches} key={(entry) => entry[1]}>
+              {(entry) => (
+                <Action
+                  label={entry()[0]}
+                  selected={props.fields.colorHex === entry()[1]}
+                  disabled={props.disabled}
+                  onPress={() => {
+                    const [colorName, colorHex] = entry();
+                    props.onChange({ ...props.fields, colorName, colorHex });
+                    choosingColor.set(false);
+                  }}
+                />
+              )}
+            </Each>
+          </View>
+        ) : null}
+        <Field
+          label="品牌"
+          value={props.fields.brand}
+          limit={100}
+          disabled={props.disabled}
+          onChange={(value) => change("brand", value)}
+        />
+        <Field
+          label="购入日期（YYYY-MM-DD）"
+          value={props.fields.purchasedOn}
+          limit={10}
+          disabled={props.disabled}
+          onChange={(value) => change("purchasedOn", value)}
+        />
+        <Field
+          label="购买价格（元）"
+          value={props.fields.price}
+          limit={17}
+          disabled={props.disabled}
+          onChange={(value) => change("price", value)}
+        />
+        <Field
+          label="备注"
+          testID="palette-input-item-notes"
+          value={props.fields.notes}
+          limit={2000}
+          disabled={props.disabled}
+          multiline
+          onChange={(value) => change("notes", value)}
+        />
+      </View>
     </View>
   );
 }

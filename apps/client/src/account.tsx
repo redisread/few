@@ -120,7 +120,7 @@ export function Account(props: {
     <>
       {!isWeb || !trash() ? (
         <View class="gap-5">
-          <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
+          <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
             我的
           </Text>
           <Surface class="gap-3 p-4">

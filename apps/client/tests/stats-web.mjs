@@ -252,7 +252,7 @@ try {
   await page.evaluate(() => {
     window.location.hash = "stats";
   });
-  await button("放弃草稿并返回").click();
+  await button("放弃并返回").click();
   await expect(heading("衣橱统计")).toBeVisible();
   await button("穿搭").click();
   await button("统计").click();
@@ -268,7 +268,7 @@ try {
   await button("继续编辑").click();
   await expect(field("衣物名称")).toHaveValue("连续后退时仍保留的草稿");
   await button("返回统计").click();
-  await button("放弃草稿并返回").click();
+  await button("放弃并返回").click();
   await expect(heading("衣橱统计")).toBeVisible();
   await expect(page).toHaveURL(/#stats\?from=2026-11-20$/);
   await expect(field("清理开始日期（YYYY-MM-DD）")).toHaveValue("2026-11-20");
@@ -280,7 +280,7 @@ try {
   await field("衣物名称").fill("放弃后不影响普通录入的草稿");
   await page.goBack();
   await page.goBack();
-  await button("放弃草稿并返回").click();
+  await button("放弃并返回").click();
   await expect(heading("我的衣橱")).toBeVisible();
   await button("录入衣物").click();
   await expect(button("返回衣橱")).toBeVisible();
@@ -304,7 +304,7 @@ try {
   await button("继续编辑").click();
   await expect(field("衣物名称")).toHaveValue("从历史菜单直接跳回衣橱");
   await button("返回统计").click();
-  await button("放弃草稿并返回").click();
+  await button("放弃并返回").click();
   await expect(heading("衣橱统计")).toBeVisible();
 
   await button("自定义清理日期").click();
@@ -317,7 +317,7 @@ try {
   });
   await button("继续编辑").click();
   await button("返回统计").click();
-  await button("放弃草稿并返回").click();
+  await button("放弃并返回").click();
   await expect(page).toHaveURL(/#stats\?from=2026-11-20$/);
   await expect(field("清理开始日期（YYYY-MM-DD）")).toHaveValue("2026-11-20");
   await button("去添加衣物").click();
@@ -335,7 +335,7 @@ try {
   await expect(text("请确认衣橱里是否已有该衣物，再决定是否重新录入。")).toBeVisible();
   await page.unroute(`**${localApiPrefix}/api/items`, lostResult);
   await button("返回衣橱").click();
-  await button("放弃草稿并返回").click();
+  await button("放弃并返回").click();
   await expect(button("保存响应丢失后读回的衬衫")).toBeVisible();
   assert.deepEqual(pageErrors, []);
   console.log("NSH 统计、日期历史、四入口、换号和草稿保护通过");

@@ -79,7 +79,7 @@ try {
   const lost = postResponse(favoriteURL);
   await button("取消收藏").click();
   assert.equal((await lost).status(), 503, "frontend gets an error after actual Worker success");
-  await expect(page.getByRole("alert")).toContainText("收藏操作的结果未确认");
+  await expect(page.getByRole("alert")).toContainText("收藏结果未确认，请重试");
   await expect(button("收藏穿搭")).toBeEnabled();
   await button("返回穿搭列表").click();
   await expect(button("收藏 0")).toBeVisible();
@@ -97,7 +97,7 @@ try {
   const rejected = postResponse(copyURL);
   await button(copyFromCard).click();
   assert.equal((await rejected).status(), 409);
-  await expect(page.getByRole("alert")).toContainText("衣橱已有更新");
+  await expect(page.getByRole("alert")).toContainText("衣橱已更新，请重新加载");
   await expect(button(`取消收藏，${name}`)).toBeEnabled();
   assert.equal((await api("/api/outfits")).counts.total, 1);
 
@@ -166,7 +166,7 @@ try {
   const lostCopy = postResponse(copyURL);
   droppedResponse.resolve();
   assert.equal((await lostCopy).status(), 503);
-  await expect(page.getByRole("alert")).toContainText("复制结果未确认");
+  await expect(page.getByRole("alert")).toContainText("复制结果未确认，请到「全部」查看");
   await expect(button("全部 3")).toHaveAttribute("aria-pressed", "true");
   await expect(button(copyName)).toHaveCount(2);
   assert.notEqual(lostCopyId, copyId);

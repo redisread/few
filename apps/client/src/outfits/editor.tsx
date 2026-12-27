@@ -10,7 +10,7 @@ import { observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
 import { type CropSettings, defaultCrop } from "../photo-crop.ts";
 import { capturePhoto, isWeb, renderPhoto } from "../platform.ts";
-import { Action, Field, headerRole } from "../ui.tsx";
+import { Action, Feedback, Field, headerRole } from "../ui.tsx";
 import { MAX_PHOTO_BYTES, type UploadPhoto, uploadPhotos } from "../upload.ts";
 import { type ItemPage, OutfitPicker, type SelectionFilters } from "./picker.tsx";
 import {
@@ -541,18 +541,10 @@ export function OutfitEditor(
           <Action label="移除效果图" onPress={() => setPhoto(null)} disabled={disabled()} />
         ) : null}
       </View>
-      {saveState() === "changed" ? (
-        <Text role="alert" class="text-[#9A332D]">
-          {modifiedElsewhere}
-        </Text>
-      ) : null}
-      {error() ? (
-        <Text role="alert" class="text-[#9A332D]">
-          {error()}
-        </Text>
-      ) : null}
+      {saveState() === "changed" ? <Feedback variant="error">{modifiedElsewhere}</Feedback> : null}
+      {error() ? <Feedback variant="error">{error()}</Feedback> : null}
       {replacementReview().length ? (
-        <Text class="text-[#9A332D]">请完成快捷替换后再保存。</Text>
+        <Feedback variant="error">请完成快捷替换后再保存</Feedback>
       ) : null}
       {confirm() ? (
         <View class="gap-2">
@@ -566,7 +558,7 @@ export function OutfitEditor(
             <Action label="读取最新内容" onPress={verifyRevision} disabled={busy()} />
           ) : null}
           <Action
-            label={busy() ? "请稍候…" : inspection().status === "draft" ? "保存穿搭" : "保存穿搭"}
+            label={busy() ? "请稍候…" : inspection().status === "draft" ? "保存草稿" : "保存穿搭"}
             disabled={!canSave()}
             onPress={save}
             primary

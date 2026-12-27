@@ -143,7 +143,7 @@ try {
     }
   });
   await page.getByRole("button", { name: "保存衣物", exact: true }).click();
-  await page.getByText("操作中断，已确认上传的照片会保留，可重试保存", { exact: true }).waitFor();
+  await page.getByText("已上传的照片已保留，可重试保存", { exact: true }).waitFor();
   await page.getByRole("button", { name: "保存衣物", exact: true }).click();
   await page.getByRole("heading", { name, exact: true }).waitFor();
   assert.ok(failedSlotResponse >= 400 && failedSlotResponse < 500);
@@ -165,7 +165,7 @@ try {
   await page.getByRole("button", { name: "录入衣物", exact: true }).click();
   await page.locator('input[aria-label="衣物名称"]').fill("不保存的草稿");
   await page.goForward();
-  await page.getByRole("button", { name: "放弃草稿并返回", exact: true }).click();
+  await page.getByRole("button", { name: "放弃并返回", exact: true }).click();
   await secondImage.waitFor();
   await page.reload();
   await firstImage.waitFor();
@@ -226,7 +226,7 @@ try {
   await legacyAuth("sign-out", {});
   assert.equal(await draft.inputValue(), "切换旧网页时保留的草稿");
   await page.getByRole("button", { name: "返回衣橱", exact: true }).click();
-  await page.getByRole("button", { name: "放弃草稿并返回", exact: true }).click();
+  await page.getByRole("button", { name: "放弃并返回", exact: true }).click();
   await page.getByRole("button", { name, exact: true }).click();
   await secondImage.waitFor();
 

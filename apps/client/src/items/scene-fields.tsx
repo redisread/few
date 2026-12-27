@@ -27,13 +27,15 @@ export function ItemSceneFields(props: {
           ) : null}
         </View>
       ) : null}
-      {draft.loading() ? <Text accessibilityLiveRegion="polite">正在读取场景…</Text> : null}
+      {draft.loading() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
       <View class="flex-row flex-wrap gap-2">
         <Each of={draft.catalog()?.scenes ?? []} key={(scene) => scene.id}>
           {(scene) => (
             <View style={{ maxWidth: "100%" }}>
               <Action
                 label={scene().name}
+                wrapLabel
+                full={scene().name.length > 20}
                 selected={props.selected.includes(scene().id)}
                 primary={props.selected.includes(scene().id)}
                 disabled={props.disabled || !!draft.uncertain()}

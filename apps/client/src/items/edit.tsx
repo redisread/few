@@ -5,7 +5,7 @@ import { effect, signal, Text, untracked, View } from "nsh";
 import { ApiError, type Client } from "../api.ts";
 import { observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
-import { Action, headerRole } from "../ui.tsx";
+import { Action, Feedback, headerRole } from "../ui.tsx";
 import { EditItemFields } from "./edit-fields.tsx";
 import { canAdvanceAfterSceneCreation, itemFields, parseItemFields } from "./edit-input.ts";
 import { createEditPhotos, EditPhotos, photoPreview } from "./edit-photos.tsx";
@@ -114,9 +114,7 @@ export function ItemEditor(props: {
       abort.throwIfAborted();
       if (latest.cleared !== baseline().cleared) {
         saveState.set("changed");
-        error.set(
-          latest.cleared ? "衣物状态已更新，已保留你的输入" : "衣物状态已更新，已保留你的输入",
-        );
+        error.set("衣物状态已更新，已保留你的输入");
         return;
       }
       if (clearanceId) {
@@ -265,7 +263,7 @@ export function ItemEditor(props: {
         try {
           await photos.recheckAssets();
           if (photos.hasUnavailable()) {
-            error.set(typePlan() ? "图片不可用，请替换后保存" : "图片不可用，请替换后保存");
+            error.set("图片不可用，请替换后保存");
           } else {
             showError(cause, "图片已更新，请重试保存");
           }
@@ -428,11 +426,7 @@ export function ItemEditor(props: {
             scenes={sceneDraft}
             disabled={editDisabled()}
           />
-          {error() ? (
-            <Text role="alert" class="text-[#9A332D]">
-              {error()}
-            </Text>
-          ) : null}
+          {error() ? <Feedback variant="error">{error()}</Feedback> : null}
           <View class="flex-row flex-wrap gap-2">
             {saveState() === "stale" ? (
               <Action

@@ -1,7 +1,7 @@
 import { type Category, categories, categoryLabels } from "@palette/api/garment-types";
 import { effect, Scroll, signal, Text, untracked, View } from "nsh";
 import { isAccountError } from "../owner.ts";
-import { Action, headerRole } from "../ui.tsx";
+import { Action, Feedback, headerRole } from "../ui.tsx";
 import type { ItemPage } from "./picker.tsx";
 import { OutfitImage, type OwnerProps } from "./presentation.tsx";
 
@@ -28,11 +28,11 @@ function RecentItemCard(
       onBlur={() => focused.set(false)}
       class="w-24 shrink-0 gap-1 rounded-lg border-2 p-1"
       style={{
-        borderColor: focused() ? "#11817B" : props.selected ? "#234547" : "#CBCBC1",
-        backgroundColor: props.selected ? "#DDEDE4" : "#FFFEF9",
+        borderColor: focused() ? "#128a76" : props.selected ? "#1a1d1f" : "#1a1d1f",
+        backgroundColor: props.selected ? "#ddf2ec" : "#ffffff",
       }}
     >
-      <View class="h-14 justify-center rounded-md bg-[#F0F1E9]">
+      <View class="h-14 justify-center rounded-md bg-[#f0f3f1]">
         {props.item.imageId ? (
           <OutfitImage
             api={props.api}
@@ -115,16 +115,12 @@ export function RecentOutfitItems(
         </Each>
       </View>
       {props.replacementReview.length ? (
-        <Text role="alert" class="text-[#9A332D]">
+        <Feedback variant="error">
           快捷替换需要复核，请重新选择
-          {props.replacementReview.map((part) => categoryLabels[part]).join("、")}。
-        </Text>
+          {props.replacementReview.map((part) => categoryLabels[part]).join("、")}
+        </Feedback>
       ) : null}
-      {selectionError() ? (
-        <Text role="alert" class="text-[#9A332D]">
-          {selectionError()}
-        </Text>
-      ) : null}
+      {selectionError() ? <Feedback variant="error">{selectionError()}</Feedback> : null}
       {page()?.items.length ? (
         <Scroll horizontal style={{ width: "100%", height: 116 }}>
           <View class="flex-row gap-2">

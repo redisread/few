@@ -42,7 +42,7 @@ try {
   await page.evaluate(() => {
     window.location.hash = "account";
   });
-  await button("放弃草稿并返回").click();
+  await button("放弃并返回").click();
   await expect(myHeading).toBeVisible();
   await button("穿搭").click();
   await button("我的").click();

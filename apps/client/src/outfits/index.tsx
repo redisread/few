@@ -240,7 +240,7 @@ export function Outfits(
 
   return (
     <>
-      <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
+      <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
         穿搭
       </Text>
       {error() ? <Feedback variant="error">{error()}</Feedback> : null}

@@ -65,9 +65,7 @@ export function OutfitTrashPanel(
       {preview() ? <Text class="font-semibold">{preview()?.name}</Text> : null}
       {request.busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
       {request.error() ? <Text role="alert">{request.error()}</Text> : null}
-      {missing() ? (
-        <Text role="alert">这套穿搭已无法打开，请到「我的」里的回收站核对。</Text>
-      ) : null}
+      {missing() ? <Text role="alert">穿搭已移入回收站，请重试</Text> : null}
       {!preview() && !missing() && !request.busy() ? (
         <Action label="重新读取穿搭" onPress={load} />
       ) : null}

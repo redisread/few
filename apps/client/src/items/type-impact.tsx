@@ -3,7 +3,7 @@ import type { TypeChangePlan } from "@palette/api/type-changes";
 import { inspectOutfit } from "@palette/domain/outfit-rules";
 import { Text, View } from "nsh";
 import { OutfitStatusText } from "../outfits/presentation.tsx";
-import { Action, headerRole } from "../ui.tsx";
+import { Action, Feedback, headerRole } from "../ui.tsx";
 import type { TypeChoices } from "./type-choices.ts";
 
 export function TypeImpact(props: {
@@ -79,11 +79,7 @@ export function TypeImpact(props: {
           </View>
         )}
       </Each>
-      {props.error ? (
-        <Text role="alert" class="text-[#9A332D]">
-          {props.error}
-        </Text>
-      ) : null}
+      {props.error ? <Feedback variant="error">{props.error}</Feedback> : null}
       <Action label="返回编辑" disabled={props.busy} onPress={props.onCancel} />
       <Action
         label={props.busy ? "请稍候…" : "保存类型"}

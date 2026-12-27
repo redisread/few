@@ -97,7 +97,7 @@ try {
       .raw()
       .toBuffer();
     for (let i = 0; i < pixels.length; i += 3) {
-      if (pixels[i] === 17 && pixels[i + 1] === 129 && pixels[i + 2] === 123) return true;
+      if (pixels[i] === 18 && pixels[i + 1] === 138 && pixels[i + 2] === 118) return true;
     }
     return false;
   }

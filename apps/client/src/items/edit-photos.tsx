@@ -86,7 +86,7 @@ export function createEditPhotos(
         }
       }
     } catch (cause) {
-      onError(cause, camera ? "无法拍照，请检查权限" : "读取图片失败，请重新选择");
+      onError(cause, camera ? "无法拍照，请检查权限" : "读取图片失败，请重试");
     } finally {
       if (!abort.aborted) onBusy(false);
     }

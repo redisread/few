@@ -168,14 +168,14 @@ try {
   const beforeUnrelated = (await fixture(itemPath)).item;
   await fixture("/api/scenes", { revision: beforeUnrelated.revision, name: "另一端新增场景" });
   await button("保存衣物").click();
-  await button("刷新版本并保留输入").click();
+  await button("刷新内容并保留输入").click();
   await expect(button("保存衣物")).toBeEnabled();
   await expect(field("备注")).toHaveValue("只存在草稿里的备注");
   await page.goBack();
-  await button("继续编辑衣物").click();
+  await button("继续编辑").click();
   await expect(field("备注")).toHaveValue("只存在草稿里的备注");
   await button("返回衣物详情").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   await expect(button("返回清理历史")).toBeVisible();
   assert.equal((await fixture(itemPath)).item.notes, saveNote);
 
@@ -184,11 +184,11 @@ try {
   const beforeRestore = (await fixture(itemPath)).item;
   await fixture(`${itemPath}/clearance/restore`, { revision: beforeRestore.revision });
   await button("保存衣物").click();
-  await button("刷新版本并保留输入").click();
-  await expect(page.getByRole("alert")).toContainText("该衣物已恢复为在用");
+  await button("刷新内容并保留输入").click();
+  await expect(page.getByRole("alert")).toContainText("衣物状态已更新，已保留你的输入");
   await expect(button("保存衣物")).toHaveCount(0);
   await button("返回衣物详情").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   await expect(text("该衣物已恢复为在用。")).toBeVisible();
   assert.equal((await fixture(itemPath)).item.notes, saveNote);
 
@@ -204,12 +204,12 @@ try {
   });
   await clear(restored.revision, "2026-04-17");
   await button("保存衣物").click();
-  await button("刷新版本并保留输入").click();
-  await expect(page.getByRole("alert")).toContainText("清理记录已变化");
+  await button("刷新内容并保留输入").click();
+  await expect(page.getByRole("alert")).toContainText("记录已变化，请重新选择");
   await expect(button("保存衣物")).toHaveCount(0);
   await button("返回衣物详情").click();
-  await button("放弃修改并返回").click();
-  await expect(text("清理记录已变化，请从清理历史重新选择。")).toBeVisible();
+  await button("放弃并返回").click();
+  await expect(text("记录已变化，请重新选择")).toBeVisible();
   await button("返回清理历史").click();
   await button(`查看 ${name}`).click();
   await expect(text("2026-04-17 · 捐赠")).toBeVisible();
@@ -221,8 +221,8 @@ try {
   await button("保存衣物").click();
   await expect(page.getByRole("alert")).toContainText("该衣物已不在清理历史中");
   await button("返回衣物详情").click();
-  await button("放弃修改并返回").click();
-  await expect(text("衣物已不在清理历史中，可能已移入回收站。")).toBeVisible();
+  await button("放弃并返回").click();
+  await expect(text("该衣物已不在清理历史中")).toBeVisible();
   await expect(button("编辑衣物")).toHaveCount(0);
   await button("返回清理历史").click();
   await expect(button(`查看 ${name}`)).toHaveCount(0);
@@ -265,7 +265,7 @@ try {
   await expect(field("备注", page)).toHaveCount(0);
   await expect(page.getByText("仅第一个账号可见", { exact: true })).toHaveCount(0);
   await other.goto(`${localWebOrigin}/#clearance=${trousers.id}:${privateEntry.id}`);
-  await expect(other.getByText("衣物已不在清理历史中，可能已移入回收站。")).toBeVisible();
+  await expect(other.getByText("衣物已不在清理历史中")).toBeVisible();
   await expect(button("编辑衣物", other)).toHaveCount(0);
   assert.deepEqual(errors, []);
   console.log("320px 清理历史编辑、读回与取消、照片与穿搭、并发状态、换号与深链接隔离通过");

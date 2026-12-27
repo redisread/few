@@ -29,6 +29,7 @@ function FilterChoice(props: { label: string; selected: boolean; onPress: () => 
       selected={props.selected}
       primary={props.selected}
       wrapLabel
+      full={props.label.length > 20}
       onPress={props.onPress}
     />
   );
@@ -195,7 +196,7 @@ export function WardrobeFilters(props: {
               <Action label="重新读取场景" onPress={props.onOpen} />
             </>
           ) : props.scenes === null ? (
-            <Text accessibilityLiveRegion="polite">正在读取场景…</Text>
+            <Text accessibilityLiveRegion="polite">请稍候…</Text>
           ) : null}
           <View class="flex-row flex-wrap gap-2">
             <Action label="重置筛选" onPress={() => draft.set({ seasons: [] })} />
