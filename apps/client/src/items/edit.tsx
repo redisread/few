@@ -103,11 +103,7 @@ export function ItemEditor(props: {
 
   function markItemMissing() {
     saveState.set("changed");
-    error.set(
-      clearanceId
-        ? "该衣物已不在清理历史中，可能已移入回收站。当前输入已保留，请返回详情核对。"
-        : "该衣物已移出当前衣橱。当前输入已保留，请返回详情核对。",
-    );
+    error.set(clearanceId ? "该衣物已不在清理历史中" : "衣橱已更新，已保留你的输入");
   }
 
   async function refreshVersion() {
@@ -119,9 +115,7 @@ export function ItemEditor(props: {
       if (latest.cleared !== baseline().cleared) {
         saveState.set("changed");
         error.set(
-          latest.cleared
-            ? "该衣物已清理，当前输入已保留。请返回详情核对。"
-            : "该衣物已恢复为在用，当前输入已保留。请返回详情核对。",
+          latest.cleared ? "衣物状态已更新，已保留你的输入" : "衣物状态已更新，已保留你的输入",
         );
         return;
       }
@@ -129,12 +123,12 @@ export function ItemEditor(props: {
         const current = await props.api.currentClearance(item.id, abort);
         abort.throwIfAborted();
         if (current.revision !== latest.revision) {
-          error.set("衣橱版本已变化，当前输入已保留。请重新核对。");
+          error.set("衣橱已更新，已保留你的输入");
           return;
         }
         if (!current.entries.some((record) => record.id === clearanceId)) {
           saveState.set("changed");
-          error.set("清理记录已变化，当前输入已保留。请返回详情核对。");
+          error.set("记录已变化，请重新选择");
           return;
         }
       }
@@ -156,13 +150,13 @@ export function ItemEditor(props: {
       } else {
         revision.set(latest.revision);
         saveState.set("ready");
-        error.set("已刷新衣橱版本，当前输入已保留。请再次保存。");
+        error.set("衣橱已更新，已保留你的输入");
       }
     } catch (cause) {
       if (abort.aborted) return;
       if (cause instanceof ApiError && cause.status === 404) {
         markItemMissing();
-      } else showError(cause, "无法核对最新版本，请重试。");
+      } else showError(cause, "读取最新内容失败，请重试");
     } finally {
       if (!abort.aborted) setBusy(false);
     }
@@ -232,7 +226,7 @@ export function ItemEditor(props: {
     revision.set(latest.revision);
     remote.set(null);
     saveState.set("ready");
-    error.set("已核对最新版本。请检查草稿后再次保存。");
+    error.set("内容已更新，请检查后保存");
   }
 
   async function save(resolutions?: TypeResolution[]) {
@@ -251,7 +245,7 @@ export function ItemEditor(props: {
         const plan = await props.api.previewItemType(item.id, draft.typeId, abort);
         abort.throwIfAborted();
         if (plan.revision !== revision())
-          throw new ApiError(409, "衣橱已有更新，请先刷新版本。", mutationConflictCodes.revision);
+          throw new ApiError(409, "衣橱已更新，请重新加载", mutationConflictCodes.revision);
         if (plan.outfits.length) {
           selections.set(choicesForPlan(plan, previousTypeReview));
           typePlan.set(plan);
@@ -271,16 +265,12 @@ export function ItemEditor(props: {
         try {
           await photos.recheckAssets();
           if (photos.hasUnavailable()) {
-            error.set(
-              typePlan()
-                ? "部分旧图已不可用，请返回编辑并移除或替换后保存。"
-                : "部分旧图已不可用，请移除或替换后保存。",
-            );
+            error.set(typePlan() ? "图片不可用，请替换后保存" : "图片不可用，请替换后保存");
           } else {
-            showError(cause, "图片槽位已变化，当前输入已保留，请重新保存。");
+            showError(cause, "图片已更新，请重试保存");
           }
         } catch (recheckError) {
-          showError(recheckError, "无法核对图片，当前输入已保留。");
+          showError(recheckError, "读取图片失败，请重试");
         }
       } else if (cause instanceof ApiError && cause.status === 404 && stage !== "upload") {
         typePlan.set(null);
@@ -294,12 +284,12 @@ export function ItemEditor(props: {
         if (plan) previousTypeReview = { plan, choices: selections() };
         typePlan.set(null);
         saveState.set("stale");
-        error.set("衣橱已有更新，当前输入和照片已保留。");
+        error.set("衣橱已更新，输入和照片已保留");
       } else if (stage === "submit" && (!(cause instanceof ApiError) || cause.status >= 500)) {
         typePlan.set(null);
         saveState.set("unknown");
-        error.set("保存结果未确认。请先返回详情核对，避免重新提交。");
-      } else showError(cause, "保存未完成，当前输入已保留，请重试。");
+        error.set("保存结果未确认，请返回详情查看");
+      } else showError(cause, "保存失败，请重试");
     } finally {
       if (!abort.aborted) setBusy(false);
     }
@@ -349,10 +339,10 @@ export function ItemEditor(props: {
         编辑衣物
       </Text>
       {confirmDiscard() ? (
-        <View class="gap-2 rounded-xl bg-[#FFFEF9] p-4">
+        <View class="gap-2 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
           <Text>离开后会丢弃这些衣物修改。</Text>
-          <Action label="放弃修改并返回" onPress={() => props.onExit(false)} />
-          <Action label="继续编辑衣物" onPress={keepEditing} />
+          <Action label="放弃并返回" onPress={() => props.onExit(false)} />
+          <Action label="继续编辑" onPress={keepEditing} />
         </View>
       ) : remote() ? (
         <Each
@@ -393,7 +383,7 @@ export function ItemEditor(props: {
               onApply={applyReview}
               onCancel={() => {
                 remote.set(null);
-                error.set("衣橱已有更新，当前输入和照片已保留。");
+                error.set("衣橱已更新，输入和照片已保留");
               }}
             />
           )}
@@ -446,13 +436,13 @@ export function ItemEditor(props: {
           <View class="flex-row flex-wrap gap-2">
             {saveState() === "stale" ? (
               <Action
-                label="刷新版本并保留输入"
+                label="刷新内容并保留输入"
                 onPress={refreshVersion}
                 disabled={busy() || !!sceneDraft.uncertain()}
               />
             ) : saveState() === "ready" ? (
               <Action
-                label={busy() ? "处理中…" : "保存衣物"}
+                label={busy() ? "请稍候…" : "保存衣物"}
                 onPress={() => save()}
                 disabled={busy() || photos.hasUnavailable() || !!sceneDraft.uncertain()}
                 primary

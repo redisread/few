@@ -36,7 +36,7 @@ export function Distribution(props: {
     else internalTable.set(show);
   }
   return (
-    <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+    <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
       <View class="flex-row flex-wrap items-center justify-between gap-2">
         <Text role={headerRole} class="text-lg font-semibold text-[#263032]">
           {props.title}

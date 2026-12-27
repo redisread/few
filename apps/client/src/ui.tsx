@@ -64,6 +64,22 @@ export function TextAction(props: TextActionProps) {
   );
 }
 
+export function Surface(props: {
+  children: Parameters<typeof View>[0]["children"];
+  class?: string;
+}) {
+  return (
+    <View class={`relative ${props.class ?? ""}`}>
+      <View class="absolute inset-0 translate-x-[3px] translate-y-[3px] rounded-[14px] bg-[#1a1d1f]" />
+      <View
+        class={`relative rounded-[14px] border-2 border-[#1a1d1f] bg-white ${props.class ?? ""}`}
+      >
+        {props.children}
+      </View>
+    </View>
+  );
+}
+
 export function Feedback(props: {
   children: Parameters<typeof Text>[0]["children"];
   variant: "error" | "success";
@@ -98,7 +114,7 @@ export function Action(props: {
   viewRef?: (view: ViewRef) => void;
 }) {
   const focused = signal(false);
-  const shape = props.pill ? "rounded-full" : "rounded-xl";
+  const shape = props.pill || props.primary || props.selected ? "rounded-full" : "rounded-xl";
   return (
     <View class={props.full ? "relative w-full" : "relative"}>
       <View class={`absolute inset-0 translate-x-[3px] translate-y-[3px] ${shape} bg-[#1a1d1f]`} />

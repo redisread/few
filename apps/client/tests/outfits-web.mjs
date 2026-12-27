@@ -296,7 +296,7 @@ try {
   await button("选择效果图").click();
   await (await picker).setFiles({ name: "look.jpg", mimeType: "image/jpeg", buffer: jpeg });
   await page.getByRole("img", { name: "待保存的穿搭效果图" }).waitFor();
-  await button("保存草稿").click();
+  await button("保存穿搭").click();
   await heading("两用组合").waitFor();
   await text("草稿").waitFor();
   const privateImage = page.getByRole("img", { name: "穿搭效果图" });
@@ -311,9 +311,9 @@ try {
   await button("添加 测试鞋").click();
   ({ revision } = await api("/api/bootstrap", {}));
   await fixtureOutfit("另一套搭配");
-  await button("保存草稿").click();
-  await button("核对最新版本").click();
-  await button("保存草稿").click();
+  await button("保存穿搭").click();
+  await button("读取最新内容").click();
+  await button("保存穿搭").click();
   await heading("本地未保存编辑").waitFor();
   await privateImage.waitFor();
   assert.equal((await api(`/api/outfits/${created.id}`)).outfit.imageId, created.imageId);
@@ -334,9 +334,9 @@ try {
       response.request().method() === "PATCH" &&
       response.url().endsWith(`/api/outfits/${created.id}`),
   );
-  await button("保存草稿").click();
+  await button("保存穿搭").click();
   assert.equal((await stalePatch).status(), 409);
-  await button("核对最新版本").click();
+  await button("读取最新内容").click();
   await text("另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本").waitFor();
   const { outfit: serverVersion } = await api(`/api/outfits/${created.id}`);
   assert.equal(serverVersion.name, "其他端更新");
@@ -346,7 +346,7 @@ try {
   );
   assert.equal(serverVersion.imageId, created.imageId);
   assert.equal(await nameInput.inputValue(), "客户端另一版");
-  assert.equal(await button("保存草稿").getAttribute("aria-disabled"), "true");
+  assert.equal(await button("保存穿搭").getAttribute("aria-disabled"), "true");
   await button("上装").click();
   await button("已选 测试衬衫").waitFor();
   await text("另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本").waitFor();
@@ -363,14 +363,14 @@ try {
     clearedOn: "2026-11-30",
     disposition: "donated",
   });
-  await button("保存草稿").click();
-  await button("核对最新版本").click();
+  await button("保存穿搭").click();
+  await button("读取最新内容").click();
   assert.equal((await api(`/api/items/${newAccessory}`)).item.cleared, true);
   await text("部分新选衣物已不可用，请移除后重新选择").waitFor();
   await text("已不可选，请移除").waitFor();
-  assert.equal(await button("保存草稿").getAttribute("aria-disabled"), "true");
+  assert.equal(await button("保存穿搭").getAttribute("aria-disabled"), "true");
   await button("移除 测试配饰").click();
-  await button("保存草稿").click();
+  await button("保存穿搭").click();
   await heading("其他端更新").waitFor();
   await button("我的").click();
   await button("退出登录").click();

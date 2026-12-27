@@ -189,7 +189,7 @@ try {
   const disconnected = await lost;
   assert.equal(disconnected.failure()?.errorText, "net::ERR_CONNECTION_CLOSED");
   assert.equal(disconnected.postDataJSON().outfit.imageId, uploadedId);
-  await expect(page.getByRole("alert")).toContainText("保存结果未知");
+  await expect(page.getByRole("alert")).toContainText("保存结果未确认");
   await expect(button("保存穿搭")).toBeDisabled();
   assert.deepEqual(await picture(image("待保存的穿搭效果图")), final);
   assert.equal(workerUpdates, 1);

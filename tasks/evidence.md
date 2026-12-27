@@ -730,3 +730,24 @@
 - `nsh package apps/client --target web` 后用 Playwright 以 320×844 和 390×844 视口打开登录页，拦截 `get-session` 为未登录响应，仅用于本地视觉验证。两种宽度均无横向溢出，`scrollWidth` 与 `clientWidth` 相等。截图保存在 `tasks/screenshots/task11-auth-320.png` 和 `tasks/screenshots/task11-auth-390.png`。
 - 用 NSH 0.11.0 bundle、XcodeGen 和 `xcodebuild ... -configuration Release-Production -destination 'platform=iOS Simulator,name=iPhone 18 Pro' ... build CODE_SIGNING_ALLOWED=NO` 构建成功，并在 iPhone 18 Pro iOS 27.0 模拟器安装启动。模拟器截图 `tasks/screenshots/task11-ios-login.png` 记录了实际宿主的会话锁定页和新的品牌/硬投影/反馈色块样式。该次生产会话请求失败，因此没有把它计为生产登录页成功证据，也没有进行生产写入。另以 `Debug-Local` + 隔离本地 mock API 尝试生成已登录底部导航实拍，但模拟器网络未连到本机 mock，故不伪造 iOS 导航截图；Web 390px 已生成 `tasks/screenshots/task11-nav-web-390.png`，并确认四个 SVG 图标实际渲染。修复选中态响应后，账号页截图 `tasks/screenshots/task11-nav-web-account-390.png` 显示「我的」胶囊正确高亮，证明导航高亮随页面变化。
 - 本批未部署、未创建生产账号、未写入生产数据；任务 #12 依赖本任务共享 token 与组件，待本任务独立 PR 复审后再继续。
+
+## NSH mobile 业务页视觉与文案对齐（任务 #12，2026-12-27）
+
+- 基于已合并 main `5d51712` 开始，范围仅 `apps/client`。复用任务 #11 的 `Action` / `Field` / `Feedback` / `Brand` / `Screen` 组件，不修改 `apps/web`、业务 API 或认证流程。
+- 业务卡片统一为白底、2px 墨色边框、14px 圆角；筛选/辅助区统一为浅色背景、2px 边框和 10px 圆角；主按钮和选中筛选项复用胶囊形态。覆盖衣橱、衣物编辑/图片、穿搭列表/详情/编辑、清理历史、回收站、恢复、统计和我的页面。
+- 用户可见文案统一为短句与结果先行：读取状态统一「请稍候…」，保存状态使用「保存中…」，读取/保存错误采用「读取…失败，请重试」/「保存失败，请重试」，并压缩并发冲突、保存结果未确认、图片不可用等长技术说明；保留危险操作后果和必要的数据安全提示。同步更新 Web/原生测试断言中的可见按钮文案。
+
+### 文案前后对照
+
+| 页面/状态 | 原文 | 新文案 |
+| --- | --- | --- |
+| 衣橱读取失败 | 无法读取衣橱，请检查网络后重试 | 读取衣橱失败，请重试 |
+| 账号资料读取失败 | 无法读取账号资料，请重试 | 读取资料失败，请重试 |
+| 清理历史读取失败 | 无法读取清理历史，请重试 | 读取清理历史失败，请重试 |
+| 保存结果不确定 | 保存结果未知。请返回衣橱核查，避免重复提交 | 保存结果未确认，请返回衣橱查看 |
+| 编辑冲突 | 衣橱版本已变化，当前输入已保留。请重新核对。 | 衣橱已更新，已保留你的输入 |
+| 日期错误 | 请输入有效日期（YYYY-MM-DD），开始日期不能晚于结束日期。 | 请检查清理起止日期，开始日期不能晚于结束日期。 |
+| 忙碌状态 | 正在读取衣橱… / 正在更新穿搭… | 请稍候… / 保存中… |
+- 390×844 与 320×844 的本地 NSH Web 空衣橱页面截图分别为 `tasks/screenshots/task12-wardrobe-390.png` 和 `tasks/screenshots/task12-wardrobe-320.png`；截图确认品牌栏、胶囊操作、墨边输入框、底部导航和窄屏无横向溢出。
+- `nsh check apps/client`：通过；`nsh test apps/client`：1/1 通过；`node --test apps/client/tests/client.unit.mjs`：30/30 通过。完整 `pnpm check` 待本批提交前运行。
+- 本批未部署、未创建账号、未写入生产数据；Android 真机和 iOS 业务页实拍待具备对应本地运行环境后由独立验收补充。

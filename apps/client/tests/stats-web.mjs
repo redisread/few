@@ -197,7 +197,7 @@ try {
   await expect(page.getByText(/^范围内已清理 /)).toBeVisible();
 
   await page.goto(`${localWebOrigin}/#stats?from=2026-02-30`);
-  await expect(page.getByRole("alert")).toContainText("请输入有效日期");
+  await expect(page.getByRole("alert")).toContainText("请检查清理起止日期");
   await button("全部").click();
   await expect(page).toHaveURL(/#stats$/);
   await expect(text("范围内已清理 1 件")).toBeVisible();

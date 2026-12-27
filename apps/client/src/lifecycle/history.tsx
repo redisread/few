@@ -34,7 +34,7 @@ function ClearanceHistory(
         return { ...result, entries: [...prior.entries, ...result.entries] };
       },
       page.set,
-      "无法读取清理历史，请重试",
+      "读取清理历史失败，请重试",
     );
   }
   request.start(() => void load());
@@ -87,13 +87,13 @@ function ClearanceHistory(
           </View>
           {request.error() ? <Text role="alert">{request.error()}</Text> : null}
           {request.error() ? <Action label="重新读取" onPress={() => load()} /> : null}
-          {request.busy() ? <Text accessibilityLiveRegion="polite">正在读取清理历史…</Text> : null}
+          {request.busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
           {page()?.entries.length === 0 ? (
             <Text>{scope() === "current" ? "暂无已清理衣物" : "暂无清理记录"}</Text>
           ) : null}
           <Each of={page()?.entries} key={(entry) => entry.id}>
             {(entry) => (
-              <View class="gap-2 rounded-2xl bg-[#FFFEF9] p-4">
+              <View class="gap-2 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
                 {entry().restoredAt === null ? (
                   <Action
                     label={`查看 ${entry().name}`}
@@ -147,7 +147,7 @@ function ClearanceHistory(
           </Each>
           {page()?.nextCursor ? (
             <Action
-              label="加载更多清理记录"
+              label="加载更多"
               onPress={() => load(scope(), page()?.nextCursor)}
               disabled={request.busy()}
             />

@@ -24,7 +24,7 @@ import {
 import { isAccountError, withOwner } from "./owner.ts";
 import { type CropSettings, defaultCrop } from "./photo-crop.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
-import { Action, Field, headerRole } from "./ui.tsx";
+import { Action, Feedback, Field, headerRole } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
 import { returnToPreviousWebPage } from "./web-navigation.js";
 
@@ -189,7 +189,7 @@ export function Wardrobe(props: {
         });
       }
     } catch (cause) {
-      notify(cause, "无法读取衣橱，请检查网络后重试");
+      notify(cause, "读取衣橱失败，请重试");
     } finally {
       busy.set(false);
     }
@@ -217,7 +217,7 @@ export function Wardrobe(props: {
     } catch (cause) {
       if (signal.aborted) return;
       if (isAccountError(cause)) props.onAccountChange();
-      else sceneError.set("无法读取场景，请重试");
+      else sceneError.set("读取场景失败，请重试");
     } finally {
       loadingScenes.set(false);
     }
@@ -271,12 +271,12 @@ export function Wardrobe(props: {
           const current = await props.lifecycleApi.currentClearance(id, signal);
           signal.throwIfAborted();
           if (current.revision !== item.revision) {
-            error.set("衣橱版本已变化，请重新加载详情。");
+            error.set("衣橱已更新，请重新加载");
             return;
           }
           const entry = current.entries.find((value) => value.id === clearanceId);
           if (!entry) {
-            historyNotice.set("清理记录已变化，请从清理历史重新选择。");
+            historyNotice.set("记录已变化，请重新选择");
             return;
           }
           historyEntry.set(entry);
@@ -293,8 +293,8 @@ export function Wardrobe(props: {
     } catch (cause) {
       if (signal.aborted) return;
       if (clearanceId && cause instanceof ApiError && cause.status === 404 && !detail()) {
-        historyNotice.set("衣物已不在清理历史中，可能已移入回收站。");
-      } else notify(cause, "无法读取衣物或私有图片，可以重新加载");
+        historyNotice.set("该衣物已不在清理历史中");
+      } else notify(cause, "读取衣物失败，请重试");
     }
   }
 
@@ -475,10 +475,7 @@ export function Wardrobe(props: {
         ]);
       }
     } catch (cause) {
-      notify(
-        cause,
-        camera ? "无法拍摄照片，请检查相机权限，或改用相册" : "无法读取图片，请选择另一张",
-      );
+      notify(cause, camera ? "无法拍照，请检查权限" : "无法读取图片，请选择另一张");
     } finally {
       busy.set(false);
     }
@@ -521,7 +518,7 @@ export function Wardrobe(props: {
         : { ...photo.crop, aspect: photo.crop.aspect === 1 ? 0 : 1 };
       await applyPhoto(photo, await renderPhoto(photo.file, crop), crop);
     } catch (cause) {
-      notify(cause, "无法调整图片，已保留原图");
+      notify(cause, "调整图片失败，已保留原图");
     } finally {
       busy.set(false);
     }
@@ -569,9 +566,9 @@ export function Wardrobe(props: {
     } catch (cause) {
       if (submitted && (!(cause instanceof ApiError) || cause.status >= 500)) {
         saveUnknown.set(true);
-        notify(cause, "保存结果未知。请返回衣橱核查，避免重复提交");
+        notify(cause, "保存结果未确认，请返回衣橱查看");
       } else {
-        notify(cause, "操作中断，已确认上传的照片会保留，可重试保存");
+        notify(cause, "已上传的照片已保留，可重试保存");
       }
     } finally {
       busy.set(false);
@@ -656,13 +653,9 @@ export function Wardrobe(props: {
           <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
             我的衣橱
           </Text>
-          {error() ? (
-            <Text role="alert" class="text-[#9A332D]">
-              {error()}
-            </Text>
-          ) : null}
+          {error() ? <Feedback variant="error">{error()}</Feedback> : null}
           {editing() ? (
-            <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-4">
+            <View class="gap-4 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
               <Text role={headerRole} class="text-xl font-semibold">
                 录入衣物
               </Text>
@@ -768,7 +761,7 @@ export function Wardrobe(props: {
                 <View class="gap-2">
                   <Text>离开会丢弃此录入草稿。</Text>
                   <Action
-                    label="放弃草稿并返回"
+                    label="放弃并返回"
                     disabled={busy()}
                     onPress={() => {
                       const destination = requestedDestination;
@@ -796,7 +789,7 @@ export function Wardrobe(props: {
               ) : (
                 <View class="flex-row flex-wrap gap-2">
                   <Action
-                    label={busy() ? "处理中…" : "保存衣物"}
+                    label={busy() ? "请稍候…" : "保存衣物"}
                     onPress={save}
                     disabled={
                       busy() || confirmDiscard() || saveUnknown() || !!sceneDraft.uncertain()
@@ -812,7 +805,7 @@ export function Wardrobe(props: {
               )}
             </View>
           ) : itemId() ? (
-            <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+            <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
               {historyRecord() ? (
                 <Action label="返回清理历史" onPress={returnToHistory} />
               ) : (
@@ -851,7 +844,7 @@ export function Wardrobe(props: {
                         onRetryScenes={() => {
                           const { signal } = read;
                           void forOwner(() => readDetailScenes(signal), signal).catch((cause) => {
-                            if (!signal.aborted) notify(cause, "无法读取衣物场景，请重试。");
+                            if (!signal.aborted) notify(cause, "读取场景失败，请重试");
                           });
                         }}
                       />
@@ -898,10 +891,7 @@ export function Wardrobe(props: {
                 </View>
               ) : null}
               {error() ? (
-                <Action
-                  label="重新加载详情"
-                  onPress={() => open(itemId(), false, historyRecord())}
-                />
+                <Action label="重新加载" onPress={() => open(itemId(), false, historyRecord())} />
               ) : null}
             </View>
           ) : (
@@ -942,9 +932,7 @@ export function Wardrobe(props: {
                   onClear={() => applyQuery("", { seasons: [] })}
                 />
               </View>
-              {!list() && busy() ? (
-                <Text accessibilityLiveRegion="polite">正在读取衣橱…</Text>
-              ) : null}
+              {!list() && busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
               {!busy() && list()?.items.length === 0 ? (
                 <Text accessibilityLiveRegion="polite">
                   {isFiltered() ? "没有符合条件的衣物" : "衣橱暂无衣物"}

@@ -58,7 +58,7 @@ export function OutfitMembers(props: {
       {props.items.length === 0 ? <Text>尚未加入衣物</Text> : null}
       <Each of={groups()} key={(category) => category}>
         {(category) => (
-          <View class="gap-2 rounded-xl bg-[#F0F1E9] p-3">
+          <View class="gap-2 rounded-[10px] border-2 border-[#1a1d1f] bg-[#f0f3f1] p-3">
             <Text class="font-semibold">{categoryLabels[category()]}</Text>
             <Each
               of={props.items.filter((item) => item.category === category())}

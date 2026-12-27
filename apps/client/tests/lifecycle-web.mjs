@@ -93,9 +93,9 @@ try {
   );
   await button("确认清理").click();
   await conflict;
-  await button("重新读取并确认影响").waitFor();
+  await button("重新读取影响").waitFor();
   assert.equal(await button("确认清理").count(), 0);
-  await button("重新读取并确认影响").click();
+  await button("重新读取影响").click();
   await text("关联 1 套穿搭，清理后新增失效 1 套。").waitFor();
   await reason.waitFor();
   assert.equal(await reason.inputValue(), "尺码不合");

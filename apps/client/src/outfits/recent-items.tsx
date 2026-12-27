@@ -153,7 +153,7 @@ export function RecentOutfitItems(
         </View>
       ) : (
         <Text accessibilityLiveRegion="polite">
-          {page() ? "还没有这个部位的在用衣物" : "正在读取最近衣物…"}
+          {page() ? "还没有这个部位的在用衣物" : "请稍候…"}
         </Text>
       )}
     </View>

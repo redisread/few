@@ -36,7 +36,7 @@ export function EditItemFields(props: {
   }
 
   return (
-    <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-4">
+    <View class="gap-4 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
       <Field
         label="衣物名称"
         value={props.fields.name}

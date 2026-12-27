@@ -41,7 +41,7 @@ export function ItemFacts(props: {
       </Each>
       {props.fields.sceneIds.some((id) => !props.scenes.some((scene) => scene.id === id)) ? (
         <Action
-          label={props.scenesLoading ? "正在读取衣物场景…" : "重新读取衣物场景"}
+          label={props.scenesLoading ? "请稍候…" : "重新读取场景"}
           disabled={props.scenesLoading}
           onPress={props.onRetryScenes}
         />
@@ -102,7 +102,7 @@ export function ReviewItemChanges(props: {
   onCancel: () => void;
 }) {
   return (
-    <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-4">
+    <View class="gap-4 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
       <Text role={headerRole} class="text-xl font-semibold">
         核对另一端的修改
       </Text>
@@ -177,7 +177,7 @@ export function ReviewItemChanges(props: {
         </View>
       ) : null}
       <Action label="确认并继续编辑" primary disabled={!props.canApply} onPress={props.onApply} />
-      <Action label="返回草稿" onPress={props.onCancel} />
+      <Action label="返回编辑" onPress={props.onCancel} />
     </View>
   );
 }

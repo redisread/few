@@ -221,7 +221,7 @@ try {
   await expect(recent(d)).toHaveAttribute("aria-pressed", "true");
   await recent(d).click();
   await expect(recent(d)).toHaveAttribute("aria-pressed", "false");
-  await button("保存草稿").click();
+  await button("保存穿搭").click();
   await expect(button("编辑穿搭")).toBeVisible();
   assert.deepEqual(await readIds(), [a.id, c.id]);
   await button("编辑穿搭").click();
@@ -236,7 +236,7 @@ try {
   await recent(topItems[11]).click();
   await expect(recent(topItems[11])).toHaveAttribute("aria-pressed", "false");
   await recent(topItems[9]).click();
-  await button("保存草稿").click();
+  await button("保存穿搭").click();
   await expect(button("编辑穿搭")).toBeVisible();
   assert.deepEqual(await readIds(), [a.id, c.id, topItems[10].id, topItems[9].id]);
 
@@ -252,7 +252,7 @@ try {
         response.request().method() === "PATCH" && response.url().endsWith(`/api/items/${item.id}`),
     );
     await button("保存衣物", itemWindow).click();
-    const confirm = button("确认类型变更并保存", itemWindow);
+    const confirm = button("保存类型", itemWindow);
     const confirming = await Promise.race([
       patched.then(() => false),
       confirm.waitFor().then(() => true),
@@ -287,12 +287,12 @@ try {
     assert.equal((await conflict).status(), 409);
     if (outfit.mode === "removed") {
       await button(`移除 ${candidate.name}`).click();
-      await expect(button("保存草稿")).toBeDisabled();
+      await expect(button("保存穿搭")).toBeDisabled();
     }
     const refreshed = page.waitForResponse(
       (response) => recentCategory(new URL(response.url())) === "bottom" && response.ok(),
     );
-    await button("核对最新版本").click();
+    await button("读取最新内容").click();
     const refreshedItems = (await (await refreshed).json()).items;
     assert.ok(refreshedItems.some((item) => item.id === b.id));
     assert.ok(!refreshedItems.some((item) => item.id === candidate.id));
@@ -302,9 +302,9 @@ try {
     if (outfit.mode !== "unchecked") {
       await expect(page.getByRole("alert")).toContainText("快捷替换需要复核");
       await expect(page.getByText("请完成快捷替换后再保存。")).toBeVisible();
-      await expect(button("保存草稿")).toBeDisabled();
+      await expect(button("保存穿搭")).toBeDisabled();
       if (outfit.mode !== "removed") await button(`移除 ${candidate.name}`).click();
-      await expect(button("保存草稿")).toBeDisabled();
+      await expect(button("保存穿搭")).toBeDisabled();
       const guardedWrites = [];
       const track = (request) => {
         if (request.method() === "PATCH" && request.url().endsWith(`/api/outfits/${outfit.id}`)) {
@@ -312,7 +312,7 @@ try {
         }
       };
       page.on("request", track);
-      await button("保存草稿").press("Enter");
+      await button("保存穿搭").press("Enter");
       page.off("request", track);
       assert.equal(guardedWrites.length, 0);
       assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
@@ -328,17 +328,17 @@ try {
       );
       await button("保存穿搭").click();
       assert.equal((await secondConflict).status(), 409);
-      await button("核对最新版本").click();
+      await button("读取最新内容").click();
       await expect(page.getByRole("alert")).toContainText("快捷替换需要复核");
-      await expect(button("保存草稿")).toBeDisabled();
+      await expect(button("保存穿搭")).toBeDisabled();
       await button(`移除 ${secondCandidate.name}`).click();
-      await expect(button("保存草稿")).toBeDisabled();
+      await expect(button("保存穿搭")).toBeDisabled();
       assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
 
       await recent(d).click();
       await expect(button("保存穿搭")).toBeEnabled();
       await recent(d).click();
-      await expect(button("保存草稿")).toBeDisabled();
+      await expect(button("保存穿搭")).toBeDisabled();
       await expect(page.getByRole("alert")).toContainText("快捷替换需要复核");
       assert.deepEqual(await readIds(outfit.id), [a.id, b.id, c.id]);
     }
@@ -355,10 +355,10 @@ try {
   await recent(d).click();
   await recent(d).click();
   await moveType(choices.get("bottom")[4]);
-  await button("保存草稿").click();
-  await button("核对最新版本").click();
-  await expect(button("保存草稿")).toBeEnabled();
-  await button("保存草稿").click();
+  await button("保存穿搭").click();
+  await button("读取最新内容").click();
+  await expect(button("保存穿搭")).toBeEnabled();
+  await button("保存穿搭").click();
   await expect(button("编辑穿搭")).toBeVisible();
   assert.deepEqual(await readIds(canceledOutfit.id), [a.id, c.id]);
 
@@ -369,9 +369,9 @@ try {
   await recent(d).click();
   await moveType(otherShoes, "配饰 · 包", "accessory_bag");
   await button("保存穿搭").click();
-  await button("核对最新版本").click();
-  await expect(button("保存草稿")).toBeEnabled();
-  await button("保存草稿").click();
+  await button("读取最新内容").click();
+  await expect(button("保存穿搭")).toBeEnabled();
+  await button("保存穿搭").click();
   await expect(button("编辑穿搭")).toBeVisible();
   assert.deepEqual(await readIds(keptOutfit.id), [a.id, otherShoes.id, d.id]);
 
@@ -384,14 +384,14 @@ try {
   await recent(d).click();
   await recent(d).click();
   await moveType(choices.get("bottom")[3]);
-  await button("保存草稿").click();
-  await button("核对最新版本").click();
-  await expect(button("保存草稿")).toBeEnabled();
+  await button("保存穿搭").click();
+  await button("读取最新内容").click();
+  await expect(button("保存穿搭")).toBeEnabled();
   await moveType(secondOriginal);
-  await button("保存草稿").click();
-  await button("核对最新版本").click();
+  await button("保存穿搭").click();
+  await button("读取最新内容").click();
   await expect(page.getByRole("alert")).toContainText("另一处已修改这套穿搭");
-  await expect(button("保存草稿")).toBeDisabled();
+  await expect(button("保存穿搭")).toBeDisabled();
   assert.deepEqual(await readIds(canceledTwiceOutfit.id), [a.id, secondOriginal.id, c.id]);
   await button("返回").click();
   await button("放弃修改并返回").click();
@@ -410,7 +410,7 @@ try {
   );
   await button("保存穿搭").click();
   assert.equal((await displacedConflict).status(), 409);
-  await button("核对最新版本").click();
+  await button("读取最新内容").click();
   await expect(page.getByRole("alert")).toContainText("另一处已修改这套穿搭");
   await expect(button("保存穿搭")).toBeDisabled();
   assert.deepEqual(await readIds(displacedOutfit.id), [a.id, b.id, c.id]);

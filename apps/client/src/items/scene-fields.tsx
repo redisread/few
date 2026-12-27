@@ -61,14 +61,14 @@ export function ItemSceneFields(props: {
           <View class="flex-row flex-wrap gap-2">
             <Action
               label={
-                draft.creating() ? "正在处理…" : draft.uncertain() ? "核对创建结果" : "创建并选用"
+                draft.creating() ? "请稍候…" : draft.uncertain() ? "核对创建结果" : "创建并选用"
               }
               disabled={props.disabled || !draft.canSubmit()}
               primary
               onPress={() => void draft.submit()}
             />
             <Action
-              label="取消新增场景"
+              label="取消"
               disabled={props.disabled || !!draft.uncertain()}
               onPress={draft.cancelCreate}
             />

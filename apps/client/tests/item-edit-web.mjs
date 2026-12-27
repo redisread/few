@@ -251,7 +251,7 @@ try {
   await button("下装 · 长裤").click();
   await button("保存衣物").click();
   await expect(heading("确认类型变更")).toBeVisible();
-  await expect(button("确认类型变更并保存")).toBeDisabled();
+  await expect(button("保存类型")).toBeDisabled();
   await button("保留 另一端改名的长裤 · 下装").click();
   await button("返回编辑").click();
   await button("返回衣物详情").click();
@@ -319,11 +319,11 @@ try {
   for (let index = 1; index <= 22; index++) {
     await button(`保留 移除测试长裤 ${index} · 下装`).click();
   }
-  await button("确认类型变更并保存").click();
+  await button("保存类型").click();
   await expect(page.getByRole("alert")).toContainText("未提交保存");
   assert.deepEqual(attemptedPatches, []);
   await expect(button("移出 移除测试长裤 22 · 下装")).toHaveAttribute("aria-pressed", "false");
-  await expect(button("确认类型变更并保存")).toBeEnabled();
+  await expect(button("保存类型")).toBeEnabled();
   page.off("request", watchOversized);
   await page.unroute(typePreviewPath, crowdedPlan);
   await button("返回编辑").click();
@@ -332,7 +332,7 @@ try {
   await expect(heading("确认类型变更")).toBeVisible();
   await button("保留 另一端改名的长裤 · 下装").click();
   const excluded = button("移出 另一端改名的长裤 · 下装");
-  const confirmType = button("确认类型变更并保存");
+  const confirmType = button("保存类型");
   let unavailableId;
   const unavailableAsset = async (route) => {
     if (route.request().method() !== "PATCH") return route.continue();
@@ -520,7 +520,7 @@ try {
   await expect(page.getByText("另一端新增场景", { exact: true })).toBeVisible();
   await page.unroute(scenesPath, unavailableScenes);
   const retriedScenesRead = page.waitForResponse(isScenesRead);
-  await button("重新读取衣物场景").click();
+  await button("重新读取场景").click();
   assert.equal((await retriedScenesRead).status(), 200);
   await expect(page.getByText(/详情新增场景/)).toBeVisible();
   const afterReplacement = (await fixture(`/api/items/${top.id}`)).item;
@@ -567,7 +567,7 @@ try {
     (response) =>
       response.url().endsWith(`/api/items/${shoes.id}`) && response.request().method() === "PATCH",
   );
-  await button("确认类型变更并保存").click();
+  await button("保存类型").click();
   assert.equal((await deletedResponse).status(), 404);
   await expect(heading("确认类型变更")).toHaveCount(0);
   await expect(page.getByRole("alert")).toContainText("该衣物已移出当前衣橱");
