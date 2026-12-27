@@ -1,14 +1,36 @@
-import { Scroll, Text, View } from "nsh";
+import { Image, Scroll, Text, View } from "nsh";
 import type { Navigation, NavigationAvailability, Page } from "./navigation.ts";
 import { isWeb } from "./platform.ts";
 import { Brand } from "./ui.tsx";
 
 const sections = [
-  { page: "wardrobe", label: "衣橱", icon: "⌂" },
-  { page: "outfits", label: "穿搭", icon: "◇" },
-  { page: "stats", label: "统计", icon: "▥" },
-  { page: "account", label: "我的", icon: "○" },
+  {
+    page: "wardrobe",
+    label: "衣橱",
+    icon: `<path d="M7 4 3 6v5l3 1v8h12v-8l3-1V6l-4-2-5 4-5-4Z"/><path d="m7 4 5 4 5-4M6 12h12"/>`,
+  },
+  {
+    page: "outfits",
+    label: "穿搭",
+    icon: `<path d="m4 7 8-4 8 4-8 4-8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/>`,
+  },
+  {
+    page: "stats",
+    label: "统计",
+    icon: `<path d="M4 19V5M4 19h16"/><path d="m7 15 3-3 3 2 5-6"/>`,
+  },
+  {
+    page: "account",
+    label: "我的",
+    icon: `<circle cx="12" cy="8" r="3"/><path d="M5 21a7 7 0 0 1 14 0"/>`,
+  },
 ] as const;
+
+function iconSource(path: string, color: string) {
+  return `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`,
+  )}`;
+}
 
 export function Screen(props: {
   children: Parameters<typeof View>[0]["children"];
@@ -53,11 +75,11 @@ export function Screen(props: {
                         }
                         onPress={() => props.navigation.go(section().page)}
                       >
-                        <Text
-                          class={selected ? "text-base text-white" : "text-base text-[#1a1d1f]"}
-                        >
-                          {section().icon}
-                        </Text>
+                        <Image
+                          accessibilityLabel=""
+                          src={iconSource(section().icon, selected ? "#ffffff" : "#1a1d1f")}
+                          class="h-5 w-5"
+                        />
                         <Text
                           class={
                             selected

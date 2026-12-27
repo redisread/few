@@ -81,8 +81,8 @@ find("验证邮箱")
 press("返回登录")
 fill_credentials(accounts["first"])
 find("请先验证邮箱，再返回衣谱登录。")
-press("重新发送验证邮件")
-find("如果这个邮箱需要验证，请打开收件箱或垃圾邮件中的验证链接，然后返回衣谱登录。")
+press("重发验证邮件")
+find("如果这个邮箱需要验证，邮件已发送。请查看收件箱或垃圾邮件。")
 subprocess.run(
     ["node", fixture_helper, "verify", fixture],
     check=True,

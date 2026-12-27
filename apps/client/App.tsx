@@ -170,7 +170,7 @@ function App() {
   const working = signal(false);
   const error = signal(
     callback?.get("verified") === "1" && callback.has("error")
-      ? "验证链接无效或已过期，请重新发送验证邮件。"
+      ? "验证链接无效或已过期，请重发验证邮件。"
       : "",
   );
   const logoutPending = signal(false);
@@ -484,9 +484,6 @@ function App() {
                               : "输入注册邮箱，我们会发送重置链接。"}
                       </Text>
                     </View>
-                    {authMode() === "verify" && !authMessage() ? (
-                      <Text class="text-sm text-[#454d52]">打开验证邮件中的链接，完成验证。</Text>
-                    ) : null}
                     <Field
                       label="邮箱地址"
                       kind="email"
@@ -546,7 +543,7 @@ function App() {
                             disabled={working()}
                           />
                           <TextAction
-                            label="重新发送验证邮件"
+                            label="重发验证邮件"
                             onPress={() => showAuth("verify")}
                             disabled={working()}
                           />

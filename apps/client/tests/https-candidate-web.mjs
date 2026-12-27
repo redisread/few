@@ -162,7 +162,7 @@ try {
   await button(page, "注册账号").click();
   await field(page, "邮箱地址").fill(first);
   await field(page, "密码").fill(password);
-  await button(page, "注册并发送验证邮件").click();
+  await button(page, "发送验证邮件").click();
   await expect(heading(page, "验证邮箱")).toBeVisible();
   assert.equal((await context.request.get(`${origin}/api/items`)).status(), 401);
   const verification = await mailLink(first, "/api/auth/verify-email");
@@ -267,8 +267,10 @@ try {
   await expect(heading(page, "登录衣橱")).toBeVisible();
   await button(page, "忘记密码？").click();
   await field(page, "邮箱地址").fill(first);
-  await button(page, "发送密码重置邮件").click();
-  await expect(page.getByText(/设置新密码后，返回衣谱登录/)).toBeVisible();
+  await button(page, "发送重置链接").click();
+  await expect(
+    page.getByText("如果这个邮箱已注册，你将收到密码重置邮件。", { exact: true }),
+  ).toBeVisible();
   const reset = await mailLink(first, "/api/auth/reset-password/");
   await page.goto(reset.href);
   assert.equal(new URL(page.url()).pathname, "/reset-password");

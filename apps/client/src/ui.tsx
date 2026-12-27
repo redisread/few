@@ -1,4 +1,6 @@
 import { type AccessibilityRole, signal, Text, View, type ViewRef } from "nsh";
+import { Input } from "nsh/base";
+import { isWeb } from "./platform.ts";
 
 // NSH maps its native header role to heading semantics on the Web.
 export const headerRole: AccessibilityRole = "header";
@@ -189,6 +191,3 @@ export function Field(props: {
     </View>
   );
 }
-
-import { Input } from "nsh/base";
-import { isWeb } from "./platform.ts";
