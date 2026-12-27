@@ -5,7 +5,7 @@
   "build": 1,
   "capabilities": {
     "picker": true,
-    "host": ["palette.http", "palette.photo", "palette.camera"],
+    "host": ["palette.config", "palette.http", "palette.photo", "palette.camera"],
     "network": {
       "http": [{ "host": "localhost", "port": 5191, "scheme": "http", "pathPrefix": "/api" }]
     }

@@ -1,4 +1,7 @@
 name: PaletteNative
+configs:
+  Debug-Local: debug
+  Release-Production: release
 options:
   deploymentTarget:
     iOS: "15.0"
@@ -8,12 +11,20 @@ settings:
     CODE_SIGNING_ALLOWED: NO
     ARCHS: arm64
     SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+  configs:
+    Debug-Local:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PALETTE_LOCAL"
+    Release-Production:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PALETTE_PRODUCTION"
 targets:
   PaletteNative:
     type: application
     platform: iOS
     sources:
       - Sources
+      - Resources
       - path: .local/ClientBundle
         type: folder
     dependencies:
@@ -23,7 +34,14 @@ targets:
     info:
       path: .local/Info.plist
       properties:
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
         CFBundleDisplayName: Palette 衣谱
+        NSCameraUsageDescription: 拍摄要录入衣橱的衣物。
+        NSPhotoLibraryUsageDescription: 选择要录入衣橱的衣物照片。
+        NSPhotoLibraryAddUsageDescription: 保存衣物照片到照片图库。
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -31,15 +49,16 @@ targets:
             UIWindowSceneSessionRoleApplication:
               - UISceneConfigurationName: Palette
                 UISceneDelegateClassName: "$(PRODUCT_MODULE_NAME).PaletteScene"
-        NSCameraUsageDescription: 拍摄要录入衣橱的衣物。
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.palette.nsh.dev
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         "CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]": YES
         "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-"
         "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Simulator.entitlements
+      configs:
+        Release-Production:
+          PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.palette.nsh
   PaletteNativeUITests:
     type: bundle.ui-testing
     platform: iOS

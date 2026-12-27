@@ -19,6 +19,7 @@ import { Outfits } from "./src/outfits/index.tsx";
 import {
   announceAccountChange,
   connectionAvailable,
+  connectionOrigin,
   isWeb,
   observeAccount,
   send,
@@ -175,6 +176,7 @@ function App() {
       : "",
   );
   const logoutPending = signal(false);
+  const connection = signal("连接地址读取中…");
   const operation = new AbortController();
   let restorePending = false;
   let firstRestore = true;
@@ -374,6 +376,10 @@ function App() {
     else void restore();
   }
 
+  void connectionOrigin()
+    .then((origin) => connection.set(origin ? `连接地址：${origin}` : "连接地址不可用"))
+    .catch(() => connection.set("连接地址不可用"));
+
   effect(() => {
     const stop = connectionAvailable()
       ? observeAccount(accountChanged, () => {
@@ -419,6 +425,9 @@ function App() {
               <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-5">
                 <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
                   {authTitles[authMode()]}
+                </Text>
+                <Text accessibilityLabel="当前连接地址" class="text-sm text-[#596463]">
+                  {connection()}
                 </Text>
                 {authMode() === "verify" && !authMessage() ? (
                   <Text>打开验证邮件中的链接，完成后返回登录。</Text>
