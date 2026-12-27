@@ -93,7 +93,14 @@ final class SecureSession {
         }
     }
 
-    void remove() {
+    void remove() throws Exception {
         if (!preferences.edit().remove(ENTRY).commit()) throw new IllegalStateException("无法清除本地会话");
+        if (legacyPreferences != null
+            && !legacyPreferences.edit().remove(LEGACY_ENTRY).commit()) {
+            throw new IllegalStateException("无法清除旧本地会话");
+        }
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        if (legacyPreferences != null && store.containsAlias(LEGACY_ALIAS)) store.deleteEntry(LEGACY_ALIAS);
     }
 }
