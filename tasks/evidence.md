@@ -808,3 +808,12 @@
 - `pnpm check`：31 个 Vitest 文件 / 81 项测试全部通过；架构检查、类型检查、Biome、生产构建和 Wrangler deploy dry-run 全部通过。
 - Android 真机和 iOS 业务页实拍仍待具备对应本地运行环境后独立验收补充。
 - 本批未部署、未创建生产账号、未写入生产数据。
+
+## 原生 HTTPS 会话 Cookie 兼容（任务 #14，2026-12-27）
+
+- 生产 HTTPS 登录响应使用 `__Secure-better-auth.session_token`，而原生 iOS/Android transport 只接受无前缀的 `better-auth.session_token`，导致服务端登录成功后客户端无法保存会话并进入「会话已锁定」。
+- iOS `PaletteTransport` 现在在 HTTPS 下接受两种会话 Cookie 名，在 HTTP 本地模式只接受无前缀名，并继续要求 `HttpOnly`。Android 使用同样的 origin 规则和 `HttpOnly` 检查，保留 Cookie value 的原始 percent-encoded 内容。
+- 新增 iOS `PaletteNativeTests` 覆盖本地 HTTP 无前缀、生产 HTTPS `__Secure-` 前缀、HTTP 拒绝 `__Secure-` 前缀和非 `HttpOnly` 拒绝。使用 `xcodebuild -project apps/client/native/ios/PaletteNative.xcodeproj -scheme PaletteNative -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -parallel-testing-enabled NO -only-testing:PaletteNativeTests test` 运行通过。
+- Android 本机没有可用的 Gradle/JVM Android 测试环境，新增 `node --test scripts/native-cookie-contract.test.mjs` 作为可运行的源码协议检查，验证两端均包含 HTTPS 前缀、HTTP 本地兼容和 `HttpOnly` 约束。未伪造 Android 构建或真机结果。
+- `nsh check apps/client`、`nsh test apps/client`（1/1）、`node --test scripts/native-cookie-contract.test.mjs` 和 `git diff --check` 通过。完整 `pnpm check` 将在 PR 提交前运行。
+- 本批不使用频道中公开的账号密码，不部署、不写生产数据。
