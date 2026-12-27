@@ -21,7 +21,7 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --config wrangler.jsonc --env production --remote",
     "deploy": "corepack pnpm build && corepack pnpm deploy:artifact",
-    "check:architecture": "node --test scripts/mobile-boundary.test.mjs scripts/worker-boundary.test.mjs && node scripts/check-architecture.mjs",
+    "check:architecture": "node --test scripts/mobile-boundary.test.mjs scripts/worker-boundary.test.mjs scripts/native-cookie-contract.test.mjs && node scripts/check-architecture.mjs",
     "deploy:artifact": "wrangler deploy --config dist/palette/wrangler.json",
     "check:deploy": "corepack pnpm deploy:artifact --dry-run",
     "check:toolchain": "node --test scripts/toolchain.test.mjs && node scripts/check-toolchain.mjs",

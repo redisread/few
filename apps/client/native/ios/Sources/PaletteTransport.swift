@@ -170,7 +170,13 @@ final class PaletteTransport {
             if signingIn {
                 guard let headers = reply.allHeaderFields as? [String: String],
                       let cookie = HTTPCookie.cookies(withResponseHeaderFields: headers, for: url)
-                        .first(where: { $0.name == "better-auth.session_token" && $0.isHTTPOnly })
+                        .first(where: {
+                            Self.acceptsSessionCookieName(
+                                $0.name,
+                                isHTTPOnly: $0.isHTTPOnly,
+                                scheme: baseURL.scheme
+                            )
+                        })
                 else { throw BridgeError.badResponse }
                 try keychain.write("\(cookie.name)=\(cookie.value)")
             } else if signingOut {
@@ -203,6 +209,12 @@ final class PaletteTransport {
             "type": reply.mimeType ?? "application/octet-stream",
             "data": result.base64EncodedString(),
         ]
+    }
+
+    nonisolated static func acceptsSessionCookieName(_ name: String, isHTTPOnly: Bool, scheme: String?) -> Bool {
+        guard isHTTPOnly else { return false }
+        if name == "better-auth.session_token" { return true }
+        return scheme?.lowercased() == "https" && name == "__Secure-better-auth.session_token"
     }
 
     private func allowed(_ method: String, _ path: String) -> Bool {

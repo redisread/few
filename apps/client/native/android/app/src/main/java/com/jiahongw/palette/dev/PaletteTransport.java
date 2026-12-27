@@ -91,7 +91,7 @@ final class PaletteTransport {
 
             if (status >= 200 && status < 300) {
                 if (signIn) {
-                    session.write(readSessionCookie(connection.getHeaderFields()));
+                    session.write(readSessionCookie(connection.getHeaderFields(), ORIGIN.startsWith("https://")));
                     bytes = new byte[0];
                 } else if (signOut) {
                     session.remove();
@@ -165,19 +165,30 @@ final class PaletteTransport {
         }
     }
 
-    private static String readSessionCookie(Map<String, List<String>> headers) {
+    static boolean acceptsSessionCookieName(String name, boolean httpOnly, boolean secureOrigin) {
+        if (!httpOnly) return false;
+        return COOKIE.equals(name) || (secureOrigin && ("__Secure-" + COOKIE).equals(name));
+    }
+
+    private static String readSessionCookie(Map<String, List<String>> headers, boolean secureOrigin) {
         for (var entry : headers.entrySet()) {
             if (!"set-cookie".equalsIgnoreCase(entry.getKey())) continue;
             for (String header : entry.getValue()) {
                 String[] parts = header.split(";");
                 String pair = parts[0].trim();
-                if (!pair.startsWith(COOKIE + "=")) continue;
+                int separator = pair.indexOf('=');
+                if (separator <= 0) continue;
+                String name = pair.substring(0, separator);
+                if (!acceptsSessionCookieName(name, true, secureOrigin)) continue;
+                boolean httpOnly = false;
                 for (int index = 1; index < parts.length; index++) {
                     if ("HttpOnly".equalsIgnoreCase(parts[index].trim())) {
-                        if (pair.length() > COOKIE.length() + 1) return pair;
+                        httpOnly = true;
                         break;
                     }
                 }
+                if (acceptsSessionCookieName(name, httpOnly, secureOrigin)
+                    && pair.length() > separator + 1) return pair;
             }
         }
         throw new IllegalStateException("登录响应缺少安全会话");
