@@ -47,55 +47,59 @@ export function Screen(props: {
       </View>
       <View class={isWeb ? "flex-1 flex-col-reverse md:flex-col" : "flex-1 flex-col-reverse"}>
         {props.availability !== "hidden" ? (
-          <View
-            role={isWeb ? "navigation" : undefined}
-            accessibilityLabel={isWeb ? "主要导航" : undefined}
-            class="border-t-2 border-[#1a1d1f] bg-white pb-[env(safe-area-inset-bottom)]"
-          >
-            <View class="w-full max-w-2xl flex-row self-center gap-2 px-3 py-2">
-              <Each of={sections} key={(section) => section.page}>
-                {(section) => {
-                  const selected = props.page === section().page;
-                  return (
-                    <View class="relative flex-1">
-                      {selected ? (
-                        <View class="absolute inset-0 translate-x-[2px] translate-y-[2px] rounded-full bg-[#1a1d1f]" />
-                      ) : null}
-                      <View
-                        role="button"
-                        accessibilityLabel={section().label}
-                        accessibilityState={{
-                          pressed: selected,
-                          disabled: props.availability === "disabled",
-                        }}
-                        class={
-                          selected
-                            ? "relative min-h-12 flex-1 items-center justify-center gap-0.5 rounded-full border-2 border-[#1a1d1f] bg-[#128a76]"
-                            : "relative min-h-12 flex-1 items-center justify-center gap-0.5 rounded-full border-2 border-transparent active:bg-[#ddf2ec]"
-                        }
-                        onPress={() => props.navigation.go(section().page)}
-                      >
-                        <Image
-                          accessibilityLabel=""
-                          src={iconSource(section().icon, selected ? "#ffffff" : "#1a1d1f")}
-                          class="h-5 w-5"
-                        />
-                        <Text
-                          class={
-                            selected
-                              ? "text-xs font-bold text-white"
-                              : "text-xs font-semibold text-[#1a1d1f]"
-                          }
-                        >
-                          {section().label}
-                        </Text>
-                      </View>
-                    </View>
-                  );
-                }}
-              </Each>
-            </View>
-          </View>
+          <Each of={[props.page]} key={(page) => page}>
+            {() => (
+              <View
+                role={isWeb ? "navigation" : undefined}
+                accessibilityLabel={isWeb ? "主要导航" : undefined}
+                class="border-t-2 border-[#1a1d1f] bg-white pb-[env(safe-area-inset-bottom)]"
+              >
+                <View class="w-full max-w-2xl flex-row self-center gap-2 px-3 py-2">
+                  <Each of={sections} key={(section) => section.page}>
+                    {(section) => {
+                      const selected = props.page === section().page;
+                      return (
+                        <View class="relative flex-1">
+                          {selected ? (
+                            <View class="absolute inset-0 translate-x-[2px] translate-y-[2px] rounded-full bg-[#1a1d1f]" />
+                          ) : null}
+                          <View
+                            role="button"
+                            accessibilityLabel={section().label}
+                            accessibilityState={{
+                              pressed: selected,
+                              disabled: props.availability === "disabled",
+                            }}
+                            class={
+                              selected
+                                ? "relative min-h-12 flex-1 items-center justify-center gap-0.5 rounded-full border-2 border-[#1a1d1f] bg-[#128a76]"
+                                : "relative min-h-12 flex-1 items-center justify-center gap-0.5 rounded-full border-2 border-transparent active:bg-[#ddf2ec]"
+                            }
+                            onPress={() => props.navigation.go(section().page)}
+                          >
+                            <Image
+                              accessibilityLabel=""
+                              src={iconSource(section().icon, selected ? "#ffffff" : "#1a1d1f")}
+                              class="h-5 w-5"
+                            />
+                            <Text
+                              class={
+                                selected
+                                  ? "text-xs font-bold text-white"
+                                  : "text-xs font-semibold text-[#1a1d1f]"
+                              }
+                            >
+                              {section().label}
+                            </Text>
+                          </View>
+                        </View>
+                      );
+                    }}
+                  </Each>
+                </View>
+              </View>
+            )}
+          </Each>
         ) : null}
         <Each of={[props.page]} key={(page) => page}>
           {() => (
