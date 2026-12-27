@@ -19,7 +19,6 @@ import { Outfits } from "./src/outfits/index.tsx";
 import {
   announceAccountChange,
   connectionAvailable,
-  connectionOrigin,
   isWeb,
   observeAccount,
   send,
@@ -27,7 +26,7 @@ import {
 } from "./src/platform.ts";
 import { Screen } from "./src/screen.tsx";
 import { Stats } from "./src/stats/index.tsx";
-import { Action, Field, headerRole } from "./src/ui.tsx";
+import { Action, Brand, displayFont, Feedback, Field, headerRole, TextAction } from "./src/ui.tsx";
 import { Wardrobe } from "./src/wardrobe.tsx";
 import { returnToPreviousWebPage } from "./src/web-navigation.js";
 
@@ -40,17 +39,16 @@ const authTitles = {
   forgot: "找回密码",
 };
 const emailActions = {
-  signup: "注册并发送验证邮件",
-  verify: "重新发送验证邮件",
-  forgot: "发送密码重置邮件",
+  signup: "发送验证邮件",
+  verify: "重发验证邮件",
+  forgot: "发送重置链接",
 };
 const emailAddress = z.email();
 const registrationPassword = z.string().min(10).max(128);
-const checkMail = "如果这个邮箱需要验证，请打开收件箱或垃圾邮件中的验证链接，然后返回衣谱登录。";
-const resetMail =
-  "如果这个邮箱已注册，请打开收件箱或垃圾邮件中的重置链接。设置新密码后，返回衣谱登录。";
+const checkMail = "如果这个邮箱需要验证，邮件已发送。请查看收件箱或垃圾邮件。";
+const resetMail = "如果这个邮箱已注册，你将收到密码重置邮件。";
 type State = "loading" | "signed-out" | "signed-in" | "locked" | "unavailable";
-const unconfirmedLogoutMessage = "退出尚未确认，衣橱已隐藏。请重新退出后再切换账号";
+const unconfirmedLogoutMessage = "退出尚未完成，请重试";
 
 function SignedIn(props: { owner: string; onLogout: () => void; onAccountChange: () => void }) {
   const page = signal(currentPage());
@@ -172,11 +170,10 @@ function App() {
   const working = signal(false);
   const error = signal(
     callback?.get("verified") === "1" && callback.has("error")
-      ? "验证链接无效或已过期，请重新发送验证邮件。"
+      ? "验证链接无效或已过期，请重发验证邮件。"
       : "",
   );
   const logoutPending = signal(false);
-  const connection = signal("连接地址读取中…");
   const operation = new AbortController();
   let restorePending = false;
   let firstRestore = true;
@@ -212,7 +209,7 @@ function App() {
           ? unconfirmedLogoutMessage
           : cause instanceof ApiError
             ? cause.message
-            : "无法确认当前会话，请检查网络后重试",
+            : "读取会话失败，请重试",
       );
     } finally {
       finishOperation();
@@ -287,14 +284,14 @@ function App() {
       if (operation.signal.aborted || restorePending) return;
       if (mode !== "forgot" && cause instanceof ApiError && cause.code === "MAIL_DELIVERY_FAILED") {
         showAuth("verify");
-        error.set("验证邮件暂时未能发送，请稍后重新发送。");
+        error.set("验证邮件发送失败，请重试");
       } else {
         error.set(
           cause instanceof ApiError && cause.status === 429
-            ? "尝试次数太多，请稍后重试。"
+            ? "尝试次数过多，请重试"
             : mode === "forgot"
-              ? "暂时无法申请重置，请稍后重试。"
-              : "暂时无法完成，请稍后重试。已有账号可以直接登录。",
+              ? "申请失败，请重试"
+              : "操作失败，请重试",
         );
       }
     } finally {
@@ -326,10 +323,10 @@ function App() {
         showAuth("verify");
         authMessage.set("请先验证邮箱，再返回衣谱登录。");
         if (cause.code === "MAIL_DELIVERY_FAILED") {
-          error.set("验证邮件暂时未能发送，请稍后重新发送。");
+          error.set("验证邮件发送失败，请重试");
         }
       } else {
-        error.set(cause instanceof ApiError ? cause.message : "登录结果未知，请检查会话");
+        error.set(cause instanceof ApiError ? cause.message : "登录结果未确认，请重试");
       }
       if (
         !(cause instanceof ApiError) ||
@@ -376,10 +373,6 @@ function App() {
     else void restore();
   }
 
-  void connectionOrigin()
-    .then((origin) => connection.set(origin ? `连接地址：${origin}` : "连接地址不可用"))
-    .catch(() => connection.set("连接地址不可用"));
-
   effect(() => {
     const stop = connectionAvailable()
       ? observeAccount(accountChanged, () => {
@@ -406,110 +399,204 @@ function App() {
           {(id) => <SignedIn owner={id()} onLogout={logout} onAccountChange={accountChanged} />}
         </Each>
       ) : (
-        <Scroll class="flex-1 bg-[#F6F5EE]" keyboardShouldPersistTaps="handled">
-          <View class="w-full max-w-2xl self-center gap-6 px-5 pb-10 pt-[env(safe-area-inset-top)]">
-            <View class="gap-1 pt-6">
-              <Text class="text-lg font-semibold text-[#234547]">Palette 衣谱</Text>
+        <Scroll class="flex-1 bg-[#faf9f4]" keyboardShouldPersistTaps="handled">
+          <View class="w-full max-w-3xl self-center gap-7 px-5 pb-10 pt-[env(safe-area-inset-top)]">
+            <View class="min-h-[66px] justify-center border-b-2 border-[#1a1d1f] py-3">
+              <Brand />
             </View>
             {state() === "loading" || (working() && state() === "locked") ? (
-              <Text accessibilityLiveRegion="polite">正在确认会话…</Text>
+              <Text accessibilityLiveRegion="polite">请稍候…</Text>
             ) : null}
             {state() === "unavailable" ? (
-              <Text role="alert">
-                {isWeb
-                  ? "请从已配置的衣谱网址打开客户端。"
-                  : "当前原生运行环境缺少安全连接，请从已配置的宿主启动。"}
-              </Text>
+              <Feedback variant="error">当前版本无法连接，请检查网络或从官方入口打开</Feedback>
             ) : null}
             {state() === "signed-out" ? (
-              <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-5">
-                <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
-                  {authTitles[authMode()]}
-                </Text>
-                <Text accessibilityLabel="当前连接地址" class="text-sm text-[#596463]">
-                  {connection()}
-                </Text>
-                {authMode() === "verify" && !authMessage() ? (
-                  <Text>打开验证邮件中的链接，完成后返回登录。</Text>
-                ) : null}
-                <Field
-                  label="邮箱地址"
-                  kind="email"
-                  value={email()}
-                  onChange={(value) => {
-                    email.set(value);
-                    if (authMode() === "forgot") {
-                      authMessage.set("");
-                      error.set("");
-                    }
-                  }}
-                  onSubmit={authMode() === "forgot" ? () => sendAuthEmail("forgot") : undefined}
-                  disabled={working() || authMode() === "verify"}
-                />
-                {authMode() === "login" || authMode() === "signup" ? (
-                  <Field
-                    label="密码"
-                    kind="password"
-                    newPassword={authMode() === "signup"}
-                    value={password()}
-                    onChange={password.set}
-                    onSubmit={() => (authMode() === "signup" ? sendAuthEmail("signup") : login())}
-                    disabled={working()}
-                  />
-                ) : null}
-                {authMode() === "signup" ? <Text>使用 10–128 个字符的密码。</Text> : null}
-                {authMessage() ? (
-                  <Text accessibilityLiveRegion="polite">{authMessage()}</Text>
-                ) : null}
-                {authMode() === "login" ? (
-                  <>
-                    <Action
-                      label={working() ? "正在登录…" : "登录"}
-                      onPress={login}
-                      disabled={working()}
-                      primary
-                    />
-                    <Action
-                      label="忘记密码？"
-                      onPress={() => showAuth("forgot")}
-                      disabled={working()}
-                    />
-                    <Action
-                      label="注册账号"
-                      onPress={() => showAuth("signup")}
-                      disabled={working()}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <Action
-                      label={working() ? "正在发送…" : emailActionLabel()}
-                      onPress={() => {
-                        const mode = authMode();
-                        if (mode !== "login") return sendAuthEmail(mode);
+              <>
+                <View class="gap-3">
+                  <View class="flex-row items-center gap-2">
+                    <View class="h-2 w-2 rounded-full bg-[#128a76]" />
+                    <Text class="text-[11px] font-extrabold tracking-[0.13em] text-[#0c6d5d]">
+                      YOUR WARDROBE, REIMAGINED
+                    </Text>
+                  </View>
+                  <View class="gap-0.5">
+                    <Text
+                      role={headerRole}
+                      class="text-[31px] font-extrabold leading-tight tracking-[-0.05em] text-[#1a1d1f]"
+                      style={{ fontFamily: displayFont }}
+                    >
+                      衣物是你的色彩，
+                    </Text>
+                    <View class="flex-row flex-wrap items-baseline">
+                      <Text
+                        class="text-[31px] font-extrabold leading-tight tracking-[-0.05em] text-[#1a1d1f]"
+                        style={{
+                          fontFamily:
+                            'ui-rounded, "SF Pro Rounded", "Yuanti SC", "YouYuan", "PingFang SC", sans-serif',
+                        }}
+                      >
+                        穿搭是你的
+                      </Text>
+                      <Text
+                        class="text-[31px] font-extrabold leading-tight tracking-[-0.05em] text-[#0c6d5d]"
+                        style={{
+                          fontFamily:
+                            'ui-rounded, "SF Pro Rounded", "Yuanti SC", "YouYuan", "PingFang SC", sans-serif',
+                        }}
+                      >
+                        作品。
+                      </Text>
+                    </View>
+                  </View>
+                  <Text class="text-base leading-relaxed text-[#454d52]">
+                    看清拥有的每一件，发现它们在一起的新可能。
+                  </Text>
+                </View>
+                <View class="relative mx-0">
+                  <View class="absolute inset-0 translate-x-[5px] translate-y-[6px] rounded-3xl bg-[#1a1d1f]" />
+                  <View class="relative gap-5 rounded-3xl border-2 border-[#1a1d1f] bg-white p-6">
+                    <View class="h-[54px] w-[54px] items-center justify-center rounded-[17px] bg-[#ddf2ec]">
+                      <Text
+                        class="text-2xl font-extrabold text-[#0c6d5d]"
+                        style={{
+                          fontFamily:
+                            'ui-rounded, "SF Pro Rounded", "Yuanti SC", "YouYuan", "PingFang SC", sans-serif',
+                        }}
+                      >
+                        衣
+                      </Text>
+                    </View>
+                    <View class="gap-1">
+                      <Text
+                        role={headerRole}
+                        class="text-[26px] font-extrabold tracking-[-0.03em] text-[#1a1d1f]"
+                        style={{ fontFamily: displayFont }}
+                      >
+                        {authTitles[authMode()]}
+                      </Text>
+                      <Text class="text-sm leading-relaxed text-[#454d52]">
+                        {authMode() === "login"
+                          ? "你的衣物与灵感，都在这里。"
+                          : authMode() === "signup"
+                            ? "从认识已有的衣物开始。"
+                            : authMode() === "verify"
+                              ? "打开验证邮件中的链接，即可开启衣橱。"
+                              : "输入注册邮箱，我们会发送重置链接。"}
+                      </Text>
+                    </View>
+                    <Field
+                      label="邮箱地址"
+                      kind="email"
+                      value={email()}
+                      onChange={(value) => {
+                        email.set(value);
+                        if (authMode() === "forgot") {
+                          authMessage.set("");
+                          error.set("");
+                        }
                       }}
-                      disabled={working()}
-                      primary
+                      onSubmit={authMode() === "forgot" ? () => sendAuthEmail("forgot") : undefined}
+                      disabled={working() || authMode() === "verify"}
                     />
-                    <Action
-                      label="返回登录"
-                      onPress={() => showAuth("login")}
-                      disabled={working()}
-                    />
-                  </>
-                )}
-              </View>
+                    {authMode() === "login" || authMode() === "signup" ? (
+                      <Field
+                        label="密码"
+                        kind="password"
+                        newPassword={authMode() === "signup"}
+                        value={password()}
+                        onChange={password.set}
+                        onSubmit={() =>
+                          authMode() === "signup" ? sendAuthEmail("signup") : login()
+                        }
+                        disabled={working()}
+                        trailing={
+                          authMode() === "login"
+                            ? {
+                                label: "忘记密码？",
+                                onPress: () => showAuth("forgot"),
+                                disabled: working(),
+                              }
+                            : undefined
+                        }
+                      />
+                    ) : null}
+                    {authMode() === "signup" ? (
+                      <Text class="text-sm text-[#454d52]">密码 10–128 个字符。</Text>
+                    ) : null}
+                    {error() ? <Feedback variant="error">{error()}</Feedback> : null}
+                    {authMessage() ? <Feedback variant="success">{authMessage()}</Feedback> : null}
+                    {authMode() === "login" ? (
+                      <>
+                        <Action
+                          label={working() ? "请稍候…" : "登录"}
+                          onPress={login}
+                          disabled={working()}
+                          primary
+                          full
+                          pill
+                        />
+                        <View class="items-center gap-1 pt-1">
+                          <Text class="text-sm text-[#454d52]">还没有衣橱？</Text>
+                          <TextAction
+                            label="注册账号"
+                            onPress={() => showAuth("signup")}
+                            disabled={working()}
+                          />
+                          <TextAction
+                            label="重发验证邮件"
+                            onPress={() => showAuth("verify")}
+                            disabled={working()}
+                          />
+                        </View>
+                      </>
+                    ) : (
+                      <>
+                        <Action
+                          label={working() ? "请稍候…" : emailActionLabel()}
+                          onPress={() => {
+                            const mode = authMode();
+                            if (mode !== "login") return sendAuthEmail(mode);
+                          }}
+                          disabled={working()}
+                          primary
+                          full
+                          pill
+                        />
+                        <View class="items-center pt-1">
+                          <TextAction
+                            label="返回登录"
+                            onPress={() => showAuth("login")}
+                            disabled={working()}
+                          />
+                        </View>
+                      </>
+                    )}
+                  </View>
+                </View>
+                <Text class="text-center text-sm text-[#454d52]">
+                  属于你的私人衣橱 · 为每一天留一点搭配灵感
+                </Text>
+              </>
             ) : null}
             {state() === "locked" && !working() ? (
-              <View class="gap-3">
-                <Action label="检查会话" onPress={restore} disabled={logoutPending()} />
-                <Action label="重试退出" onPress={logout} />
+              <View class="relative gap-4">
+                <View class="absolute inset-0 translate-x-[3px] translate-y-[3px] rounded-2xl bg-[#1a1d1f]" />
+                <View class="relative gap-3 rounded-2xl border-2 border-[#1a1d1f] bg-white p-5">
+                  <Text
+                    role={headerRole}
+                    class="text-xl font-extrabold text-[#1a1d1f]"
+                    style={{ fontFamily: displayFont }}
+                  >
+                    会话已锁定
+                  </Text>
+                  <Text class="text-[#454d52]">请重新确认会话后继续。</Text>
+                  <Action label="检查会话" onPress={restore} disabled={logoutPending()} full pill />
+                  <Action label="重试退出" onPress={logout} full pill />
+                </View>
               </View>
             ) : null}
-            {error() ? (
-              <Text role="alert" class="text-[#9A332D]">
-                {error()}
-              </Text>
+            {state() !== "signed-out" && error() ? (
+              <Feedback variant="error">{error()}</Feedback>
             ) : null}
           </View>
         </Scroll>

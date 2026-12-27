@@ -71,12 +71,12 @@ try {
   assert.equal(await field("密码").getAttribute("autocomplete"), "new-password");
   await field("邮箱地址").fill(fresh);
   await field("密码").fill("too-short");
-  await button("注册并发送验证邮件").click();
+  await button("发送验证邮件").click();
   await expect(page.getByRole("alert")).toContainText("10–128");
   assert.deepEqual(await mailFor(fresh), []);
   await field("密码").fill(password);
   const signup = authResponse("sign-up/email");
-  await button("注册并发送验证邮件").click();
+  await button("发送验证邮件").click();
   const result = await signup;
   assert.equal(result.status(), 204);
   assert.equal(await result.headerValue("Set-Cookie"), null);
@@ -103,7 +103,7 @@ try {
   assert.equal(beforeResend.length, 2);
   verificationLink(beforeResend.at(-1));
   const resend = authResponse("send-verification-email");
-  await button("重新发送验证邮件").click();
+  await button("重发验证邮件").click();
   assert.equal((await resend).status(), 204);
   const redelivery = await mailFor(fresh);
   assert.equal(redelivery.length, beforeResend.length + 1);

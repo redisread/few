@@ -7,8 +7,7 @@ import { origin, password, seedPrivatePhoto } from "./local-accounts.mjs";
 import { mailFor, verifyLatestMail } from "./registration-mail.mjs";
 
 const newPassword = "local-nsh-reset-password";
-const feedback =
-  "如果这个邮箱已注册，请打开收件箱或垃圾邮件中的重置链接。设置新密码后，返回衣谱登录。";
+const feedback = "如果这个邮箱已注册，你将收到密码重置邮件。";
 const itemList = `${localWebOrigin}${localApiPrefix}/api/items`;
 
 export async function seedPasswordReset() {
@@ -94,13 +93,13 @@ async function verifyWeb(bundle) {
     await button("忘记密码？").click();
     await expect(page.getByRole("heading", { name: "找回密码" })).toBeVisible();
     await expect(field("密码")).toHaveCount(0);
-    await button("发送密码重置邮件").click();
+    await button("发送重置链接").click();
     await expect(page.getByRole("alert")).toHaveText("请填写有效的邮箱地址");
 
     const unknown = `missing-${crypto.randomUUID()}@example.com`;
     await field("邮箱地址").fill(unknown);
     const unknownResponse = page.waitForResponse(resetPath);
-    await button("发送密码重置邮件").click();
+    await button("发送重置链接").click();
     assert.equal((await unknownResponse).status(), 204);
     await expect(page.getByText(feedback, { exact: true })).toBeVisible();
     assert.deepEqual(await mailFor(unknown), []);
@@ -108,11 +107,11 @@ async function verifyWeb(bundle) {
     await field("邮箱地址").fill(account.email);
     await expect(page.getByText(feedback, { exact: true })).toHaveCount(0);
     await page.route(resetPath, (route) => route.fulfill({ status: 503 }), { times: 1 });
-    await button("发送密码重置邮件").click();
-    await expect(page.getByRole("alert")).toHaveText("暂时无法申请重置，请稍后重试。");
+    await button("发送重置链接").click();
+    await expect(page.getByRole("alert")).toHaveText("申请失败，请重试");
     await expect(field("邮箱地址")).toHaveValue(account.email);
     const sent = page.waitForResponse(resetPath);
-    const send = button("发送密码重置邮件");
+    const send = button("发送重置链接");
     await send.click();
     const response = await sent;
     assert.equal(response.status(), 204);
