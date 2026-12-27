@@ -74,7 +74,7 @@ node apps/client/tests/password-reset-web.mjs "/tmp/palette-nsh-web/Palette 衣�
 
 ## Web 回归
 
-使用官方 [NSH v0.8.1](https://github.com/longbridge/nsh/releases/tag/v0.8.1) CLI。先启动本地后端。浏览器回归使用 Playwright Chromium，首次运行需要安装浏览器。
+使用官方 [NSH v0.11.0](https://github.com/longbridge/nsh/releases/tag/v0.11.0) CLI。先启动本地后端。浏览器回归使用 Playwright Chromium，首次运行需要安装浏览器。
 
 ```sh
 corepack pnpm exec playwright install chromium
@@ -190,7 +190,7 @@ node apps/client/tests/stats-web.mjs "/tmp/palette-nsh-web/Palette 衣谱"
 
 ## iOS 模拟器
 
-安装 Xcode、Apple silicon iOS 模拟器和 XcodeGen。从 NSH 0.8.1 的 `nsh-embed-ios.zip` 解压 `NativeShell.xcframework`。
+安装 Xcode、Apple silicon iOS 模拟器和 XcodeGen。从 NSH 0.11.0 的 `nsh-embed-ios.zip` 解压 `NativeShell.xcframework`。
 
 ```sh
 mkdir -p apps/client/native/ios/.local
@@ -208,7 +208,7 @@ xcodebuild -project PaletteNative.xcodeproj -scheme PaletteNative \
 
 ## Android 本地构建
 
-使用 JDK 17、Gradle 8.11.1、Android SDK 35。将 NSH 0.8.1 的 `nsh-embed-android.zip` 内的 `nsh.aar` 放到 `apps/client/native/android/app/libs/nsh.aar`，并设置 `ANDROID_HOME`。
+使用 JDK 17、Gradle 8.11.1、Android SDK 35。将 NSH 0.11.0 的 `nsh-embed-android.zip` 内的 `nsh.aar` 放到 `apps/client/native/android/app/libs/nsh.aar`，并设置 `ANDROID_HOME`。
 
 ```sh
 cd apps/client
