@@ -683,3 +683,13 @@
 - 320px Chromium 使用本地 Worker、独立 D1/R2 和合成私图。原图读取返回 503 后可重试；取消裁剪、无变化应用及放弃已应用的草稿均无写入。已应用草稿打开时保留上次裁剪，重置可回到原图画幅，取消保留草稿。
 - 两套穿搭共用同一原图。记录请求顺序为申请新资产 POST 一次、上传 JPEG PUT 一次（200）、更新目标穿搭 PATCH 一次（Worker 200，随后浏览器收到 ERR_CONNECTION_CLOSED）。保存暂时禁用，返回重开后仍只发生上述三次写入。独立会话按 ID 核对两套穿搭及成员顺序，两套使用不同成员顺序，上传、更新请求和穿搭回读均指向同一新图。目标新图为 80×60 且像素与预览一致，另一套仍引用原图且 JPEG 字节相同。第二账号读取两张图均返回 404。
 - 在独立检出将回执丢失后的保存状态改回可保存，真实提交并断开连接后，回归在「保存穿搭」必须禁用的断言失败。恢复正式实现，原回归通过。
+
+## 依赖安全公告修复（2026-12-27）
+
+- 基线 `pnpm audit --audit-level=high --json` 暴露 1 个 critical（Vite 8.3.5）与 3 个 high（better-auth 1.7.12、domutils 3.2.2 两条公告）。
+- 根依赖与各直接消费者升级到 `vite` 8.3.7、`better-auth`/`auth` 1.7.16；同批 `@better-auth/drizzle-adapter` 和 `@better-auth/expo` 也同步到 1.7.16，避免认证栈混用补丁版本。`pnpm-workspace.yaml` 增加 `domutils: 4.1.0` override，锁文件同步更新。
+- `domutils` 的唯一消费链是冻结的 `apps/mobile → react-native-svg@15.16.0 → css-select@5.2.2 → domutils`。`react-native-svg` 使用自己的 css-select adapter，不走默认 DomUtils adapter，因此 4.1.0 override 不改变该链的谓词接口；本批未做 Android 真机验证，保留为后续移动端验收项。
+- `pnpm audit --audit-level=high`：通过；high/critical 为 0（低危 4、中危 20 仍由上游依赖链报告）。
+- `pnpm check`：通过；包括工具链 11/11、架构 22/22、Vitest 31 个文件/81 项、类型检查、Biome、生产构建和 Wrangler deploy dry-run。
+- `node --test apps/client/tests/client.unit.mjs`：29/29 通过；`nsh check apps/client`、`nsh test apps/client`、NSH Web package 均通过。
+- 本批未部署、未写入生产数据；NSH 0.8.1 → 0.11.0 升级任务 #8 已暂停，待本修复合并后恢复。
