@@ -14,14 +14,21 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 final class SecureSession {
+    private static final String LOCAL_ORIGIN = "http://localhost:5191";
     private static final String ENTRY = "cookie";
+    private static final String LEGACY_ALIAS = "palette-local-session-v1";
+    private static final String LEGACY_ENTRY = "sealed-session";
     private final String alias;
     private final SharedPreferences preferences;
+    private final SharedPreferences legacyPreferences;
 
     SecureSession(Context context, String origin) {
         String namespace = namespace(origin);
         alias = "palette-session-" + namespace;
         preferences = context.getSharedPreferences("palette-private-" + namespace, Context.MODE_PRIVATE);
+        legacyPreferences = origin.equals(LOCAL_ORIGIN)
+            ? context.getSharedPreferences("palette-private", Context.MODE_PRIVATE)
+            : null;
     }
 
     private static String namespace(String origin) {
@@ -33,13 +40,13 @@ final class SecureSession {
         }
     }
 
-    private SecretKey key(boolean create) throws Exception {
+    private SecretKey key(String keyAlias, boolean create) throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
-        if (store.getKey(alias, null) instanceof SecretKey key) return key;
+        if (store.getKey(keyAlias, null) instanceof SecretKey key) return key;
         if (!create) throw new IllegalStateException("会话密钥不可用");
         KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-        generator.init(new KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+        generator.init(new KeyGenParameterSpec.Builder(keyAlias, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
@@ -49,17 +56,32 @@ final class SecureSession {
 
     String read() throws Exception {
         String stored = preferences.getString(ENTRY, null);
-        if (stored == null) return null;
+        if (stored != null) return readSealed(stored, alias);
+        if (legacyPreferences == null) return null;
+        String legacyStored = legacyPreferences.getString(LEGACY_ENTRY, null);
+        if (legacyStored == null) return null;
+        String cookie = readSealed(legacyStored, LEGACY_ALIAS);
+        write(cookie);
+        if (!legacyPreferences.edit().remove(LEGACY_ENTRY).commit()) {
+            throw new IllegalStateException("无法迁移本地会话");
+        }
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        if (store.containsAlias(LEGACY_ALIAS)) store.deleteEntry(LEGACY_ALIAS);
+        return cookie;
+    }
+
+    private String readSealed(String stored, String keyAlias) throws Exception {
         byte[] sealed = Base64.decode(stored, Base64.NO_WRAP);
         if (sealed.length < 29) throw new IllegalStateException("本地会话格式无效");
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.DECRYPT_MODE, key(false), new GCMParameterSpec(128, sealed, 0, 12));
+        cipher.init(Cipher.DECRYPT_MODE, key(keyAlias, false), new GCMParameterSpec(128, sealed, 0, 12));
         return new String(cipher.doFinal(sealed, 12, sealed.length - 12), StandardCharsets.UTF_8);
     }
 
     void write(String cookie) throws Exception {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key(true));
+        cipher.init(Cipher.ENCRYPT_MODE, key(alias, true));
         byte[] iv = cipher.getIV();
         if (iv.length != 12) throw new IllegalStateException("会话加密不可用");
         byte[] encrypted = cipher.doFinal(cookie.getBytes(StandardCharsets.UTF_8));

@@ -1,5 +1,6 @@
 import { expectedOwnerHeader } from "@palette/api/http";
 import { host, platform, UrlScheme } from "nsh";
+import { originFromAddress } from "./connection-origin.ts";
 import { type CropSettings, defaultCrop } from "./photo-crop.ts";
 import {
   announceWebAccountChange,
@@ -95,10 +96,7 @@ export function connectionAvailable() {
 }
 
 export async function connectionOrigin() {
-  if (isWeb) {
-    const address = UrlScheme.url();
-    return address ? new URL(address).origin : null;
-  }
+  if (isWeb) return originFromAddress(UrlScheme.url());
   const result = await host.call("palette.config", null);
   return typeof result === "string" ? result : null;
 }

@@ -80,7 +80,9 @@ final class PaletteTransport {
             if (!method.equals("GET")) writeBody(connection, method, fields);
 
             int status = connection.getResponseCode();
-            if (status >= 300 && status < 400) throw new IllegalStateException("拒绝跳转");
+            if ((status >= 300 && status < 400) || connection.getHeaderField("Location") != null) {
+                throw new IllegalStateException("拒绝跳转");
+            }
             byte[] bytes;
             try (InputStream body = status >= 400 ? connection.getErrorStream() : connection.getInputStream()) {
                 bytes = readBounded(body, MAX_BYTES);
