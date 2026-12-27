@@ -67,7 +67,7 @@ export function createItemScenes(props: {
     } catch (cause) {
       if (props.abort.aborted || version !== generation) return;
       if (isAccountError(cause)) props.onAccountChange();
-      else readError.set("无法读取场景，已选场景会保留。");
+      else readError.set("读取场景失败，已保留选择");
     } finally {
       if (!props.abort.aborted && version === generation) loading.set(false);
     }
@@ -100,7 +100,7 @@ export function createItemScenes(props: {
     if (!attempt) return;
     const current = await read();
     if (props.abort.aborted || !current) {
-      if (!props.abort.aborted) error.set("暂无法确认场景是否已创建，请重新核对。");
+      if (!props.abort.aborted) error.set("场景结果未确认，请重试");
       return;
     }
     const match = current.scenes.find(
@@ -159,7 +159,7 @@ export function createItemScenes(props: {
       if (props.abort.aborted) return;
       if (isAccountError(cause)) props.onAccountChange();
       else if (cause instanceof ApiError && cause.code === mutationConflictCodes.revision) {
-        error.set("衣橱版本已变化。已保留输入，请核对场景后再创建。");
+        error.set("衣橱已更新，已保留你的输入");
         await read();
       } else if (cause instanceof ApiError && cause.status < 500) {
         error.set(cause.message);

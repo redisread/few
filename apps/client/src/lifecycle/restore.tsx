@@ -26,7 +26,7 @@ export function RestorePanel(
           plan.set(result);
         }
       },
-      "无法读取恢复计划，请重试",
+      "读取恢复计划失败，请重试",
     );
   }
   function submit() {
@@ -38,14 +38,14 @@ export function RestorePanel(
         plan.set(result);
         done.set(true);
       },
-      "恢复结果未确认，请重新读取恢复计划",
+      "恢复结果未确认，请重试",
       () => plan.set(null),
     );
   }
   request.start(() => void preview());
 
   return (
-    <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+    <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
       <Text role={headerRole} class="text-xl font-semibold">
         {done() ? "恢复结果" : "确认恢复内容"}
       </Text>
@@ -54,7 +54,7 @@ export function RestorePanel(
       {needsReselect() ? (
         <Text role="alert">回收站已发生变化，请重新选择要恢复的记录。</Text>
       ) : null}
-      {request.busy() ? <Text accessibilityLiveRegion="polite">正在处理…</Text> : null}
+      {request.busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
       <Each of={Array.of(plan()).filter((row) => row !== null)}>
         {(row) => (
           <View class="gap-2">
@@ -90,10 +90,10 @@ export function RestorePanel(
         )}
       </Each>
       {!plan() && !request.busy() && !needsReselect() ? (
-        <Action label="重新读取恢复计划" onPress={preview} />
+        <Action label="重新读取计划" onPress={preview} />
       ) : null}
       <Action
-        label={done() ? "完成" : needsReselect() ? "返回回收站并刷新" : "取消"}
+        label={done() ? "完成" : needsReselect() ? "返回回收站" : "取消"}
         onPress={props.onClose}
         disabled={request.busy()}
       />

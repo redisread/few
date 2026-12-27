@@ -1,4 +1,4 @@
-import { Image, Scroll, Text, View } from "nsh";
+import { Image, Scroll, Text, View, type ViewRef } from "nsh";
 import type { Navigation, NavigationAvailability, Page } from "./navigation.ts";
 import { isWeb } from "./platform.ts";
 import { Brand } from "./ui.tsx";
@@ -38,6 +38,12 @@ export function Screen(props: {
   navigation: Navigation;
   availability: NavigationAvailability;
 }) {
+  const sectionRefs = new Map<Page, ViewRef>();
+  function go(page: Page) {
+    props.navigation.go(page);
+    setTimeout(() => sectionRefs.get(page)?.focus(), 0);
+  }
+
   return (
     <View class="flex-1 bg-[#faf9f4] pt-[env(safe-area-inset-top)]">
       <View class="min-h-[66px] border-b-2 border-[#1a1d1f] bg-[#faf9f4]">
@@ -65,6 +71,7 @@ export function Screen(props: {
                           ) : null}
                           <View
                             role="button"
+                            ref={(view) => sectionRefs.set(section().page, view)}
                             accessibilityLabel={section().label}
                             accessibilityState={{
                               pressed: selected,
@@ -75,7 +82,7 @@ export function Screen(props: {
                                 ? "relative min-h-12 flex-1 items-center justify-center gap-0.5 rounded-full border-2 border-[#1a1d1f] bg-[#128a76]"
                                 : "relative min-h-12 flex-1 items-center justify-center gap-0.5 rounded-full border-2 border-transparent active:bg-[#ddf2ec]"
                             }
-                            onPress={() => props.navigation.go(section().page)}
+                            onPress={() => go(section().page)}
                           >
                             <Image
                               accessibilityLabel=""

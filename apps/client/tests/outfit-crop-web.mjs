@@ -142,7 +142,7 @@ try {
   await expect(dialog).toHaveCount(0);
   assert.deepEqual(await picture(image("待保存的穿搭效果图")), discarded);
   await button("返回").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   await button("编辑穿搭").click();
   assert.deepEqual(await picture(image("穿搭效果图")), originalPixels);
   assert.equal((await readOutfit()).imageId, imageId);
@@ -189,7 +189,7 @@ try {
   const disconnected = await lost;
   assert.equal(disconnected.failure()?.errorText, "net::ERR_CONNECTION_CLOSED");
   assert.equal(disconnected.postDataJSON().outfit.imageId, uploadedId);
-  await expect(page.getByRole("alert")).toContainText("保存结果未知");
+  await expect(page.getByRole("alert")).toContainText("保存结果未确认");
   await expect(button("保存穿搭")).toBeDisabled();
   assert.deepEqual(await picture(image("待保存的穿搭效果图")), final);
   assert.equal(workerUpdates, 1);
@@ -216,7 +216,7 @@ try {
   assert.deepEqual(await pixelsOf(savedBytes), final);
 
   await button("返回").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   await button("编辑穿搭").click();
   assert.deepEqual(await picture(image("穿搭效果图")), final);
   assert.deepEqual(writes, ["POST", "PUT", "PATCH"]);

@@ -79,7 +79,7 @@ export function OutfitPicker(props: {
         />
       ) : null}
       {props.filters.category && showFilters() ? (
-        <View class="gap-3 rounded-xl bg-[#F0F1E9] p-3">
+        <View class="gap-3 rounded-[10px] border-2 border-[#1a1d1f] bg-[#f0f3f1] p-3">
           <Text class="font-semibold">类型</Text>
           <View class="flex-row flex-wrap gap-2">
             <Action
@@ -166,7 +166,7 @@ export function OutfitPicker(props: {
       </Each>
       {props.page?.nextCursor ? (
         <Action
-          label="加载更多衣物"
+          label="加载更多"
           disabled={props.disabled}
           onPress={() => props.onChange(props.filters, props.page?.nextCursor ?? undefined)}
         />

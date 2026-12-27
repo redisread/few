@@ -27,13 +27,15 @@ export function ItemSceneFields(props: {
           ) : null}
         </View>
       ) : null}
-      {draft.loading() ? <Text accessibilityLiveRegion="polite">正在读取场景…</Text> : null}
+      {draft.loading() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
       <View class="flex-row flex-wrap gap-2">
         <Each of={draft.catalog()?.scenes ?? []} key={(scene) => scene.id}>
           {(scene) => (
             <View style={{ maxWidth: "100%" }}>
               <Action
                 label={scene().name}
+                wrapLabel
+                full={scene().name.length > 20}
                 selected={props.selected.includes(scene().id)}
                 primary={props.selected.includes(scene().id)}
                 disabled={props.disabled || !!draft.uncertain()}
@@ -61,14 +63,14 @@ export function ItemSceneFields(props: {
           <View class="flex-row flex-wrap gap-2">
             <Action
               label={
-                draft.creating() ? "正在处理…" : draft.uncertain() ? "核对创建结果" : "创建并选用"
+                draft.creating() ? "请稍候…" : draft.uncertain() ? "核对创建结果" : "创建并选用"
               }
               disabled={props.disabled || !draft.canSubmit()}
               primary
               onPress={() => void draft.submit()}
             />
             <Action
-              label="取消新增场景"
+              label="取消"
               disabled={props.disabled || !!draft.uncertain()}
               onPress={draft.cancelCreate}
             />

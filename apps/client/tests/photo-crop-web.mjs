@@ -186,7 +186,7 @@ try {
   await renderedPreview(80, 106, 32, 51);
   await button("应用调整", dialog).click();
   await button("返回衣物详情").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   assert.deepEqual((await detail(id)).imageIds, before);
   assert.equal(writes, writesBeforeCancel);
 

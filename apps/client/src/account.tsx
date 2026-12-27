@@ -8,7 +8,7 @@ import { Trash } from "./lifecycle/trash.tsx";
 import { type Navigation, observeAndroidBack } from "./navigation.ts";
 import { isAccountError } from "./owner.ts";
 import { isWeb } from "./platform.ts";
-import { Action, Field, headerRole } from "./ui.tsx";
+import { Action, Feedback, Field, headerRole, Surface } from "./ui.tsx";
 
 type Profile = Awaited<ReturnType<Client["profile"]>>;
 type Stats = Awaited<ReturnType<Client["stats"]>>;
@@ -39,7 +39,7 @@ export function Account(props: {
         profile.set(value);
         name.set(value.user.name);
       },
-      "无法读取账号资料，请重试",
+      "读取资料失败，请重试",
     );
   }
   async function loadStats() {
@@ -49,7 +49,7 @@ export function Account(props: {
     }
     do {
       refreshStats = false;
-      await statsRequest.run((abort) => props.api.stats(abort), stats.set, "暂时无法读取数据一览");
+      await statsRequest.run((abort) => props.api.stats(abort), stats.set, "读取数据失败，请重试");
     } while (refreshStats && !lifetime.signal.aborted);
   }
   profileRequest.start(loadProfile);
@@ -120,20 +120,18 @@ export function Account(props: {
     <>
       {!isWeb || !trash() ? (
         <View class="gap-5">
-          <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
+          <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
             我的
           </Text>
-          <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+          <Surface class="gap-3 p-4">
             <Text role={headerRole} class="text-xl font-semibold">
               账号资料
             </Text>
-            {profileRequest.busy() ? (
-              <Text accessibilityLiveRegion="polite">正在读取账号资料…</Text>
-            ) : null}
+            {profileRequest.busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
             {profileRequest.error() ? (
               <View class="gap-2">
-                <Text role="alert">{profileRequest.error()}</Text>
-                <Action label="重试账号资料" onPress={loadProfile} />
+                <Feedback variant="error">{profileRequest.error()}</Feedback>
+                <Action label="重试资料" onPress={loadProfile} />
               </View>
             ) : null}
             <Each of={Array.of(profile()).filter((value) => value !== null)}>
@@ -165,26 +163,22 @@ export function Account(props: {
                         disabled={saving()}
                         primary
                       />
-                      {feedback() ? (
-                        <Text accessibilityLiveRegion="polite">{feedback()}</Text>
-                      ) : null}
-                      {saveError() ? <Text role="alert">{saveError()}</Text> : null}
+                      {feedback() ? <Feedback variant="success">{feedback()}</Feedback> : null}
+                      {saveError() ? <Feedback variant="error">{saveError()}</Feedback> : null}
                     </View>
                   )}
                 </View>
               )}
             </Each>
-          </View>
-          <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+          </Surface>
+          <Surface class="gap-3 p-4">
             <Text role={headerRole} class="text-xl font-semibold">
               数据一览
             </Text>
-            {statsRequest.busy() ? (
-              <Text accessibilityLiveRegion="polite">正在读取数据一览…</Text>
-            ) : null}
+            {statsRequest.busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
             {statsRequest.error() ? (
               <View class="gap-2">
-                <Text role="alert">{statsRequest.error()}</Text>
+                <Feedback variant="error">{statsRequest.error()}</Feedback>
                 <Action label="重试统计" onPress={loadStats} />
               </View>
             ) : null}
@@ -198,14 +192,14 @@ export function Account(props: {
                 </View>
               )}
             </Each>
-          </View>
-          <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+          </Surface>
+          <Surface class="gap-3 p-4">
             <Text role={headerRole} class="text-xl font-semibold">
               衣橱管理
             </Text>
             <Action label="回收站" onPress={openTrash} disabled={saving()} />
             <Action label="退出登录" onPress={props.onLogout} disabled={saving()} />
-          </View>
+          </Surface>
         </View>
       ) : null}
       {trash() ? (

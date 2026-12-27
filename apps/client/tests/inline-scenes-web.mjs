@@ -139,8 +139,8 @@ try {
   const mismatch = page.waitForResponse(sceneWrite);
   await button("创建并选用").click();
   assert.equal((await mismatch).status(), 409);
-  await expect(page.getByText("衣橱版本已变化。已保留输入，请核对场景后再创建。")).toBeVisible();
-  await expect(page.getByText("无法读取场景，已选场景会保留。")).toBeVisible();
+  await expect(page.getByText("衣橱已更新，已保留你的输入")).toBeVisible();
+  await expect(page.getByText("读取场景失败，已保留选择")).toBeVisible();
   await expect(field("场景名称")).toHaveValue("编辑旅行");
   await expect(field("品牌")).toHaveValue("填写中的品牌");
   await expect(button("创建并选用")).toBeDisabled();
@@ -157,7 +157,7 @@ try {
   assert.equal(afterScene.length, 1);
   assert.ok(!(await owned(itemPath)).item.sceneIds.includes(afterScene[0].id));
   await button("保存衣物").click();
-  await button("刷新版本并保留输入").click();
+  await button("刷新内容并保留输入").click();
   await expect(field("备注")).toHaveValue("两行草稿\n保留图片顺序");
   await button("保存衣物").click();
   await expect(heading("带场景的衬衫")).toBeVisible();
@@ -176,7 +176,7 @@ try {
     name: "核对前的另一端变更",
   });
   await button("保存衣物").click();
-  const refreshItem = button("刷新版本并保留输入");
+  const refreshItem = button("刷新内容并保留输入");
   await expect(refreshItem).toBeEnabled();
   await addScene("只存场景不关联");
   await expect(button("核对前的另一端变更")).toBeVisible();
@@ -199,7 +199,7 @@ try {
   };
   await page.route(sceneEndpoint, loseCreateResponseAndFirstRead);
   await button("创建并选用").click();
-  await expect(page.getByText("暂无法确认场景是否已创建，请重新核对。")).toBeVisible();
+  await expect(page.getByText("场景结果未确认，请重试")).toBeVisible();
   await expect(refreshItem).toBeDisabled();
   await button("核对创建结果").click();
   await expect(button("只存场景不关联")).toHaveAttribute("aria-pressed", "true");
@@ -208,7 +208,7 @@ try {
   assert.equal(sceneReads, 2);
   await page.unroute(sceneEndpoint, loseCreateResponseAndFirstRead);
   await button("返回衣物详情").click();
-  await button("放弃修改并返回").click();
+  await button("放弃并返回").click();
   const canceled = (await owned("/api/scenes")).scenes.filter(
     ({ name }) => name === "只存场景不关联",
   );

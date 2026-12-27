@@ -25,7 +25,7 @@ export function Trash(
         return { ...result, batches: [...prior.batches, ...result.batches] };
       },
       page.set,
-      "无法读取回收站，请重试",
+      "读取回收站失败，请重试",
     );
   }
   request.start(() => void load());
@@ -63,10 +63,10 @@ export function Trash(
           {page()?.batches.length === 0 ? <Text>回收站为空</Text> : null}
           {request.error() ? <Text role="alert">{request.error()}</Text> : null}
           {request.error() ? <Action label="重新读取回收站" onPress={() => load()} /> : null}
-          {request.busy() ? <Text accessibilityLiveRegion="polite">正在读取回收站…</Text> : null}
+          {request.busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
           <Each of={page()?.batches} key={(batch) => batch.id}>
             {(batch) => (
-              <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+              <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
                 <Text class="font-semibold">
                   {new Date(batch().createdAt).toLocaleDateString("zh-CN")}
                 </Text>
@@ -110,7 +110,7 @@ export function Trash(
           </Each>
           {page()?.nextCursor ? (
             <Action
-              label="加载更多删除批次"
+              label="加载更多"
               onPress={() => load(page()?.nextCursor)}
               disabled={request.busy()}
             />

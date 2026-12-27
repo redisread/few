@@ -3,7 +3,7 @@ import { Slider } from "nsh/base";
 import { LifecycleDialog } from "../lifecycle/dialog.tsx";
 import { type CropSettings, defaultCrop, landscapeAspect } from "../photo-crop.ts";
 import { photoRenderer } from "../platform.ts";
-import { Action, headerRole } from "../ui.tsx";
+import { Action, Feedback, headerRole } from "../ui.tsx";
 
 const ratios = [
   { label: "原比例", value: 0 },
@@ -109,7 +109,7 @@ export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }
       <Text role={headerRole} class="pt-4 text-xl font-semibold">
         裁剪与旋转
       </Text>
-      <View class="h-48 rounded-xl bg-[#E9ECE3]">
+      <View class="h-48 rounded-xl bg-[#f0f3f1]">
         {previewUrl() ? (
           <Image
             role="image"
@@ -120,10 +120,10 @@ export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }
           />
         ) : null}
       </View>
-      {!ready() && failure() !== settings() ? <Text>正在生成预览…</Text> : null}
+      {!ready() && failure() !== settings() ? <Text>请稍候…</Text> : null}
       {failure() === settings() ? (
         <View class="gap-2">
-          <Text role="alert">无法生成预览，请重试。</Text>
+          <Feedback variant="error">生成预览失败，请重试</Feedback>
           <Action label="重试预览" onPress={() => update({})} />
         </View>
       ) : null}
@@ -153,16 +153,16 @@ export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }
             step={step}
             disabled={applying()}
             trackClass="h-10 justify-center"
-            indicatorClass="h-1.5 rounded-full bg-[#CBCBC1]"
-            rangeClass="h-full rounded-full bg-[#234547]"
-            thumbClass="size-5 rounded-full border border-[#234547] bg-white"
+            indicatorClass="h-1.5 rounded-full bg-[#1a1d1f]"
+            rangeClass="h-full rounded-full bg-[#1a1d1f]"
+            thumbClass="size-5 rounded-full border border-[#1a1d1f] bg-white"
             onChange={({ value }) => {
               if (typeof value === "number") update({ [key]: value });
             }}
           />
         </View>
       ))}
-      {applyError() ? <Text role="alert">无法应用调整，请重试。</Text> : null}
+      {applyError() ? <Feedback variant="error">调整图片失败，请重试</Feedback> : null}
       <View class="flex-row flex-wrap gap-2">
         <Action
           label="旋转 90°"

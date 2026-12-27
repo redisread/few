@@ -5,7 +5,7 @@ import { ApiError, type Client, type OutfitFilter } from "../api.ts";
 import { LifecycleDialog } from "../lifecycle/dialog.tsx";
 import { type Navigation, observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
-import { Action, headerRole } from "../ui.tsx";
+import { Action, Feedback, headerRole, Surface } from "../ui.tsx";
 import { OutfitTrashPanel } from "./delete.tsx";
 import { OutfitEditor } from "./editor.tsx";
 import {
@@ -144,7 +144,7 @@ export function Outfits(
       if (kind === "copy") {
         const result = await props.api.copyOutfit(outfit.id, revision, abort);
         abort.throwIfAborted();
-        if (result.id === outfit.id) throw new ApiError(502, "副本编号无法确认");
+        if (result.id === outfit.id) throw new ApiError(502, "副本未确认，请重试");
         copyNeedsReview.set(false);
         if (screen() === initialView) await open(result.id);
         else await refreshActionView();
@@ -161,7 +161,7 @@ export function Outfits(
       if (isAccountError(cause)) {
         props.onAccountChange();
       } else if (cause instanceof ApiError && cause.code === mutationConflictCodes.revision) {
-        mutationNotice.set("衣橱已有更新，请核对最新穿搭后再操作。");
+        mutationNotice.set("衣橱已更新，请重新加载");
         await refreshActionView();
       } else if (!(cause instanceof ApiError) || cause.status >= 500) {
         if (kind === "copy") {
@@ -170,7 +170,7 @@ export function Outfits(
             await showList(true, "all");
           }
         } else {
-          mutationNotice.set("收藏操作的结果未确认，请核对当前收藏状态。");
+          mutationNotice.set("收藏结果未确认，请重试");
           await refreshActionView();
         }
       } else error.set(cause.message);
@@ -240,19 +240,15 @@ export function Outfits(
 
   return (
     <>
-      <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
+      <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
         穿搭
       </Text>
-      {error() ? (
-        <Text role="alert" class="text-[#9A332D]">
-          {error()}
-        </Text>
-      ) : null}
-      {mutationNotice() ? <Text role="alert">{mutationNotice()}</Text> : null}
+      {error() ? <Feedback variant="error">{error()}</Feedback> : null}
+      {mutationNotice() ? <Feedback variant="error">{mutationNotice()}</Feedback> : null}
       {copyNeedsReview() && !mutating() ? (
-        <Text role="alert">复制结果未确认。请先在「全部」穿搭核对是否已出现副本。</Text>
+        <Feedback variant="error">复制结果未确认，请到「全部」查看</Feedback>
       ) : null}
-      {mutating() ? <Text accessibilityLiveRegion="polite">正在更新穿搭…</Text> : null}
+      {mutating() ? <Text accessibilityLiveRegion="polite">保存中…</Text> : null}
       <Each of={Array.of(trashId()).filter((id) => id !== null)} key={(id) => id}>
         {(id) => (
           <LifecycleDialog title="移入回收站" role="dialog" busy={mutating()} onClose={closeTrash}>
@@ -286,7 +282,7 @@ export function Outfits(
           onSaved={open}
         />
       ) : screen().kind === "detail" ? (
-        <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-4">
+        <Surface class="gap-4 p-4">
           <Action label="返回穿搭列表" onPress={() => showList()} disabled={disabled()} />
           {detail() ? (
             <Each of={detailRows()} key={(entry) => entry.id}>
@@ -304,7 +300,7 @@ export function Outfits(
               )}
             </Each>
           ) : busy() ? (
-            <Text accessibilityLiveRegion="polite">正在读取穿搭…</Text>
+            <Text accessibilityLiveRegion="polite">请稍候…</Text>
           ) : (
             <Action
               label="重新读取穿搭"
@@ -315,7 +311,7 @@ export function Outfits(
               }}
             />
           )}
-        </View>
+        </Surface>
       ) : (
         <View class="gap-4">
           <View class="flex-row flex-wrap gap-2">
@@ -357,11 +353,11 @@ export function Outfits(
               }}
             </Each>
           </View>
-          {busy() ? <Text accessibilityLiveRegion="polite">正在读取穿搭…</Text> : null}
+          {busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
           {list()?.outfits.length === 0 ? <Text>此筛选暂无穿搭</Text> : null}
           <Each of={list()?.outfits} key={(outfit) => outfit.id}>
             {(outfit) => (
-              <View class="gap-2 rounded-2xl bg-[#FFFEF9] p-4">
+              <Surface class="gap-2 p-4">
                 <Action
                   label={outfit().name}
                   onPress={() => open(outfit().id)}
@@ -396,12 +392,12 @@ export function Outfits(
                     if (revision !== undefined) void act(kind, outfit(), revision);
                   }}
                 />
-              </View>
+              </Surface>
             )}
           </Each>
           {list()?.nextCursor ? (
             <Action
-              label="加载更多穿搭"
+              label="加载更多"
               onPress={() => load(filter(), list()?.nextCursor)}
               disabled={disabled()}
             />

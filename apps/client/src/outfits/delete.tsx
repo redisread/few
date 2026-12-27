@@ -10,7 +10,7 @@ export function OutfitTrashPanel(
   const preview = signal<Pick<Detail, "name" | "revision"> | null>(null);
   const missing = signal(false);
   const request = lifecycleRequest(props);
-  const uncertain = "移入回收站的结果未确认。请重新读取穿搭，或到回收站核对。";
+  const uncertain = "移入结果未确认，请重试";
 
   function load() {
     return request.run(
@@ -27,7 +27,7 @@ export function OutfitTrashPanel(
         preview.set(outfit);
         missing.set(outfit === null);
       },
-      "无法读取穿搭，请重试。",
+      "读取穿搭失败，请重试",
     );
   }
 
@@ -40,7 +40,7 @@ export function OutfitTrashPanel(
           return await props.api.deleteOutfit(props.id, outfit.revision, abort);
         } catch (cause) {
           if (cause instanceof ApiError && cause.status === 409) {
-            throw new ApiError(409, "衣橱已有更新。请重新读取穿搭，再确认移入回收站。");
+            throw new ApiError(409, "衣橱已更新，请重新加载");
           }
           if (cause instanceof ApiError && cause.status >= 500) {
             throw new ApiError(cause.status, uncertain);
@@ -57,17 +57,15 @@ export function OutfitTrashPanel(
   request.start(() => void load());
 
   return (
-    <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+    <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
       <Text role={headerRole} class="text-xl font-semibold">
         将这套穿搭移入回收站？
       </Text>
       <Text>成员衣物会留在衣橱。这套穿搭可从「我的」里的回收站恢复。</Text>
       {preview() ? <Text class="font-semibold">{preview()?.name}</Text> : null}
-      {request.busy() ? <Text accessibilityLiveRegion="polite">正在处理…</Text> : null}
+      {request.busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
       {request.error() ? <Text role="alert">{request.error()}</Text> : null}
-      {missing() ? (
-        <Text role="alert">这套穿搭已无法打开，请到「我的」里的回收站核对。</Text>
-      ) : null}
+      {missing() ? <Text role="alert">穿搭已移入回收站，请重试</Text> : null}
       {!preview() && !missing() && !request.busy() ? (
         <Action label="重新读取穿搭" onPress={load} />
       ) : null}

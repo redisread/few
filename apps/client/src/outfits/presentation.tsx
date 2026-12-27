@@ -24,9 +24,9 @@ export function OutfitStatusText(props: {
   clearedNames?: string[];
 }) {
   const tones = {
-    valid: "bg-[#DDEDE4] text-[#234C39]",
-    draft: "bg-[#F1E7D5] text-[#62481F]",
-    invalid: "bg-[#F2DFDA] text-[#802D29]",
+    valid: "bg-[#ddf2ec] text-[#234C39]",
+    draft: "bg-[#f0f3f1] text-[#454d52]",
+    invalid: "bg-[#fbe8e4] text-[#a43125]",
   };
   return (
     <View class="gap-1">
@@ -58,7 +58,7 @@ export function OutfitMembers(props: {
       {props.items.length === 0 ? <Text>尚未加入衣物</Text> : null}
       <Each of={groups()} key={(category) => category}>
         {(category) => (
-          <View class="gap-2 rounded-xl bg-[#F0F1E9] p-3">
+          <View class="gap-2 rounded-[10px] border-2 border-[#1a1d1f] bg-[#f0f3f1] p-3">
             <Text class="font-semibold">{categoryLabels[category()]}</Text>
             <Each
               of={props.items.filter((item) => item.category === category())}
@@ -98,7 +98,7 @@ export function OutfitPreview(props: OwnerProps & { items: OutfitItem[]; compact
     <View class="flex-row flex-wrap gap-2">
       <Each of={groups()} key={(group) => group.category}>
         {(group) => (
-          <View class="w-24 gap-1 overflow-hidden rounded-lg border border-[#D7DDD5] bg-[#F0F1E9] p-1">
+          <View class="w-24 gap-1 overflow-hidden rounded-lg border border-[#1a1d1f] bg-[#f0f3f1] p-1">
             {group().item.imageId && (!props.compact || firstImage() === group().item.id) ? (
               <OutfitImage
                 api={props.api}
@@ -108,7 +108,7 @@ export function OutfitPreview(props: OwnerProps & { items: OutfitItem[]; compact
                 thumbnail
               />
             ) : null}
-            <Text class="px-1 text-xs font-medium text-[#234547]">
+            <Text class="px-1 text-xs font-medium text-[#1a1d1f]">
               {categoryLabels[group().category]}
             </Text>
             {props.compact ? <Text class="px-1 text-xs">{group().item.name}</Text> : null}
@@ -162,7 +162,7 @@ export function OutfitImage(
           style={{ objectFit: "contain" }}
         />
       ) : unavailable() ? (
-        <Text class={props.thumbnail ? "text-xs" : undefined}>无法读取图片</Text>
+        <Text class={props.thumbnail ? "text-xs" : undefined}>图片不可用</Text>
       ) : null}
     </View>
   );

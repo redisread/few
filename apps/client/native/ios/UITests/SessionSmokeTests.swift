@@ -64,7 +64,7 @@ final class SessionSmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[accounts.privateItem].exists)
         tapButton("编辑穿搭", in: app)
         tapButton("移除 \(accounts.privateItem)", in: app)
-        tapButton("保存草稿", in: app)
+        tapButton("保存穿搭", in: app)
         XCTAssertTrue(app.staticTexts["尚未加入衣物"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts[accounts.privateItem].exists)
         signOut(app)

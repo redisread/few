@@ -86,7 +86,7 @@ export function createEditPhotos(
         }
       }
     } catch (cause) {
-      onError(cause, camera ? "无法拍照，请检查相机权限" : "无法读取图片，请重新选择");
+      onError(cause, camera ? "无法拍照，请检查权限" : "读取图片失败，请重试");
     } finally {
       if (!abort.aborted) onBusy(false);
     }
@@ -96,7 +96,7 @@ export function createEditPhotos(
     const source =
       photo.source ?? (photo.existingId ? await api.image(photo.existingId, abort) : null);
     abort.throwIfAborted();
-    if (!source) throw Error("无法读取原图");
+    if (!source) throw Error("读取原图失败，请重试");
     return source;
   }
 
@@ -122,7 +122,7 @@ export function createEditPhotos(
         apply: (jpeg, crop) => applyPhoto(photo, source, crop, jpeg),
       });
     } catch (cause) {
-      onError(cause, "无法读取原图，请重试");
+      onError(cause, "读取原图失败，请重试");
       if (!abort.aborted) onBusy(false);
     }
   }
@@ -136,7 +136,7 @@ export function createEditPhotos(
         : { ...photo.crop, aspect: photo.crop.aspect === 1 ? 0 : 1 };
       await applyPhoto(photo, source, crop, await renderPhoto(source, crop));
     } catch (cause) {
-      onError(cause, "无法调整图片，请重试");
+      onError(cause, "调整图片失败，请重试");
     } finally {
       if (!abort.aborted) onBusy(false);
     }
@@ -188,7 +188,7 @@ export function createEditPhotos(
     const ids = new Map(drafts.map((draft, index) => [draft.key, uploaded[index]]));
     return current.map((photo) => {
       const id = photo.draft ? ids.get(photo.key) : photo.existingId;
-      if (!id) throw Error("图片上传结果无法确认");
+      if (!id) throw Error("图片上传未完成，请重试");
       return id;
     });
   }
@@ -242,7 +242,7 @@ export function EditPhotos(props: {
   const preview = (photo: Photo) => photoPreview(photo, props.initialPreviews);
 
   return (
-    <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+    <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
       <Each of={photoCrop()} key={(draft) => draft}>
         {(draft) => <PhotoCropDialog draft={draft()} onClose={props.draft.closeCrop} />}
       </Each>

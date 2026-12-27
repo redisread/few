@@ -133,7 +133,7 @@ try {
   const conflict = deleted();
   await confirm.click();
   assert.equal((await conflict).status(), 409);
-  await expect(dialog.getByRole("alert")).toContainText("重新读取");
+  await expect(dialog.getByRole("alert")).toContainText("重新加载");
   await expect(confirm).toBeDisabled();
   await dialog.getByRole("button", { name: "重新读取穿搭", exact: true }).click();
   await expect(confirm).toBeEnabled();

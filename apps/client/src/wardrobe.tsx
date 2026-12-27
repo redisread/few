@@ -1,4 +1,9 @@
-import { categoryLabels, type GarmentTypeId, garmentTypes } from "@palette/api/garment-types";
+import {
+  categoryLabels,
+  type GarmentTypeId,
+  garmentTypes,
+  seasonLabels,
+} from "@palette/api/garment-types";
 import type { Scene } from "@palette/api/item-contracts";
 import { itemInputSchema } from "@palette/api/item-input";
 import { type ClearanceEntry, dispositionLabels } from "@palette/api/lifecycle";
@@ -21,10 +26,11 @@ import {
   observeAndroidBack,
   setItemDraftLocation,
 } from "./navigation.ts";
+import { statusLabels } from "./outfits/presentation.tsx";
 import { isAccountError, withOwner } from "./owner.ts";
 import { type CropSettings, defaultCrop } from "./photo-crop.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
-import { Action, Field, headerRole } from "./ui.tsx";
+import { Action, Feedback, Field, headerRole, Surface } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
 import { returnToPreviousWebPage } from "./web-navigation.js";
 
@@ -35,6 +41,102 @@ type HistoryLocation = { history: true; visit?: string };
 type WardrobeLocation = ItemLocation | HistoryLocation;
 type Destination = WardrobeLocation | "other-section";
 type Photo = UploadPhoto & { url: string; file: Blob; crop: CropSettings };
+type ListItem = ItemList["items"][number];
+type ItemImpact = Awaited<ReturnType<Client["itemImpact"]>>;
+
+function WardrobeCard(props: {
+  api: Client;
+  item: ListItem;
+  scenes: Scene[];
+  disabled: boolean;
+  onAccountChange: () => void;
+  onPress: () => void;
+}) {
+  const imageUrl = signal("");
+  const imageUnavailable = signal(false);
+  effect(() => {
+    const imageId = props.item.imageId;
+    const controller = new AbortController();
+    let source: string | undefined;
+    untracked(() => {
+      imageUrl.set("");
+      imageUnavailable.set(false);
+      if (!imageId) return;
+      void props.api
+        .image(imageId, controller.signal)
+        .then((blob) => {
+          controller.signal.throwIfAborted();
+          source = URL.createObjectURL(blob);
+          imageUrl.set(source);
+        })
+        .catch((cause) => {
+          if (controller.signal.aborted) return;
+          if (isAccountError(cause)) props.onAccountChange();
+          else imageUnavailable.set(true);
+        });
+    });
+    return () => {
+      controller.abort();
+      if (source) URL.revokeObjectURL(source);
+    };
+  });
+
+  const typeName = () => garmentTypes.find((type) => type.id === props.item.typeId)?.name ?? "衣物";
+  const itemScenes = () =>
+    props.scenes.filter((scene) => props.item.sceneIds.includes(scene.id)).slice(0, 2);
+  return (
+    <View class="relative">
+      <View class="absolute inset-0 translate-x-[3px] translate-y-[3px] rounded-[14px] bg-[#1a1d1f]" />
+      <View
+        role="button"
+        accessibilityLabel={props.item.name}
+        accessibilityState={{ disabled: props.disabled }}
+        onPress={() => {
+          if (!props.disabled) props.onPress();
+        }}
+        class="relative overflow-hidden rounded-[14px] border-2 border-[#1a1d1f] bg-white"
+        style={{ opacity: props.disabled ? 0.5 : 1 }}
+      >
+        <View class="h-36 items-center justify-center bg-[#e4effa]">
+          {imageUrl() ? (
+            <Image
+              role="image"
+              src={imageUrl()}
+              accessibilityLabel={props.item.name}
+              class="h-full w-full"
+              style={{ objectFit: "contain" }}
+            />
+          ) : imageUnavailable() ? (
+            <Text class="text-sm text-[#454d52]">图片不可用</Text>
+          ) : (
+            <Text class="text-lg font-semibold text-[#0c6d5d]">
+              {categoryLabels[props.item.category]}
+            </Text>
+          )}
+        </View>
+        <View class="gap-1 p-3">
+          <Text class="font-bold text-[#1a1d1f]">{props.item.name}</Text>
+          <Text class="text-sm text-[#454d52]">
+            {typeName()}
+            {props.item.brand ? ` · ${props.item.brand}` : ""}
+          </Text>
+          <View class="flex-row flex-wrap gap-1">
+            {props.item.seasons.map((season) => (
+              <Text class="rounded-full bg-[#f0f3f1] px-2 py-1 text-xs text-[#454d52]">
+                {seasonLabels[season]}
+              </Text>
+            ))}
+            {itemScenes().map((scene) => (
+              <Text class="rounded-full bg-[#ddf2ec] px-2 py-1 text-xs text-[#0c6d5d]">
+                {scene.name}
+              </Text>
+            ))}
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 const itemUuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const itemLink = new RegExp(`^#item=(${itemUuid})$`, "i");
@@ -90,6 +192,9 @@ export function Wardrobe(props: {
   const detail = signal<Item | null>(null);
   const detailScenes = signal<Scene[]>([]);
   const detailScenesLoading = signal(false);
+  const relatedOutfits = signal<ItemImpact["outfits"] | null>(null);
+  const relatedOutfitsLoading = signal(false);
+  const relatedOutfitsError = signal("");
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
   const itemId = signal("history" in initialLocation ? "" : initialLocation.id);
   const historyRecord = signal(
@@ -189,7 +294,7 @@ export function Wardrobe(props: {
         });
       }
     } catch (cause) {
-      notify(cause, "无法读取衣橱，请检查网络后重试");
+      notify(cause, "读取衣橱失败，请重试");
     } finally {
       busy.set(false);
     }
@@ -217,7 +322,7 @@ export function Wardrobe(props: {
     } catch (cause) {
       if (signal.aborted) return;
       if (isAccountError(cause)) props.onAccountChange();
-      else sceneError.set("无法读取场景，请重试");
+      else sceneError.set("读取场景失败，请重试");
     } finally {
       loadingScenes.set(false);
     }
@@ -236,6 +341,26 @@ export function Wardrobe(props: {
     }
   }
 
+  async function readRelatedOutfits(id: string, signal: AbortSignal) {
+    if (relatedOutfitsLoading()) return;
+    relatedOutfitsLoading.set(true);
+    relatedOutfitsError.set("");
+    try {
+      const result = await forOwner(() => props.api.itemImpact(id, signal), signal);
+      signal.throwIfAborted();
+      relatedOutfits.set(result.outfits);
+    } catch (cause) {
+      if (signal.aborted) return;
+      if (isAccountError(cause)) props.onAccountChange();
+      else
+        relatedOutfitsError.set(
+          cause instanceof ApiError ? cause.message : "读取关联穿搭失败，请重试",
+        );
+    } finally {
+      if (!signal.aborted) relatedOutfitsLoading.set(false);
+    }
+  }
+
   async function open(id: string, updateAddress = true, clearanceId?: string) {
     lifecycle.set(null);
     historyRecord.set(clearanceId);
@@ -244,6 +369,9 @@ export function Wardrobe(props: {
     read.abort();
     read = new AbortController();
     detailScenesLoading.set(false);
+    relatedOutfitsLoading.set(false);
+    relatedOutfitsError.set("");
+    relatedOutfits.set(null);
     const { signal } = read;
     for (const photo of privatePhotos()) release(photo.url);
     privatePhotos.set([]);
@@ -271,17 +399,18 @@ export function Wardrobe(props: {
           const current = await props.lifecycleApi.currentClearance(id, signal);
           signal.throwIfAborted();
           if (current.revision !== item.revision) {
-            error.set("衣橱版本已变化，请重新加载详情。");
+            error.set("衣橱已更新，请重新加载");
             return;
           }
           const entry = current.entries.find((value) => value.id === clearanceId);
           if (!entry) {
-            historyNotice.set("清理记录已变化，请从清理历史重新选择。");
+            historyNotice.set("记录已变化，请重新选择");
             return;
           }
           historyEntry.set(entry);
         }
         detail.set(item);
+        void readRelatedOutfits(item.id, signal);
         for (const imageId of item.imageIds) {
           const blob = await props.api.image(imageId, signal);
           signal.throwIfAborted();
@@ -293,8 +422,8 @@ export function Wardrobe(props: {
     } catch (cause) {
       if (signal.aborted) return;
       if (clearanceId && cause instanceof ApiError && cause.status === 404 && !detail()) {
-        historyNotice.set("衣物已不在清理历史中，可能已移入回收站。");
-      } else notify(cause, "无法读取衣物或私有图片，可以重新加载");
+        historyNotice.set("该衣物已不在清理历史中");
+      } else notify(cause, "读取衣物失败，请重试");
     }
   }
 
@@ -475,10 +604,7 @@ export function Wardrobe(props: {
         ]);
       }
     } catch (cause) {
-      notify(
-        cause,
-        camera ? "无法拍摄照片，请检查相机权限，或改用相册" : "无法读取图片，请选择另一张",
-      );
+      notify(cause, camera ? "无法拍照，请检查权限" : "读取图片失败，请重试");
     } finally {
       busy.set(false);
     }
@@ -521,7 +647,7 @@ export function Wardrobe(props: {
         : { ...photo.crop, aspect: photo.crop.aspect === 1 ? 0 : 1 };
       await applyPhoto(photo, await renderPhoto(photo.file, crop), crop);
     } catch (cause) {
-      notify(cause, "无法调整图片，已保留原图");
+      notify(cause, "调整图片失败，已保留原图");
     } finally {
       busy.set(false);
     }
@@ -569,9 +695,9 @@ export function Wardrobe(props: {
     } catch (cause) {
       if (submitted && (!(cause instanceof ApiError) || cause.status >= 500)) {
         saveUnknown.set(true);
-        notify(cause, "保存结果未知。请返回衣橱核查，避免重复提交");
+        notify(cause, "保存结果未确认，请返回衣橱查看");
       } else {
-        notify(cause, "操作中断，已确认上传的照片会保留，可重试保存");
+        notify(cause, "已上传的照片已保留，可重试保存");
       }
     } finally {
       busy.set(false);
@@ -653,16 +779,12 @@ export function Wardrobe(props: {
       </Each>
       {!editingItem() && (!isWeb || lifecycle() !== "history") ? (
         <View class="gap-5">
-          <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
+          <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
             我的衣橱
           </Text>
-          {error() ? (
-            <Text role="alert" class="text-[#9A332D]">
-              {error()}
-            </Text>
-          ) : null}
+          {error() ? <Feedback variant="error">{error()}</Feedback> : null}
           {editing() ? (
-            <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-4">
+            <View class="gap-4 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
               <Text role={headerRole} class="text-xl font-semibold">
                 录入衣物
               </Text>
@@ -768,7 +890,7 @@ export function Wardrobe(props: {
                 <View class="gap-2">
                   <Text>离开会丢弃此录入草稿。</Text>
                   <Action
-                    label="放弃草稿并返回"
+                    label="放弃并返回"
                     disabled={busy()}
                     onPress={() => {
                       const destination = requestedDestination;
@@ -796,7 +918,7 @@ export function Wardrobe(props: {
               ) : (
                 <View class="flex-row flex-wrap gap-2">
                   <Action
-                    label={busy() ? "处理中…" : "保存衣物"}
+                    label={busy() ? "请稍候…" : "保存衣物"}
                     onPress={save}
                     disabled={
                       busy() || confirmDiscard() || saveUnknown() || !!sceneDraft.uncertain()
@@ -812,96 +934,146 @@ export function Wardrobe(props: {
               )}
             </View>
           ) : itemId() ? (
-            <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
-              {historyRecord() ? (
-                <Action label="返回清理历史" onPress={returnToHistory} />
-              ) : (
-                <Action label="返回衣橱" onPress={() => open("")} />
-              )}
-              {historyNotice() ? (
-                <Text accessibilityLiveRegion="polite">{historyNotice()}</Text>
-              ) : null}
-              {detail() ? (
-                <View class="gap-2">
-                  <Text role={headerRole} class="text-xl font-semibold">
-                    {detail()?.name}
-                  </Text>
-                  <Each
-                    of={Array.of(historyEntry()).filter((entry) => entry !== null)}
-                    key={(entry) => entry.id}
-                  >
-                    {(entry) => (
-                      <View class="gap-2">
-                        <Text>
-                          {entry().clearedOn} · {dispositionLabels[entry().disposition]}
-                        </Text>
-                        {entry().reason ? <Text>{entry().reason}</Text> : null}
-                      </View>
-                    )}
-                  </Each>
-                  <Each
-                    of={Array.of(detail()).filter((item) => item !== null)}
-                    key={(item) => item.id}
-                  >
-                    {(item) => (
-                      <ItemFacts
-                        fields={itemFields(item())}
-                        scenes={detailScenes()}
-                        scenesLoading={detailScenesLoading()}
-                        onRetryScenes={() => {
-                          const { signal } = read;
-                          void forOwner(() => readDetailScenes(signal), signal).catch((cause) => {
-                            if (!signal.aborted) notify(cause, "无法读取衣物场景，请重试。");
-                          });
+            <View class="gap-4">
+              <Surface class="gap-3 p-4">
+                {historyRecord() ? (
+                  <Action label="返回清理历史" onPress={returnToHistory} />
+                ) : (
+                  <Action label="返回衣橱" onPress={() => open("")} />
+                )}
+                {historyNotice() ? (
+                  <Text accessibilityLiveRegion="polite">{historyNotice()}</Text>
+                ) : null}
+                {detail() ? (
+                  <View class="gap-2">
+                    <Text role={headerRole} class="text-xl font-semibold">
+                      {detail()?.name}
+                    </Text>
+                    <Each
+                      of={Array.of(historyEntry()).filter((entry) => entry !== null)}
+                      key={(entry) => entry.id}
+                    >
+                      {(entry) => (
+                        <View class="gap-2">
+                          <Text>
+                            {entry().clearedOn} · {dispositionLabels[entry().disposition]}
+                          </Text>
+                          {entry().reason ? <Text>{entry().reason}</Text> : null}
+                        </View>
+                      )}
+                    </Each>
+                    <Each
+                      of={Array.of(detail()).filter((item) => item !== null)}
+                      key={(item) => item.id}
+                    >
+                      {(item) => (
+                        <ItemFacts
+                          fields={itemFields(item())}
+                          scenes={detailScenes()}
+                          scenesLoading={detailScenesLoading()}
+                          onRetryScenes={() => {
+                            const { signal } = read;
+                            void forOwner(() => readDetailScenes(signal), signal).catch((cause) => {
+                              if (!signal.aborted) notify(cause, "读取场景失败，请重试");
+                            });
+                          }}
+                        />
+                      )}
+                    </Each>
+                  </View>
+                ) : null}
+                <Each of={privatePhotos()} key={(photo) => photo.id}>
+                  {(photo, index) => (
+                    <Image
+                      role="image"
+                      src={photo().url}
+                      accessibilityLabel={
+                        index() === 0 ? detail()?.name : `${detail()?.name} · 图片 ${index() + 1}`
+                      }
+                      class="h-64 w-full rounded-[10px] border-2 border-[#1a1d1f] bg-[#e4effa]"
+                      style={{ objectFit: "contain" }}
+                    />
+                  )}
+                </Each>
+                {detail() ? (
+                  <View class="gap-3 rounded-[10px] bg-[#f0f3f1] p-3">
+                    <Text role={headerRole} class="text-lg font-semibold">
+                      关联穿搭{relatedOutfits() ? ` · ${relatedOutfits()?.length}` : ""}
+                    </Text>
+                    {relatedOutfitsLoading() ? (
+                      <Text accessibilityLiveRegion="polite">请稍候…</Text>
+                    ) : null}
+                    {relatedOutfitsError() ? (
+                      <Feedback variant="error">{relatedOutfitsError()}</Feedback>
+                    ) : null}
+                    {!relatedOutfitsLoading() &&
+                    !relatedOutfitsError() &&
+                    relatedOutfits()?.length === 0 ? (
+                      <Text class="text-[#454d52]">还没有穿搭使用这件衣物。</Text>
+                    ) : null}
+                    <Each of={relatedOutfits() ?? []} key={(outfit) => outfit.id}>
+                      {(outfit) => (
+                        <View class="gap-1 rounded-[10px] border-2 border-[#1a1d1f] bg-white p-3">
+                          <View class="flex-row items-center justify-between gap-2">
+                            <Text class="min-w-0 flex-1 font-semibold">{outfit().name}</Text>
+                            <Text class="rounded-full bg-[#f0f3f1] px-2 py-1 text-xs text-[#454d52]">
+                              {statusLabels[outfit().status]}
+                            </Text>
+                          </View>
+                          <Text class="text-sm text-[#454d52]">{outfit().summary}</Text>
+                        </View>
+                      )}
+                    </Each>
+                    {relatedOutfitsError() ? (
+                      <Action
+                        label="重新读取关联穿搭"
+                        onPress={() => {
+                          const item = detail();
+                          if (item) void readRelatedOutfits(item.id, read.signal);
                         }}
                       />
-                    )}
-                  </Each>
-                  {!detail()?.cleared || historyEntry() ? (
-                    <Action
-                      label="编辑衣物"
-                      disabled={busy()}
-                      onPress={() => {
-                        const item = detail();
-                        if (item && (!item.cleared || historyEntry())) startItemEditor(item);
-                      }}
-                    />
+                    ) : null}
+                  </View>
+                ) : null}
+                {error() ? (
+                  <Action label="重新加载" onPress={() => open(itemId(), false, historyRecord())} />
+                ) : null}
+              </Surface>
+              {detail() ? (
+                <View class="gap-2">
+                  <View class="flex-row flex-wrap gap-2">
+                    {!detail()?.cleared || historyEntry() ? (
+                      <Action
+                        label="编辑衣物"
+                        onPress={() => {
+                          const item = detail();
+                          if (item) startItemEditor(item);
+                        }}
+                        disabled={busy()}
+                        pill
+                      />
+                    ) : null}
+                    {!historyRecord() ? (
+                      <>
+                        <Action
+                          label="清理衣物"
+                          onPress={() => lifecycle.set("clear")}
+                          disabled={busy()}
+                          pill
+                        />
+                        <Action
+                          label="移入回收站"
+                          onPress={() => lifecycle.set("delete")}
+                          disabled={busy()}
+                          pill
+                        />
+                      </>
+                    ) : null}
+                  </View>
+                  {!historyRecord() ? (
+                    <Text class="w-full text-[#454d52]">不用的衣物可清理，误录可移入回收站。</Text>
                   ) : null}
                 </View>
-              ) : null}
-              <Each of={privatePhotos()} key={(photo) => photo.id}>
-                {(photo, index) => (
-                  <Image
-                    role="image"
-                    src={photo().url}
-                    accessibilityLabel={
-                      index() === 0 ? detail()?.name : `${detail()?.name} · 图片 ${index() + 1}`
-                    }
-                    class="w-full h-64"
-                    style={{ objectFit: "contain" }}
-                  />
-                )}
-              </Each>
-              {detail() && !historyRecord() ? (
-                <View class="flex-row flex-wrap gap-2">
-                  <Action
-                    label="清理衣物"
-                    onPress={() => lifecycle.set("clear")}
-                    disabled={busy()}
-                  />
-                  <Action
-                    label="移入回收站"
-                    onPress={() => lifecycle.set("delete")}
-                    disabled={busy()}
-                  />
-                  <Text>不再使用的衣物可清理留档，误录的衣物可移入回收站。</Text>
-                </View>
-              ) : null}
-              {error() ? (
-                <Action
-                  label="重新加载详情"
-                  onPress={() => open(itemId(), false, historyRecord())}
-                />
               ) : null}
             </View>
           ) : (
@@ -942,19 +1114,36 @@ export function Wardrobe(props: {
                   onClear={() => applyQuery("", { seasons: [] })}
                 />
               </View>
-              {!list() && busy() ? (
-                <Text accessibilityLiveRegion="polite">正在读取衣橱…</Text>
-              ) : null}
+              {!list() && busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
               {!busy() && list()?.items.length === 0 ? (
-                <Text accessibilityLiveRegion="polite">
-                  {isFiltered() ? "没有符合条件的衣物" : "衣橱暂无衣物"}
-                </Text>
+                <View class="items-center gap-3 rounded-[14px] border-2 border-dashed border-[#1a1d1f] bg-[#f0f3f1] p-6">
+                  <Text role={headerRole} class="text-lg font-semibold">
+                    {isFiltered() ? "没有符合条件的衣物" : "衣橱暂无衣物"}
+                  </Text>
+                  <Text class="text-center text-[#454d52]">
+                    {isFiltered() ? "换个关键词或清除筛选" : "从第一件衣物开始整理"}
+                  </Text>
+                  {!isFiltered() ? (
+                    <Action label="录入第一件衣物" onPress={() => editing.set(true)} primary />
+                  ) : null}
+                </View>
               ) : null}
-              <Each of={list()?.items} key={(item) => item.id}>
-                {(item) => (
-                  <Action label={item().name} onPress={() => open(item().id)} disabled={busy()} />
-                )}
-              </Each>
+              {list()?.items.length ? (
+                <View class="grid grid-cols-2 gap-4">
+                  <Each of={list()?.items} key={(item) => item.id}>
+                    {(item) => (
+                      <WardrobeCard
+                        api={props.api}
+                        item={item()}
+                        scenes={scenes() ?? []}
+                        disabled={busy()}
+                        onAccountChange={props.onAccountChange}
+                        onPress={() => open(item().id)}
+                      />
+                    )}
+                  </Each>
+                </View>
+              ) : null}
               {list()?.nextCursor ? (
                 <Action
                   label="加载更多"

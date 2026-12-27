@@ -730,3 +730,81 @@
 - `nsh package apps/client --target web` 后用 Playwright 以 320×844 和 390×844 视口打开登录页，拦截 `get-session` 为未登录响应，仅用于本地视觉验证。两种宽度均无横向溢出，`scrollWidth` 与 `clientWidth` 相等。截图保存在 `tasks/screenshots/task11-auth-320.png` 和 `tasks/screenshots/task11-auth-390.png`。
 - 用 NSH 0.11.0 bundle、XcodeGen 和 `xcodebuild ... -configuration Release-Production -destination 'platform=iOS Simulator,name=iPhone 18 Pro' ... build CODE_SIGNING_ALLOWED=NO` 构建成功，并在 iPhone 18 Pro iOS 27.0 模拟器安装启动。模拟器截图 `tasks/screenshots/task11-ios-login.png` 记录了实际宿主的会话锁定页和新的品牌/硬投影/反馈色块样式。该次生产会话请求失败，因此没有把它计为生产登录页成功证据，也没有进行生产写入。另以 `Debug-Local` + 隔离本地 mock API 尝试生成已登录底部导航实拍，但模拟器网络未连到本机 mock，故不伪造 iOS 导航截图；Web 390px 已生成 `tasks/screenshots/task11-nav-web-390.png`，并确认四个 SVG 图标实际渲染。修复选中态响应后，账号页截图 `tasks/screenshots/task11-nav-web-account-390.png` 显示「我的」胶囊正确高亮，证明导航高亮随页面变化。
 - 本批未部署、未创建生产账号、未写入生产数据；任务 #12 依赖本任务共享 token 与组件，待本任务独立 PR 复审后再继续。
+
+## NSH mobile 业务页视觉与文案对齐（任务 #12，2026-12-27）
+
+- 基于已合并 main `5d51712` 开始，范围仅 `apps/client`。复用任务 #11 的 `Action` / `Field` / `Feedback` / `Brand` / `Screen` 组件，不修改 `apps/web`、业务 API 或认证流程。
+- 衣橱列表改为两列白卡，包含图片或浅蓝占位区、名称、类型/品牌和季节/场景标签。详情使用白卡主图、属性网格、关联穿搭区块和卡片外底部胶囊操作栏。编辑表单按必填字段与「补充可选信息」分区，颜色和场景选择沿用胶囊控件。穿搭、清理历史、回收站、统计和我的页面复用相同的白卡、浅色辅助区和硬投影。
+- 业务卡片统一为白底、2px 墨色边框、14px 圆角和 3px 硬投影。筛选、属性和辅助区使用 `#f0f3f1`、10px 圆角和墨色描边。主按钮、选中筛选项和场景/季节标签使用 Web 对齐的胶囊形态。长场景名和详情说明在 320px 下限制在视口内。
+- 用户可见文案统一为短句与结果先行，读取状态使用「请稍候…」，保存状态使用「保存中…」，读取/保存错误采用「读取…失败，请重试」/「保存失败，请重试」。并发冲突、保存结果未确认、图片不可用和危险操作仍保留必要后果与核对路径。Web、原生和客户端单测断言已同步。
+- 编辑衣物与穿搭的保存操作仍随正文末尾滚动显示，没有伪造固定底部栏：`Screen` 当前把业务内容置于 NSH `Scroll`，共享层没有已验证的 sticky/fixed 原语；强行绝对定位会遮挡输入并破坏原生安全区。本轮保留既有滚动保存行为，避免改变表单交互和状态流程。
+
+### 文案前后对照
+
+| 页面/状态 | 原文 | 新文案 |
+| --- | --- | --- |
+| 衣橱读取失败 | 无法读取衣橱，请检查网络后重试 | 读取衣橱失败，请重试 |
+| 衣橱图片读取失败 | 无法读取图片，请选择另一张 | 读取图片失败，请重试 |
+| 账号资料读取失败 | 无法读取账号资料，请重试 | 读取资料失败，请重试 |
+| 账号数据读取失败 | 暂时无法读取数据一览 | 读取数据失败，请重试 |
+| 账号重试 | 重试账号资料 | 重试资料 |
+| 清理历史读取失败 | 无法读取清理历史，请重试 | 读取清理历史失败，请重试 |
+| 穿搭读取失败 | 读取穿搭失败，请重试。 | 读取穿搭失败，请重试 |
+| 统计读取失败 | 暂时无法读取衣橱统计 | 读取统计失败，请重试 |
+| 保存结果不确定 | 保存结果未知。请返回衣橱核查，避免重复提交 | 保存结果未确认，请返回衣橱查看 |
+| 穿搭保存结果不确定 | 保存结果未知。请返回穿搭查看，避免重复提交 | 保存结果未确认，请返回穿搭查看 |
+| 编辑并发冲突 | 衣橱版本已变化，当前输入已保留。请重新核对。 | 衣橱已更新，已保留你的输入 |
+| 状态并发冲突 | 该衣物已清理，当前输入已保留。请返回详情核对。 | 衣物状态已更新，已保留你的输入 |
+| 清理记录变化 | 清理记录已变化，当前输入已保留。请返回详情核对。 | 记录已变化，请重新选择 |
+| 衣物类型冲突 | 衣橱已有更新，请先刷新版本。 | 衣橱已更新，请重新加载 |
+| 图片冲突 | 图片槽位已变化，当前输入已保留，请重新保存。 | 图片已更新，请重试保存 |
+| 图片不可用 | 部分旧图已不可用，请移除或替换后保存。 | 图片不可用，请替换后保存 |
+| 原图读取 | 无法读取原图，请重试 | 读取原图失败，请重试 |
+| 图片上传结果 | 图片上传结果无法确认 | 图片上传未完成，请重试 |
+| 图片调整 | 无法调整图片，请重试 | 调整图片失败，请重试 |
+| 场景读取 | 无法读取场景，已选场景会保留。 | 读取场景失败，已保留选择 |
+| 场景创建结果 | 暂无法确认场景是否已创建，请重新核对。 | 场景结果未确认，请重试 |
+| 场景版本冲突 | 衣橱版本已变化。已保留输入，请核对场景后再创建。 | 衣橱已更新，已保留你的输入 |
+| 场景加载/名称加载 | 正在读取场景… / 正在读取场景名称… | 请稍候… |
+| 图片预览 | 正在生成预览… | 请稍候… |
+| 图片预览失败 | 无法生成预览，请重试。 | 生成预览失败，请重试 |
+| 场景/图片处理 | 正在处理… / 处理中… | 请稍候… |
+| 类型变更 | 确认类型变更并保存 | 保存类型 |
+| 场景操作 | 取消新增场景 | 取消 |
+| 编辑退出 | 放弃修改并返回 / 继续编辑衣物 | 放弃并返回 / 继续编辑 |
+| 编辑刷新 | 重新加载详情 / 核对最新版本 | 重新加载 / 读取最新内容 |
+| 穿搭草稿 | 保存穿搭（草稿状态） | 保存草稿 |
+| 穿搭保存状态 | 保存穿搭按钮在提交时仍显示完整操作文案 | 忙碌时显示「请稍候…」；列表变更提示使用「保存中…」 |
+| 穿搭并发冲突 | 另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本 | 穿搭已更新，已保留你的输入 |
+| 收藏结果 | 收藏操作的结果未确认，请核对当前收藏状态。 | 收藏结果未确认，请重试 |
+| 复制结果 | 复制结果未确认。请先在「全部」穿搭核对是否已出现副本。 | 复制结果未确认，请到「全部」查看 |
+| 副本编号 | 副本编号无法确认 | 副本未确认，请重试 |
+| 穿搭删除结果 | 移入回收站的结果未确认。请重新读取穿搭，或到回收站核对。 | 移入结果未确认，请重试 |
+| 删除缺失穿搭 | 这套穿搭已无法打开，请到「我的」里的回收站核对。 | 穿搭已移入回收站，请重试 |
+| 恢复计划 | 无法读取恢复计划，请重试 / 重新读取恢复计划 | 读取恢复计划失败，请重试 / 重新读取计划 |
+| 恢复返回 | 返回回收站并刷新 | 返回回收站 |
+| 加载更多 | 加载更多穿搭 / 加载更多衣物 / 加载更多清理记录 | 加载更多 |
+| 日期校验 | 请输入有效日期（YYYY-MM-DD），开始日期不能晚于结束日期。 | 请检查清理起止日期，开始日期不能晚于结束日期。 |
+| 忙碌状态 | 正在读取衣橱… / 正在读取统计… | 请稍候… |
+
+### 视觉与运行证据
+
+- 衣橱列表、衣物详情、衣物编辑、穿搭列表、穿搭编辑、清理历史、回收站、恢复、统计和我的页面均已在本地 NSH Web 以 320×844 与 390×844 视口截图。截图文件如下。
+  - `tasks/screenshots/task12-wardrobe-list-320.png`、`tasks/screenshots/task12-wardrobe-list-390.png`
+  - `tasks/screenshots/task12-item-detail-320.png`、`tasks/screenshots/task12-item-detail-390.png`
+  - `tasks/screenshots/task12-item-edit-320.png`、`tasks/screenshots/task12-item-edit-390.png`
+  - `tasks/screenshots/task12-outfits-list-320.png`、`tasks/screenshots/task12-outfits-list-390.png`
+  - `tasks/screenshots/task12-outfit-edit-320.png`、`tasks/screenshots/task12-outfit-edit-390.png`
+  - `tasks/screenshots/task12-clearance-history-320.png`、`tasks/screenshots/task12-clearance-history-390.png`
+  - `tasks/screenshots/task12-trash-320.png`、`tasks/screenshots/task12-trash-390.png`
+  - `tasks/screenshots/task12-restore-320.png`、`tasks/screenshots/task12-restore-390.png`
+  - `tasks/screenshots/task12-stats-320.png`、`tasks/screenshots/task12-stats-390.png`
+  - `tasks/screenshots/task12-account-320.png`、`tasks/screenshots/task12-account-390.png`
+- `nsh check apps/client`：通过。
+- `nsh test apps/client`：1/1 通过。
+- `node --test apps/client/tests/client.unit.mjs`：30/30 通过。
+- 本地业务 Web 回归通过：`web-smoke`、`wardrobe-search-web`、`outfits-web`、`outfit-recent-web`、`outfit-crop-web`、`outfit-actions-web`、`outfit-trash-web`、`lifecycle-web`、`account-web`、`item-edit-web`、`inline-scenes-web`、`cleared-item-edit-web`、`photo-crop-web` 和 `stats-web`。
+- 本轮恢复清理历史详情编辑语义后，重新打包并单独运行 `cleared-item-edit-web.mjs`：通过（清理历史编辑、读回与取消、照片与穿搭、并发状态、换号与深链接隔离）。
+- `pnpm check`：31 个 Vitest 文件 / 81 项测试全部通过；架构检查、类型检查、Biome、生产构建和 Wrangler deploy dry-run 全部通过。
+- Android 真机和 iOS 业务页实拍仍待具备对应本地运行环境后独立验收补充。
+- 本批未部署、未创建生产账号、未写入生产数据。

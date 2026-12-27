@@ -455,7 +455,7 @@ test("reports a rejected type-change contract as not submitted", async () => {
   }));
   await assert.rejects(
     api.updateItem(id, 9, { name: "衬衫", typeId: "bottom_trousers" }, resolutions),
-    { status: 422, message: /未提交保存/ },
+    { status: 422, message: /已保留你的输入/ },
   );
   assert.equal(called, false);
 });

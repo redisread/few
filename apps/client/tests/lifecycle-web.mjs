@@ -93,9 +93,9 @@ try {
   );
   await button("确认清理").click();
   await conflict;
-  await button("重新读取并确认影响").waitFor();
+  await button("重新读取影响").waitFor();
   assert.equal(await button("确认清理").count(), 0);
-  await button("重新读取并确认影响").click();
+  await button("重新读取影响").click();
   await text("关联 1 套穿搭，清理后新增失效 1 套。").waitFor();
   await reason.waitFor();
   assert.equal(await reason.inputValue(), "尺码不合");
@@ -159,7 +159,7 @@ try {
   );
   await button("确认恢复").click();
   await restoreConflict;
-  await button("重新读取恢复计划").click();
+  await button("重新读取计划").click();
   await button("确认恢复").click();
   await text("部分恢复完成").waitFor();
   await button("完成").click();
@@ -202,7 +202,7 @@ try {
   await restoreRepeated.click();
   await text("回收站已发生变化，请重新选择要恢复的记录。").waitFor();
   assert.equal(await button("确认恢复").count(), 0);
-  await button("返回回收站并刷新").click();
+  await button("返回回收站").click();
   await restoreRepeated.click();
   await button("确认恢复").click();
   await text("恢复完成").waitFor();

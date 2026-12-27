@@ -41,7 +41,7 @@ export function ItemActionPanel(
     return request.run(
       (abort) => props.api.itemImpact(props.id, abort),
       impact.set,
-      "无法读取影响，请重试",
+      "读取影响失败，请重试",
     );
   }
   function matchesClearance(plan: ItemImpact) {
@@ -68,7 +68,7 @@ export function ItemActionPanel(
         return props.api.clearItem(props.id, input, abort);
       },
       props.onDone,
-      "操作结果未确认，请重新读取影响",
+      "操作结果未确认，请重试",
       () => impact.set(null),
     );
   }
@@ -81,7 +81,7 @@ export function ItemActionPanel(
         reason: reason(),
       }).success
     ) {
-      invalid.set("请按 YYYY-MM-DD 输入有效的清理日期，原因最多 1000 字。");
+      invalid.set("请检查清理日期，原因最多 1000 字");
       return;
     }
     invalid.set("");
@@ -91,14 +91,14 @@ export function ItemActionPanel(
   request.start(() => void preview());
 
   return (
-    <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+    <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
       <Text role={headerRole} class="text-xl font-semibold">
         {headings[props.action]}
       </Text>
       {request.error() || invalid() ? (
         <Text role="alert">{request.error() || invalid()}</Text>
       ) : null}
-      {request.busy() ? <Text accessibilityLiveRegion="polite">正在处理…</Text> : null}
+      {request.busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
       <Each of={Array.of(impact()).filter((row) => row !== null)}>
         {(row) => (
           <View class="gap-3">
@@ -174,9 +174,7 @@ export function ItemActionPanel(
           </View>
         )}
       </Each>
-      {!impact() && !request.busy() ? (
-        <Action label="重新读取并确认影响" onPress={preview} />
-      ) : null}
+      {!impact() && !request.busy() ? <Action label="重新读取影响" onPress={preview} /> : null}
       <Action label="取消" onPress={props.onBack} disabled={request.busy()} />
     </View>
   );

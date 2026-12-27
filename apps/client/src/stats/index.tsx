@@ -17,7 +17,7 @@ import {
   statsLocation,
 } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
-import { Action, Field, headerRole } from "../ui.tsx";
+import { Action, Feedback, Field, headerRole, Surface } from "../ui.tsx";
 import { Distribution } from "./distribution.tsx";
 
 const presets = [
@@ -26,7 +26,7 @@ const presets = [
   { label: "近90天", days: 90 },
 ] as const;
 
-const invalidRange = "请输入有效日期（YYYY-MM-DD），开始日期不能晚于结束日期。";
+const invalidRange = "请检查清理起止日期，开始日期不能晚于结束日期。";
 
 function rangeStart(days: number) {
   const date = new Date();
@@ -56,10 +56,10 @@ function WardrobeSummary(props: { data: WardrobeStats; onAddItem: () => void }) 
       <View class="flex-row flex-wrap gap-2">
         <Each of={metrics(data())} key={(metric) => metric.label}>
           {(metric) => (
-            <View class="min-w-28 flex-1 gap-1 rounded-xl bg-[#FFFEF9] p-3">
-              <Text class="text-[#526161]">{metric().label}</Text>
-              <Text class="text-xl font-semibold text-[#263032]">{metric().value}</Text>
-            </View>
+            <Surface class="min-w-28 flex-1 gap-1 p-3">
+              <Text class="text-[#454d52]">{metric().label}</Text>
+              <Text class="text-xl font-semibold text-[#1a1d1f]">{metric().value}</Text>
+            </Surface>
           )}
         </Each>
       </View>
@@ -103,8 +103,8 @@ function WardrobeSummary(props: { data: WardrobeStats; onAddItem: () => void }) 
         total={data().current.count}
       />
       <Distribution title="场景分布" rows={data().current.byScene} total={data().current.count} />
-      <Text class="text-sm text-[#526161]">季节与场景支持多选，各项数量相加可能超过衣物总数。</Text>
-      <View class="gap-2 rounded-2xl bg-[#FFFEF9] p-4">
+      <Text class="text-sm text-[#454d52]">季节与场景支持多选，各项数量相加可能超过衣物总数。</Text>
+      <View class="gap-2 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
         <Text role={headerRole} class="text-lg font-semibold">
           价格统计
         </Text>
@@ -121,7 +121,7 @@ function WardrobeSummary(props: { data: WardrobeStats; onAddItem: () => void }) 
         <Text>
           {data().current.pricedCount} / {data().current.count} 件已填写
         </Text>
-        <Text class="text-sm text-[#526161]">
+        <Text class="text-sm text-[#454d52]">
           {data().current.count - data().current.pricedCount} 件未填写价格，不计为 0 元。
         </Text>
       </View>
@@ -163,7 +163,7 @@ export function Stats(props: {
     } catch (cause) {
       if (abort.aborted) return;
       if (isAccountError(cause)) props.onAccountChange();
-      else error.set(cause instanceof ApiError ? cause.message : "暂时无法读取衣橱统计");
+      else error.set(cause instanceof ApiError ? cause.message : "读取统计失败，请重试");
     } finally {
       if (!abort.aborted) busy.set(false);
     }
@@ -240,10 +240,10 @@ export function Stats(props: {
 
   return (
     <>
-      <Text role={headerRole} class="text-2xl font-semibold text-[#263032]">
+      <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
         衣橱统计
       </Text>
-      {!result() && busy() ? <Text accessibilityLiveRegion="polite">正在读取统计…</Text> : null}
+      {!result() && busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
       <Each of={valueRows(result())} key={() => "overview"}>
         {(data) => <WardrobeSummary data={data()} onAddItem={() => props.onAddItem(query())} />}
       </Each>
@@ -251,7 +251,7 @@ export function Stats(props: {
         <Text role={headerRole} class="text-xl font-semibold">
           清理回顾
         </Text>
-        <Text class="text-[#526161]">统计当前已清理且未删除的衣物，恢复后会退出此统计。</Text>
+        <Text class="text-[#454d52]">统计当前已清理且未删除的衣物，恢复后会退出此统计。</Text>
         <View class="flex-row flex-wrap gap-2">
           <Each of={presets} key={(preset) => preset.days}>
             {(preset) => (
@@ -283,16 +283,14 @@ export function Stats(props: {
             <Action label="筛选清理日期" onPress={submit} />
           </View>
         ) : null}
-        {dateError() ? <Text role="alert">{dateError()}</Text> : null}
+        {dateError() ? <Feedback variant="error">{dateError()}</Feedback> : null}
         {error() ? (
           <View class="gap-2">
-            <Text role="alert">{error()}</Text>
+            <Feedback variant="error">{error()}</Feedback>
             <Action label="重试统计" onPress={() => load(query())} />
           </View>
         ) : null}
-        {result() && busy() ? (
-          <Text accessibilityLiveRegion="polite">正在更新清理统计…</Text>
-        ) : null}
+        {result() && busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
         {clearances() ? (
           <View class="gap-3">
             {!clearancesPending() ? (
@@ -322,7 +320,7 @@ export function Stats(props: {
       </View>
       <Each of={valueRows(result())} key={() => "outfits"}>
         {(data) => (
-          <View class="gap-3 rounded-2xl bg-[#FFFEF9] p-4">
+          <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
             <Text role={headerRole} class="text-lg font-semibold">
               穿搭概览
             </Text>
@@ -332,7 +330,7 @@ export function Stats(props: {
               <Text>草稿 {data().outfits.draft} 套</Text>
               <Text>收藏 {data().outfits.favorite} 套</Text>
             </View>
-            <Text class="text-sm text-[#526161]">收藏包含失效穿搭，已删除内容不计入。</Text>
+            <Text class="text-sm text-[#454d52]">收藏包含失效穿搭，已删除内容不计入。</Text>
           </View>
         )}
       </Each>

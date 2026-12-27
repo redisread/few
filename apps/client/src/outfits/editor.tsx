@@ -10,7 +10,7 @@ import { observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
 import { type CropSettings, defaultCrop } from "../photo-crop.ts";
 import { capturePhoto, isWeb, renderPhoto } from "../platform.ts";
-import { Action, Field, headerRole } from "../ui.tsx";
+import { Action, Feedback, Field, headerRole } from "../ui.tsx";
 import { MAX_PHOTO_BYTES, type UploadPhoto, uploadPhotos } from "../upload.ts";
 import { type ItemPage, OutfitPicker, type SelectionFilters } from "./picker.tsx";
 import {
@@ -31,7 +31,7 @@ type QuickReplacement = {
   candidateId: string;
   canceled: boolean;
 };
-const modifiedElsewhere = "另一处已修改这套穿搭。当前输入仍在，请返回详情查看最新版本";
+const modifiedElsewhere = "穿搭已更新，已保留你的输入";
 
 function sameItems(left: OutfitItem[], right: OutfitItem[]) {
   return left.length === right.length && left.every((item, index) => item.id === right[index]?.id);
@@ -173,7 +173,7 @@ export function OutfitEditor(
       observedRevision < acceptedRevision
     ) {
       recentRefresh.update((value) => value + 1);
-      return "衣橱已更新，正在重新读取最近衣物";
+      return "衣橱已更新，请稍候…";
     }
     const selected = items();
     if (selected.some(({ id }) => id === item.id)) {
@@ -236,7 +236,7 @@ export function OutfitEditor(
       }
       setPhoto({ key: crypto.randomUUID(), bytes, url: URL.createObjectURL(jpeg) });
     } catch (cause) {
-      showError(cause, camera ? "无法拍摄效果图，请检查相机权限" : "无法读取效果图，请选择另一张");
+      showError(cause, camera ? "无法拍摄效果图，请检查权限" : "读取效果图失败，请重新选择");
     } finally {
       busy.set(false);
     }
@@ -271,7 +271,7 @@ export function OutfitEditor(
         },
       });
     } catch (cause) {
-      showError(cause, "无法读取效果图，请重试");
+      showError(cause, "读取效果图失败，请重试");
     } finally {
       busy.set(false);
     }
@@ -322,7 +322,7 @@ export function OutfitEditor(
       async function readCandidate(id: string) {
         try {
           const latest = await props.api.outfitCandidate(id, abort);
-          if (latest.revision !== currentRevision) throw new Error("衣物版本在核对时变化");
+          if (latest.revision !== currentRevision) throw new Error("衣物已更新，请重新选择");
           return latest;
         } catch (cause) {
           if (cause instanceof ApiError && cause.status === 404) return null;
@@ -382,7 +382,7 @@ export function OutfitEditor(
         error.set("部分新选衣物已不可用，请移除后重新选择");
       }
     } catch (cause) {
-      showError(cause, "无法核对最新版本，请重试");
+      showError(cause, "读取最新内容失败，请重试");
     } finally {
       busy.set(false);
     }
@@ -435,7 +435,7 @@ export function OutfitEditor(
       if (abort.aborted) return;
       if (submitted && cause instanceof ApiError && cause.code === mutationConflictCodes.revision) {
         saveState.set("stale");
-        error.set("衣橱已有更新。修改内容已保留，请先核对版本");
+        error.set("衣橱已更新，已保留你的输入");
       } else if (
         submitted &&
         cause instanceof ApiError &&
@@ -446,8 +446,8 @@ export function OutfitEditor(
         error.set(cause.message);
       } else if (submitted && (!(cause instanceof ApiError) || cause.status >= 500)) {
         saveState.set("unknown");
-        error.set("保存结果未知。请返回穿搭查看，避免重复提交");
-      } else showError(cause, "保存未完成，当前输入已保留，可以重试");
+        error.set("保存结果未确认，请返回穿搭查看");
+      } else showError(cause, "保存失败，请重试");
     } finally {
       busy.set(false);
     }
@@ -462,7 +462,7 @@ export function OutfitEditor(
   );
 
   return (
-    <View class="gap-4 rounded-2xl bg-[#FFFEF9] p-4">
+    <View class="gap-4 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
       <Text role={headerRole} class="text-xl font-semibold">
         {original ? "编辑穿搭" : "新建穿搭"}
       </Text>
@@ -541,32 +541,24 @@ export function OutfitEditor(
           <Action label="移除效果图" onPress={() => setPhoto(null)} disabled={disabled()} />
         ) : null}
       </View>
-      {saveState() === "changed" ? (
-        <Text role="alert" class="text-[#9A332D]">
-          {modifiedElsewhere}
-        </Text>
-      ) : null}
-      {error() ? (
-        <Text role="alert" class="text-[#9A332D]">
-          {error()}
-        </Text>
-      ) : null}
+      {saveState() === "changed" ? <Feedback variant="error">{modifiedElsewhere}</Feedback> : null}
+      {error() ? <Feedback variant="error">{error()}</Feedback> : null}
       {replacementReview().length ? (
-        <Text class="text-[#9A332D]">请完成快捷替换后再保存。</Text>
+        <Feedback variant="error">请完成快捷替换后再保存</Feedback>
       ) : null}
       {confirm() ? (
         <View class="gap-2">
           <Text>离开会放弃本次未保存的修改。</Text>
-          <Action label="放弃修改并返回" onPress={props.onCancel} />
+          <Action label="放弃并返回" onPress={props.onCancel} />
           <Action label="继续编辑" onPress={() => confirm.set(false)} />
         </View>
       ) : (
         <View class="flex-row flex-wrap gap-2">
           {saveState() === "stale" ? (
-            <Action label="核对最新版本" onPress={verifyRevision} disabled={busy()} />
+            <Action label="读取最新内容" onPress={verifyRevision} disabled={busy()} />
           ) : null}
           <Action
-            label={busy() ? "处理中…" : inspection().status === "draft" ? "保存草稿" : "保存穿搭"}
+            label={busy() ? "请稍候…" : inspection().status === "draft" ? "保存草稿" : "保存穿搭"}
             disabled={!canSave()}
             onPress={save}
             primary
