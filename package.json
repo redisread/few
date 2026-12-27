@@ -36,7 +36,7 @@
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.12",
     "@cf-wasm/photon": "0.4.0",
-    "better-auth": "1.7.12",
+    "better-auth": "1.7.16",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cn": "^0.5.0",
@@ -71,13 +71,13 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",
-    "auth": "1.7.12",
+    "auth": "1.7.16",
     "drizzle-kit": "0.31.11",
     "shadcn": "4.22.1",
     "sharp": "0.35.5",
     "tailwindcss": "4.3.3",
     "typescript": "7.0.2",
-    "vite": "8.3.5",
+    "vite": "8.3.7",
     "vitest": "5.0.5",
     "wrangler": "4.152.0"
   }

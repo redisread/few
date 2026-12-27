@@ -13,7 +13,7 @@
   "dependencies": {
     "@better-auth/expo": "1.7.12",
     "@palette/api": "workspace:*",
-    "better-auth": "1.7.12",
+    "better-auth": "1.7.16",
     "expo": "58.0.21",
     "expo-constants": "~58.0.14",
     "expo-dev-client": "~58.0.17",
