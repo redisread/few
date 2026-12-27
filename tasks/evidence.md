@@ -804,6 +804,7 @@
 - `nsh test apps/client`：1/1 通过。
 - `node --test apps/client/tests/client.unit.mjs`：30/30 通过。
 - 本地业务 Web 回归通过：`web-smoke`、`wardrobe-search-web`、`outfits-web`、`outfit-recent-web`、`outfit-crop-web`、`outfit-actions-web`、`outfit-trash-web`、`lifecycle-web`、`account-web`、`item-edit-web`、`inline-scenes-web`、`cleared-item-edit-web`、`photo-crop-web` 和 `stats-web`。
+- 本轮恢复清理历史详情编辑语义后，重新打包并单独运行 `cleared-item-edit-web.mjs`：通过（清理历史编辑、读回与取消、照片与穿搭、并发状态、换号与深链接隔离）。
 - `pnpm check`：31 个 Vitest 文件 / 81 项测试全部通过；架构检查、类型检查、Biome、生产构建和 Wrangler deploy dry-run 全部通过。
 - Android 真机和 iOS 业务页实拍仍待具备对应本地运行环境后独立验收补充。
 - 本批未部署、未创建生产账号、未写入生产数据。

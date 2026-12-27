@@ -995,52 +995,54 @@ export function Wardrobe(props: {
                     />
                   )}
                 </Each>
-                <View class="gap-3 rounded-[10px] bg-[#f0f3f1] p-3">
-                  <Text role={headerRole} class="text-lg font-semibold">
-                    关联穿搭{relatedOutfits() ? ` · ${relatedOutfits()?.length}` : ""}
-                  </Text>
-                  {relatedOutfitsLoading() ? (
-                    <Text accessibilityLiveRegion="polite">请稍候…</Text>
-                  ) : null}
-                  {relatedOutfitsError() ? (
-                    <Feedback variant="error">{relatedOutfitsError()}</Feedback>
-                  ) : null}
-                  {!relatedOutfitsLoading() &&
-                  !relatedOutfitsError() &&
-                  relatedOutfits()?.length === 0 ? (
-                    <Text class="text-[#454d52]">还没有穿搭使用这件衣物。</Text>
-                  ) : null}
-                  <Each of={relatedOutfits() ?? []} key={(outfit) => outfit.id}>
-                    {(outfit) => (
-                      <View class="gap-1 rounded-[10px] border-2 border-[#1a1d1f] bg-white p-3">
-                        <View class="flex-row items-center justify-between gap-2">
-                          <Text class="min-w-0 flex-1 font-semibold">{outfit().name}</Text>
-                          <Text class="rounded-full bg-[#f0f3f1] px-2 py-1 text-xs text-[#454d52]">
-                            {statusLabels[outfit().status]}
-                          </Text>
+                {detail() ? (
+                  <View class="gap-3 rounded-[10px] bg-[#f0f3f1] p-3">
+                    <Text role={headerRole} class="text-lg font-semibold">
+                      关联穿搭{relatedOutfits() ? ` · ${relatedOutfits()?.length}` : ""}
+                    </Text>
+                    {relatedOutfitsLoading() ? (
+                      <Text accessibilityLiveRegion="polite">请稍候…</Text>
+                    ) : null}
+                    {relatedOutfitsError() ? (
+                      <Feedback variant="error">{relatedOutfitsError()}</Feedback>
+                    ) : null}
+                    {!relatedOutfitsLoading() &&
+                    !relatedOutfitsError() &&
+                    relatedOutfits()?.length === 0 ? (
+                      <Text class="text-[#454d52]">还没有穿搭使用这件衣物。</Text>
+                    ) : null}
+                    <Each of={relatedOutfits() ?? []} key={(outfit) => outfit.id}>
+                      {(outfit) => (
+                        <View class="gap-1 rounded-[10px] border-2 border-[#1a1d1f] bg-white p-3">
+                          <View class="flex-row items-center justify-between gap-2">
+                            <Text class="min-w-0 flex-1 font-semibold">{outfit().name}</Text>
+                            <Text class="rounded-full bg-[#f0f3f1] px-2 py-1 text-xs text-[#454d52]">
+                              {statusLabels[outfit().status]}
+                            </Text>
+                          </View>
+                          <Text class="text-sm text-[#454d52]">{outfit().summary}</Text>
                         </View>
-                        <Text class="text-sm text-[#454d52]">{outfit().summary}</Text>
-                      </View>
-                    )}
-                  </Each>
-                  {relatedOutfitsError() ? (
-                    <Action
-                      label="重新读取关联穿搭"
-                      onPress={() => {
-                        const item = detail();
-                        if (item) void readRelatedOutfits(item.id, read.signal);
-                      }}
-                    />
-                  ) : null}
-                </View>
+                      )}
+                    </Each>
+                    {relatedOutfitsError() ? (
+                      <Action
+                        label="重新读取关联穿搭"
+                        onPress={() => {
+                          const item = detail();
+                          if (item) void readRelatedOutfits(item.id, read.signal);
+                        }}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
                 {error() ? (
                   <Action label="重新加载" onPress={() => open(itemId(), false, historyRecord())} />
                 ) : null}
               </Surface>
-              {detail() && !historyRecord() ? (
+              {detail() ? (
                 <View class="gap-2">
                   <View class="flex-row flex-wrap gap-2">
-                    {!detail()?.cleared ? (
+                    {!detail()?.cleared || historyEntry() ? (
                       <Action
                         label="编辑衣物"
                         onPress={() => {
@@ -1051,20 +1053,26 @@ export function Wardrobe(props: {
                         pill
                       />
                     ) : null}
-                    <Action
-                      label="清理衣物"
-                      onPress={() => lifecycle.set("clear")}
-                      disabled={busy()}
-                      pill
-                    />
-                    <Action
-                      label="移入回收站"
-                      onPress={() => lifecycle.set("delete")}
-                      disabled={busy()}
-                      pill
-                    />
+                    {!historyRecord() ? (
+                      <>
+                        <Action
+                          label="清理衣物"
+                          onPress={() => lifecycle.set("clear")}
+                          disabled={busy()}
+                          pill
+                        />
+                        <Action
+                          label="移入回收站"
+                          onPress={() => lifecycle.set("delete")}
+                          disabled={busy()}
+                          pill
+                        />
+                      </>
+                    ) : null}
                   </View>
-                  <Text class="w-full text-[#454d52]">不用的衣物可清理，误录可移入回收站。</Text>
+                  {!historyRecord() ? (
+                    <Text class="w-full text-[#454d52]">不用的衣物可清理，误录可移入回收站。</Text>
+                  ) : null}
                 </View>
               ) : null}
             </View>
