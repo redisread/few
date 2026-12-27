@@ -717,4 +717,4 @@
 - 本机没有 Android SDK、`adb`、`gradle` 或 Android wrapper，因此未伪造 Android 构建结果。Android 改动已完成源码和资源检查，实际 Gradle 编译仍待具备 SDK 的环境。
 - 临时 simulator UI test 尝试在会话检查失败页面点击“重试退出”并断言登录页连接地址。第一次使用未正确签名的模拟器产物，Keychain 读取失败，未发出请求。随后 Steve 使用正常模拟器签名重新构建 `Release-Production` 并验证了生产只读请求，登录页正常显示 `连接地址：https://palette.jiahongw.com`、邮箱/密码表单和“登录”按钮。Debug-Local 本地 Worker 的 `/api/auth/get-session` 另有一次 HTTP 500，仍作为环境限制保留。连接地址逻辑和 2xx `Location` 登录响应行为已通过代码检查、单测和模拟器验证。
 - 本批未部署、未创建生产账号、未写入生产数据；未自行签名、审批、合并或发布。后续修订还为既有 `Debug-Local` iOS Keychain 和 Android 会话迁移到 origin 命名空间，避免升级后丢失本地会话。
-- 合并后复核修订：iOS `Release-Production` arm64 编译通过，`pnpm check` 通过（31 个测试文件、81 项测试），客户端单测通过 30/30。iOS 和 Android transport 现在显式拒绝非 2xx 的 `Location` 响应，登录成功的 2xx `Location` 按 Better Auth 契约保留。退出登录同时清理 origin 命名空间和可残留的旧 Debug-Local 会话条目，避免旧会话复活。
+- 合并后复核修订：iOS `Release-Production` arm64 编译通过，`pnpm check` 通过（31 个测试文件、81 项测试），客户端单测通过 30/30。iOS 和 Android transport 现在显式拒绝非 2xx 的 `Location` 响应，登录成功的 2xx `Location` 按 Better Auth 契约保留。退出登录先清理可残留的旧 Debug-Local 条目，再清理 origin 命名空间和对应密钥，避免部分失败时旧会话复活；生产 Android 路径不会加载旧 alias。

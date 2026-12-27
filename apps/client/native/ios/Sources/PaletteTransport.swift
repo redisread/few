@@ -75,8 +75,8 @@ private struct SessionKeychain {
     }
 
     func remove() throws {
-        try remove(key)
         if let legacyKey { try remove(legacyKey) }
+        try remove(key)
     }
 
     private func remove(_ key: [String: Any]) throws {
