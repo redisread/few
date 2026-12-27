@@ -28,6 +28,7 @@ private final class RejectRedirect: NSObject, URLSessionTaskDelegate {
 
 private struct SessionKeychain {
     private let key: [String: Any]
+    private let legacyKey: [String: Any]?
 
     init(origin: String) {
         key = [
@@ -35,9 +36,22 @@ private struct SessionKeychain {
             kSecAttrService as String: "com.jiahongw.palette.nsh.session.\(PaletteConfiguration.namespace)",
             kSecAttrAccount as String: "cookie.\(origin)",
         ]
+        legacyKey = origin == "http://localhost:5191" ? [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.jiahongw.palette.nsh.session",
+            kSecAttrAccount as String: origin,
+        ] : nil
     }
 
     func read() throws -> String? {
+        if let cookie = try readValue(for: key) { return cookie }
+        guard let legacyKey, let cookie = try readValue(for: legacyKey) else { return nil }
+        try write(cookie)
+        try remove(legacyKey)
+        return cookie
+    }
+
+    private func readValue(for key: [String: Any]) throws -> String? {
         var request = key
         request[kSecReturnData as String] = true
         request[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -60,7 +74,9 @@ private struct SessionKeychain {
         guard SecItemAdd(entry as CFDictionary, nil) == errSecSuccess else { throw BridgeError.unavailable }
     }
 
-    func remove() throws {
+    func remove() throws { try remove(key) }
+
+    private func remove(_ key: [String: Any]) throws {
         let status = SecItemDelete(key as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw BridgeError.unavailable }
     }
@@ -144,6 +160,7 @@ final class PaletteTransport {
         let (body, raw) = try await network.data(for: request)
         guard requestGeneration == generation, let reply = raw as? HTTPURLResponse,
               reply.statusCode < 300 || reply.statusCode >= 400,
+              reply.value(forHTTPHeaderField: "Location") == nil || (200..<300).contains(reply.statusCode),
               body.count <= 8 * 1024 * 1024 else { throw BridgeError.badResponse }
 
         if (200..<300).contains(reply.statusCode) {

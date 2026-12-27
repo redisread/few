@@ -708,12 +708,13 @@
 
 ## NSH iOS 真机生产配置（任务 #9，2026-12-27）
 
-- 基线为合并后的 main `beac687bef92`。在新 worktree 运行 `pnpm install --frozen-lockfile` 后，`nsh check apps/client`、`nsh test apps/client`、`nsh package apps/client --target web` 和 `node --test apps/client/tests/client.unit.mjs` 均通过。客户端单测为 29/29。
-- iOS 宿主通过 XcodeGen 生成两个构建配置。`Debug-Local` 编译条件固定为 `http://localhost:5191`，`Release-Production` 编译条件固定为 `https://palette.jiahongw.com`。配置值不接受运行时输入，Swift transport 仅接受编译期 origin 的 scheme、host、port，并拒绝 3xx/`Location` 跳转。Android Debug/Release 也使用构建期 origin/target，并保留相同的跳转拒绝和目标校验。
+- 基线为合并后的 main `beac687bef92`。在新 worktree 运行 `pnpm install --frozen-lockfile` 后，`nsh check apps/client`、`nsh test apps/client`、`nsh package apps/client --target web` 和 `node --test apps/client/tests/client.unit.mjs` 均通过。客户端单测初始为 29/29，后续 origin helper 回归为 30/30。
+- iOS 宿主通过 XcodeGen 生成两个构建配置。`Debug-Local` 编译条件固定为 `http://localhost:5191`，`Release-Production` 编译条件固定为 `https://palette.jiahongw.com`。配置值不接受运行时输入，Swift transport 仅接受编译期 origin 的 scheme、host、port，并拒绝 3xx 跳转和非 2xx 带 `Location` 的响应。登录成功响应允许 2xx 携带 Better Auth 的 `Location: /login?verified=1`，但不会跟随该响应跳转。Android Debug/Release 也使用构建期 origin/target，并同步拒绝 3xx 和非 2xx 带 `Location` 的响应。
 - `nsh package apps/client --target ios-simulator --out apps/client/native/ios/.local/nsh-simulator-package` 成功生成 NSH 0.11.0 standalone bundle。将其 `nsh/` bundle 放入自定义 XcodeGen 宿主后，`xcodebuild ... -configuration Debug-Local -sdk iphonesimulator ... build` 通过，安装到 `Palette NSH Local QA`（iPhone 18 Pro，iOS 27.0）并成功启动。模拟器画面显示自定义 Palette 宿主的会话检查状态。生成的 capabilities 包含 `palette.config`。
 - 生产真机包使用 `xcodebuild -project PaletteNative.xcodeproj -scheme PaletteNative -configuration Release-Production -destination 'generic/platform=iOS' -derivedDataPath .local/DerivedData CODE_SIGNING_ALLOWED=NO build`，成功产出 arm64 `PaletteNative.app`。随后手动打包为 `.local/PaletteNative-production-unsigned.ipa`，IPA 内为 `Payload/PaletteNative.app`，bundle identifier 为 `com.jiahongw.palette.nsh`，版本 `0.1.0`，build `1`，二进制为 `Mach-O 64-bit executable arm64`。该包保持未签名，未使用 `-exportArchive`。
 - iOS 资源包含非白色 Palette app icon、相机权限、照片读取权限和照片写入权限。重新生成图标的 2x/3x 像素尺寸后，`actool` 未报告尺寸警告。
 - 生产只读冒烟通过：`curl --max-time 20 -fsS https://palette.jiahongw.com/api/health` 返回 HTTP 200 和 `{"status":"ok","service":"palette"}`。没有登录、注册、上传、创建、修改或删除任何生产数据。生产 iPhone 安装和签名由 Steve 后续处理。
 - 本机没有 Android SDK、`adb`、`gradle` 或 Android wrapper，因此未伪造 Android 构建结果。Android 改动已完成源码和资源检查，实际 Gradle 编译仍待具备 SDK 的环境。
-- 临时 simulator UI test 尝试在会话检查失败页面点击“重试退出”并断言登录页连接地址。该次本地 Worker 的 `/api/auth/get-session` 返回 500，测试未通过，因此本记录不把它计为连接地址运行时证据。连接地址显示逻辑已通过 `nsh check`/编译，真实登录页验证仍需在可用的本地认证 Worker 或 Steve 的真机环境完成。
-- 本批未部署、未创建生产账号、未写入生产数据；未自行签名、审批、合并或发布。
+- 临时 simulator UI test 尝试在会话检查失败页面点击“重试退出”并断言登录页连接地址。第一次使用未正确签名的模拟器产物，Keychain 读取失败，未发出请求。随后 Steve 使用正常模拟器签名重新构建 `Release-Production` 并验证了生产只读请求，登录页正常显示 `连接地址：https://palette.jiahongw.com`、邮箱/密码表单和“登录”按钮。Debug-Local 本地 Worker 的 `/api/auth/get-session` 另有一次 HTTP 500，仍作为环境限制保留。连接地址逻辑和 2xx `Location` 登录响应行为已通过代码检查、单测和模拟器验证。
+- 本批未部署、未创建生产账号、未写入生产数据；未自行签名、审批、合并或发布。后续修订还为既有 `Debug-Local` iOS Keychain 和 Android 会话迁移到 origin 命名空间，避免升级后丢失本地会话。
+- 合并后复核修订：iOS `Release-Production` arm64 编译通过，`pnpm check` 通过（31 个测试文件、81 项测试），客户端单测通过 30/30。iOS 和 Android transport 现在显式拒绝含 `Location` 响应头的响应。

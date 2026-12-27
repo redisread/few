@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "../src/api.ts";
+import { originFromAddress } from "../src/connection-origin.ts";
 import {
   canAdvanceAfterSceneCreation,
   itemFields,
@@ -13,6 +14,14 @@ import { uploadPhotos } from "../src/upload.ts";
 
 const id = "12345678-1234-4234-8234-123456789012";
 const secondId = "12345678-1234-4234-8234-123456789013";
+
+test("reports the origin without leaking path or query details", () => {
+  assert.equal(
+    originFromAddress("https://palette.jiahongw.com/login?mode=sign-in"),
+    "https://palette.jiahongw.com",
+  );
+  assert.equal(originFromAddress(null), null);
+});
 
 test("reads profile and updates only the validated name for the current account", async () => {
   const calls = [];
