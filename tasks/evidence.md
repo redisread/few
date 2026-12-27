@@ -718,3 +718,15 @@
 - 临时 simulator UI test 尝试在会话检查失败页面点击“重试退出”并断言登录页连接地址。第一次使用未正确签名的模拟器产物，Keychain 读取失败，未发出请求。随后 Steve 使用正常模拟器签名重新构建 `Release-Production` 并验证了生产只读请求，登录页正常显示 `连接地址：https://palette.jiahongw.com`、邮箱/密码表单和“登录”按钮。Debug-Local 本地 Worker 的 `/api/auth/get-session` 另有一次 HTTP 500，仍作为环境限制保留。连接地址逻辑和 2xx `Location` 登录响应行为已通过代码检查、单测和模拟器验证。
 - 本批未部署、未创建生产账号、未写入生产数据；未自行签名、审批、合并或发布。后续修订还为既有 `Debug-Local` iOS Keychain 和 Android 会话迁移到 origin 命名空间，避免升级后丢失本地会话。
 - 合并后复核修订：iOS `Release-Production` arm64 编译通过，`pnpm check` 通过（31 个测试文件、81 项测试），客户端单测通过 30/30。iOS 和 Android transport 现在显式拒绝非 2xx 的 `Location` 响应，登录成功的 2xx `Location` 按 Better Auth 契约保留。退出登录先清理可残留的旧 Debug-Local 条目，再清理 origin 命名空间和对应密钥，避免部分失败时旧会话复活；生产 Android 路径不会加载旧 alias。
+
+## NSH mobile 视觉对齐 Web：基础层、认证与导航（任务 #11，2026-12-27）
+
+- 归属为 `apps/client`，消费者是 NSH Web、iOS 和 Android。以现有 Web `globals.css` / `interactions.css` 的颜色、字体、圆角、墨色描边和硬投影为基准，没有修改 `apps/web`，业务 API 与认证流程保持原有入口。
+- `apps/client/src/ui.tsx` 增加共享品牌标记、display 字体栈、反馈色块、文字链接和可复用胶囊按钮。按钮和卡片的硬投影用偏移的 NSH `View` 原语实现，避免依赖原生宿主未确认支持的 `box-shadow`。
+- `apps/client/src/screen.tsx` 增加 66px 品牌栏、墨色底线和四项「衣橱 / 穿搭 / 统计 / 我的」底部安全区导航。NSH 当前没有可复用 Web SVG 图标入口，因此导航使用稳定的线性 Unicode 替代符号，并保留可访问名称与 selected/disabled 状态。Web 仍按已有布局在宽屏将导航置于顶部，原生/窄屏置于底部。
+- `apps/client/App.tsx` 将登录、注册、验证邮箱、找回密码和锁定页改为 Web 对齐的品牌行、eyebrow、大标题、白色认证面板、图标块、胶囊主按钮、短链接和页脚。常驻连接地址已移除，连接不可用只显示「当前版本无法连接，请检查网络或从官方入口打开」；等待状态统一为「请稍候…」，验证/重置成功提示采用 Web 的精简措辞。现有输入、错误分支、testID 和认证调用保持不变。更新 `App.test.tsx` 断言新的短连接错误。
+- `nsh check apps/client`：通过。`nsh test apps/client`：1/1 通过。`node --test apps/client/tests/client.unit.mjs`：30/30 通过。`git diff --check`：通过。
+- `pnpm check`：通过，包含 31 个 Vitest 文件、81 项测试、类型检查、Biome、生产构建和 Wrangler dry-run。该环境仅提示缺少本地 `BETTER_AUTH_SECRET` 与 `RESEND_API_KEY`，未进行生产写入或部署。
+- `nsh package apps/client --target web` 后用 Playwright 以 320×844 和 390×844 视口打开登录页，拦截 `get-session` 为未登录响应，仅用于本地视觉验证。两种宽度均无横向溢出，`scrollWidth` 与 `clientWidth` 相等。截图保存在 `tasks/screenshots/task11-auth-320.png` 和 `tasks/screenshots/task11-auth-390.png`。
+- 用 NSH 0.11.0 bundle、XcodeGen 和 `xcodebuild ... -configuration Release-Production -destination 'platform=iOS Simulator,name=iPhone 18 Pro' ... build CODE_SIGNING_ALLOWED=NO` 构建成功，并在 iPhone 18 Pro iOS 27.0 模拟器安装启动。模拟器截图 `tasks/screenshots/task11-ios-login.png` 记录了实际宿主的会话锁定页和新的品牌/硬投影/反馈色块样式。生产会话请求在该次模拟器运行中失败，因此没有把它计为生产登录页成功证据，也没有进行生产写入。
+- 本批未部署、未创建生产账号、未写入生产数据；任务 #12 依赖本任务共享 token 与组件，待本任务独立 PR 复审后再继续。
