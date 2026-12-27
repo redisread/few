@@ -5,8 +5,10 @@ import { type OutfitItem, outfitInputSchema } from "@palette/api/outfit-contract
 import { inspectOutfit, outfitLimits } from "@palette/domain/outfit-rules";
 import { effect, Image, Picker, signal, Text, View } from "nsh";
 import { ApiError } from "../api.ts";
+import { type CropDraft, PhotoCropDialog } from "../items/photo-crop-dialog.tsx";
 import { observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
+import { type CropSettings, defaultCrop } from "../photo-crop.ts";
 import { capturePhoto, isWeb, renderPhoto } from "../platform.ts";
 import { Action, Field, headerRole } from "../ui.tsx";
 import { MAX_PHOTO_BYTES, type UploadPhoto, uploadPhotos } from "../upload.ts";
@@ -21,7 +23,10 @@ import {
 } from "./presentation.tsx";
 import { RecentOutfitItems } from "./recent-items.tsx";
 
-type Photo = UploadPhoto & { url: string };
+type Photo = UploadPhoto & {
+  url: string;
+  adjustment?: { source: Blob; settings: CropSettings };
+};
 type QuickReplacement = {
   candidateId: string;
   canceled: boolean;
@@ -52,6 +57,7 @@ export function OutfitEditor(
   const items = signal<OutfitItem[]>(original?.items ?? []);
   const imageId = signal(original?.imageId ?? null);
   const photo = signal<Photo | null>(null);
+  const photoCrop = signal<CropDraft | null>(null);
   const filters = signal<SelectionFilters>({ category: null, seasons: [] });
   const scenes = signal<Scene[] | null>(null);
   const itemPage = signal<ItemPage | null>(null);
@@ -71,7 +77,11 @@ export function OutfitEditor(
   };
   const hasUnavailable = () => items().some(({ id }) => unavailable().includes(id));
   const selectedIds = () => new Set(items().map(({ id }) => id));
-  const disabled = () => busy() || confirm() || saveState() === "unknown";
+  const cropDialogs = () => {
+    const draft = photoCrop();
+    return draft ? [draft] : [];
+  };
+  const disabled = () => busy() || photoCrop() !== null || confirm() || saveState() === "unknown";
   const canSave = () =>
     !disabled() && saveState() === "ready" && !hasUnavailable() && !replacementReview().length;
 
@@ -232,8 +242,43 @@ export function OutfitEditor(
     }
   }
 
+  async function adjustPhoto() {
+    if (disabled()) return;
+    const id = imageId();
+    const pending = photo();
+    const adjustment = pending?.adjustment;
+    if (!id && !adjustment) return;
+    busy.set(true);
+    error.set("");
+    try {
+      const source = adjustment?.source ?? (id ? await props.api.image(id, abort) : null);
+      abort.throwIfAborted();
+      if (!source) return;
+      photoCrop.set({
+        source,
+        previewUrl: pending?.url,
+        settings: adjustment?.settings ?? defaultCrop,
+        apply: async (jpeg, settings) => {
+          const bytes = new Uint8Array(await jpeg.arrayBuffer());
+          abort.throwIfAborted();
+          if (!bytes.length || bytes.length > MAX_PHOTO_BYTES) throw Error("效果图超过大小限制");
+          setPhoto({
+            key: crypto.randomUUID(),
+            bytes,
+            url: URL.createObjectURL(jpeg),
+            adjustment: { source, settings },
+          });
+        },
+      });
+    } catch (cause) {
+      showError(cause, "无法读取效果图，请重试");
+    } finally {
+      busy.set(false);
+    }
+  }
+
   function close() {
-    if (busy()) return;
+    if (busy() || photoCrop()) return;
     const dirty =
       name() !== (original?.name ?? "") ||
       !sameItems(items(), original?.items ?? []) ||
@@ -489,6 +534,9 @@ export function OutfitEditor(
         {!isWeb ? (
           <Action label="拍摄效果图" onPress={() => choosePhoto(true)} disabled={disabled()} />
         ) : null}
+        {imageId() || photo()?.adjustment ? (
+          <Action label="调整图片" onPress={adjustPhoto} disabled={disabled()} />
+        ) : null}
         {photo() || imageId() ? (
           <Action label="移除效果图" onPress={() => setPhoto(null)} disabled={disabled()} />
         ) : null}
@@ -523,9 +571,12 @@ export function OutfitEditor(
             onPress={save}
             primary
           />
-          <Action label="返回" onPress={close} disabled={busy()} />
+          <Action label="返回" onPress={close} disabled={busy() || photoCrop() !== null} />
         </View>
       )}
+      <Each of={cropDialogs()} key={(draft) => draft}>
+        {(draft) => <PhotoCropDialog draft={draft()} onClose={() => photoCrop.set(null)} />}
+      </Each>
     </View>
   );
 }
