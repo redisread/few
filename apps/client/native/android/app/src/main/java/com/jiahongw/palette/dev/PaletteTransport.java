@@ -16,14 +16,26 @@ import org.json.JSONTokener;
 
 final class PaletteTransport {
     static final int MAX_BYTES = 8 * 1024 * 1024;
-    private static final String ORIGIN = "http://localhost:5191";
-    private static final String TARGET = "http://10.0.2.2:5191";
+    private static final String ORIGIN = BuildConfig.PALETTE_API_ORIGIN;
+    private static final String TARGET = BuildConfig.PALETTE_API_TARGET;
     private static final String COOKIE = "better-auth.session_token";
     private static final String UUID = "[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}";
     private final SecureSession session;
 
     PaletteTransport(SecureSession session) {
+        validateConfiguration();
         this.session = session;
+    }
+
+    private static void validateConfiguration() {
+        URI origin = URI.create(ORIGIN);
+        URI target = URI.create(TARGET);
+        boolean local = ORIGIN.equals("http://localhost:5191") && TARGET.equals("http://10.0.2.2:5191");
+        boolean production = ORIGIN.equals("https://palette.jiahongw.com") && TARGET.equals(ORIGIN);
+        if ((!local && !production) || origin.getHost() == null || target.getHost() == null
+            || !origin.getScheme().equals(target.getScheme())) {
+            throw new IllegalStateException("应用连接配置无效");
+        }
     }
 
     // Called on a single worker so revocation and cookie updates stay ordered with requests.
@@ -47,7 +59,11 @@ final class PaletteTransport {
         boolean signOut = endpoint.equals("/api/auth/sign-out");
         int timeout = method.equals("PUT") ? 60_000 : 15_000;
 
-        HttpURLConnection connection = (HttpURLConnection) new URL(TARGET + path).openConnection();
+        URI target = URI.create(TARGET + path);
+        if (!target.isAbsolute() || !target.getScheme().equals(URI.create(ORIGIN).getScheme())) {
+            throw new IllegalStateException("连接地址无效");
+        }
+        HttpURLConnection connection = (HttpURLConnection) target.toURL().openConnection();
         try {
             connection.setInstanceFollowRedirects(false);
             connection.setRequestMethod(method);

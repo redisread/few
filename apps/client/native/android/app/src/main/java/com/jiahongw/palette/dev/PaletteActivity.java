@@ -26,8 +26,10 @@ public final class PaletteActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         CameraFile.file(this).delete();
-        var transport = new PaletteTransport(new SecureSession(this));
+        var origin = BuildConfig.PALETTE_API_ORIGIN;
+        var transport = new PaletteTransport(new SecureSession(this, origin));
         client = new NshView(this);
+        client.handle("palette.config", (input, reply) -> reply.resolve(origin));
         client.setCacheOptions(NshCacheOptions.builder().noDiskCache().imagesOff().build());
         client.handle("palette.http", (input, reply) -> worker.execute(() -> {
             try {

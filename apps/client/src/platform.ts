@@ -94,6 +94,15 @@ export function connectionAvailable() {
   return webPrefix() !== null;
 }
 
+export async function connectionOrigin() {
+  if (isWeb) {
+    const address = UrlScheme.url();
+    return address ? new URL(address).origin : null;
+  }
+  const result = await host.call("palette.config", null);
+  return typeof result === "string" ? result : null;
+}
+
 export async function capturePhoto(): Promise<Blob[]> {
   const result = await host.call("palette.camera", null, { timeout: 0 });
   if (result === null) return [];

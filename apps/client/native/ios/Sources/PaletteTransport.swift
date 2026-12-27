@@ -27,11 +27,15 @@ private final class RejectRedirect: NSObject, URLSessionTaskDelegate {
 }
 
 private struct SessionKeychain {
-    private let key: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "com.jiahongw.palette.nsh.session",
-        kSecAttrAccount as String: "http://localhost:5191",
-    ]
+    private let key: [String: Any]
+
+    init(origin: String) {
+        key = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.jiahongw.palette.nsh.session.\(PaletteConfiguration.namespace)",
+            kSecAttrAccount as String: "cookie.\(origin)",
+        ]
+    }
 
     func read() throws -> String? {
         var request = key
@@ -64,8 +68,9 @@ private struct SessionKeychain {
 
 @MainActor
 final class PaletteTransport {
-    private let origin = "http://localhost:5191"
-    private let keychain = SessionKeychain()
+    private let origin = PaletteConfiguration.origin
+    private let baseURL = URL(string: PaletteConfiguration.origin)!
+    private let keychain = SessionKeychain(origin: PaletteConfiguration.origin)
     private var changingAccount = false
     private var generation = 0
     private let network: URLSession = {
@@ -85,7 +90,8 @@ final class PaletteTransport {
               let relative = URLComponents(string: path),
               relative.host == nil, relative.scheme == nil, relative.fragment == nil,
               allowed(method, relative.percentEncodedPath),
-              let url = URL(string: origin + path), url.host == "localhost", url.port == 5191
+              let url = URL(string: origin + path),
+              url.scheme == baseURL.scheme, url.host == baseURL.host, url.port == baseURL.port
         else { throw BridgeError.invalidRequest }
 
         let signingIn = relative.path == "/api/auth/sign-in/email"

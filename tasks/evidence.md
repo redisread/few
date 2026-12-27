@@ -705,3 +705,15 @@
 - NSH 0.11.0 的 standalone iOS simulator package 成功生成并安装启动。Android runtime component 已安装，但 `nsh package --target android` 因本机没有 Android SDK 和 `ANDROID_HOME` 未能继续。
 - 官方 0.11.0 embed 压缩包与校验文件已在本地验证，解压后的 `NativeShell.xcframework` 仅保留在被忽略的 `apps/client/native/ios/.local/`，未提交二进制。Android `nsh.aar` 未因缺少 SDK 而伪造或提交。
 - 本批未部署、未写入生产数据；NSH 0.8.1 → 0.11.0 升级任务 #8 仍需独立 PR、Standards/Spec 双轴审查和 Steve 复审。
+
+## NSH iOS 真机生产配置（任务 #9，2026-12-27）
+
+- 基线为合并后的 main `beac687bef92`。在新 worktree 运行 `pnpm install --frozen-lockfile` 后，`nsh check apps/client`、`nsh test apps/client`、`nsh package apps/client --target web` 和 `node --test apps/client/tests/client.unit.mjs` 均通过。客户端单测为 29/29。
+- iOS 宿主通过 XcodeGen 生成两个构建配置。`Debug-Local` 编译条件固定为 `http://localhost:5191`，`Release-Production` 编译条件固定为 `https://palette.jiahongw.com`。配置值不接受运行时输入，Swift transport 仅接受编译期 origin 的 scheme、host、port，并拒绝 3xx/`Location` 跳转。Android Debug/Release 也使用构建期 origin/target，并保留相同的跳转拒绝和目标校验。
+- `nsh package apps/client --target ios-simulator --out apps/client/native/ios/.local/nsh-simulator-package` 成功生成 NSH 0.11.0 standalone bundle。将其 `nsh/` bundle 放入自定义 XcodeGen 宿主后，`xcodebuild ... -configuration Debug-Local -sdk iphonesimulator ... build` 通过，安装到 `Palette NSH Local QA`（iPhone 18 Pro，iOS 27.0）并成功启动。模拟器画面显示自定义 Palette 宿主的会话检查状态。生成的 capabilities 包含 `palette.config`。
+- 生产真机包使用 `xcodebuild -project PaletteNative.xcodeproj -scheme PaletteNative -configuration Release-Production -destination 'generic/platform=iOS' -derivedDataPath .local/DerivedData CODE_SIGNING_ALLOWED=NO build`，成功产出 arm64 `PaletteNative.app`。随后手动打包为 `.local/PaletteNative-production-unsigned.ipa`，IPA 内为 `Payload/PaletteNative.app`，bundle identifier 为 `com.jiahongw.palette.nsh`，版本 `0.1.0`，build `1`，二进制为 `Mach-O 64-bit executable arm64`。该包保持未签名，未使用 `-exportArchive`。
+- iOS 资源包含非白色 Palette app icon、相机权限、照片读取权限和照片写入权限。重新生成图标的 2x/3x 像素尺寸后，`actool` 未报告尺寸警告。
+- 生产只读冒烟通过：`curl --max-time 20 -fsS https://palette.jiahongw.com/api/health` 返回 HTTP 200 和 `{"status":"ok","service":"palette"}`。没有登录、注册、上传、创建、修改或删除任何生产数据。生产 iPhone 安装和签名由 Steve 后续处理。
+- 本机没有 Android SDK、`adb`、`gradle` 或 Android wrapper，因此未伪造 Android 构建结果。Android 改动已完成源码和资源检查，实际 Gradle 编译仍待具备 SDK 的环境。
+- 临时 simulator UI test 尝试在会话检查失败页面点击“重试退出”并断言登录页连接地址。该次本地 Worker 的 `/api/auth/get-session` 返回 500，测试未通过，因此本记录不把它计为连接地址运行时证据。连接地址显示逻辑已通过 `nsh check`/编译，真实登录页验证仍需在可用的本地认证 Worker 或 Steve 的真机环境完成。
+- 本批未部署、未创建生产账号、未写入生产数据；未自行签名、审批、合并或发布。

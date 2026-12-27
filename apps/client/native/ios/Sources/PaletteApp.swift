@@ -34,6 +34,9 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
             app.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         app.cacheOptions = .init(location: .off, images: .off)
+        app.handle("palette.config") { _ in
+            PaletteConfiguration.origin
+        }
         app.handle("palette.http") { [weak self] input in
             guard let self else { throw BridgeError.unavailable }
             return try await self.transport.send(input)

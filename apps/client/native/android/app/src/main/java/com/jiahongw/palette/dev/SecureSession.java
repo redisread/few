@@ -6,6 +6,7 @@ import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.KeyStore;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -13,21 +14,32 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 final class SecureSession {
-    private static final String ALIAS = "palette-local-session-v1";
-    private static final String ENTRY = "sealed-session";
+    private static final String ENTRY = "cookie";
+    private final String alias;
     private final SharedPreferences preferences;
 
-    SecureSession(Context context) {
-        preferences = context.getSharedPreferences("palette-private", Context.MODE_PRIVATE);
+    SecureSession(Context context, String origin) {
+        String namespace = namespace(origin);
+        alias = "palette-session-" + namespace;
+        preferences = context.getSharedPreferences("palette-private-" + namespace, Context.MODE_PRIVATE);
+    }
+
+    private static String namespace(String origin) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(origin.getBytes(StandardCharsets.UTF_8));
+            return Base64.encodeToString(digest, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+        } catch (Exception failure) {
+            throw new IllegalStateException("会话隔离不可用", failure);
+        }
     }
 
     private SecretKey key(boolean create) throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
-        if (store.getKey(ALIAS, null) instanceof SecretKey key) return key;
+        if (store.getKey(alias, null) instanceof SecretKey key) return key;
         if (!create) throw new IllegalStateException("会话密钥不可用");
         KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-        generator.init(new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+        generator.init(new KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
