@@ -693,3 +693,15 @@
 - `pnpm check`：通过；包括工具链 11/11、架构 22/22、Vitest 31 个文件/81 项、类型检查、Biome、生产构建和 Wrangler deploy dry-run。
 - `node --test apps/client/tests/client.unit.mjs`：29/29 通过；`nsh check apps/client`、`nsh test apps/client`、NSH Web package 均通过。
 - 本批未部署、未写入生产数据；NSH 0.8.1 → 0.11.0 升级任务 #8 已暂停，待本修复合并后恢复。
+
+## NSH 0.11.0 客户端升级（2026-12-27）
+
+- 从依赖修复合并后的 main `bcd6f07d7dfb` 重新创建分支；本机 `nsh --version` 为 `0.11.0 (02c8f4f)`。
+- `apps/client/README.md` 的 CLI、iOS `NativeShell.xcframework` 和 Android `nsh.aar` 指引已同步到 NSH 0.11.0。
+- `nsh check apps/client`、`nsh test apps/client`、NSH Web package 和客户端单测 29/29 通过。完整 `pnpm check` 通过，期间仅有本地缺少 `RESEND_API_KEY` 的既有提示。`pnpm audit --audit-level=high` 通过，high/critical 为 0。
+- 本地 NSH Web 回归中，`web-smoke`、`wardrobe-search-web`、`outfits-web`、`outfit-recent-web`、`outfit-actions-web`、`outfit-trash-web`、`lifecycle-web`、`account-web`、`item-edit-web`、`inline-scenes-web`、`cleared-item-edit-web`、`photo-crop-web` 和 `stats-web` 均通过。首次 `outfit-crop-web` 运行在“断开 PATCH 回执”场景等待 Playwright `requestfailed` 超时，未放宽断言，也未把该次失败计为通过证据。随后在同一检出、同一隔离 Worker 下用官方 NSH 0.8.1 Web 包和 0.11.0 Web 包分别运行相同断言，两个版本均通过。一次性诊断输出显示两个版本都各命中一次 PATCH route，Worker 实际收到 PATCH 并返回 200，页面请求 URL 为同一个 `__palette_nsh_api/api/outfits/<id>`，随后均收到 `requestfailed` 且错误为 `net::ERR_CONNECTION_CLOSED`，页面均显示“保存结果未知。请返回穿搭查看，避免重复提交”，没有观察到重试或 URL 偏差。结论是首次超时属于本地浏览器/代理等待抖动，未观察到 NSH 0.11.0 改变“回执丢失不重放”语义。
+- 已从 NSH v0.11.0 Release 下载并校验 `nsh-embed-ios.zip` 的 SHA-256，在忽略的 `.local` 目录替换 `NativeShell.xcframework`，重新生成 ClientBundle 和 Xcode project，并运行自定义宿主 UITests。结果为 6 passed、1 failed、3 skipped。唯一失败为 `testUpdatesAccountNameAndReturnsFromTrash`。
+- 为区分运行时变化，使用同一套 UITests、同一隔离 Worker 和同一 iPhone 18 Pro 模拟器，对官方 NSH v0.8.1 embed 与 CLI 产物做对照。0.8.1 为 5 passed、2 failed、3 skipped，同样失败 `testUpdatesAccountNameAndReturnsFromTrash`，且完整套件还失败 `testSwitchesMainSectionsAndFiltersStatistics`。随后分别用全新账号单独重跑该共同失败测试，0.8.1 与 0.11.0 均通过。结论是完整套件中的失败属于测试间状态/环境抖动，未观察到 NSH 0.11.0 引入的行为回归。
+- NSH 0.11.0 的 standalone iOS simulator package 成功生成并安装启动。Android runtime component 已安装，但 `nsh package --target android` 因本机没有 Android SDK 和 `ANDROID_HOME` 未能继续。
+- 官方 0.11.0 embed 压缩包与校验文件已在本地验证，解压后的 `NativeShell.xcframework` 仅保留在被忽略的 `apps/client/native/ios/.local/`，未提交二进制。Android `nsh.aar` 未因缺少 SDK 而伪造或提交。
+- 本批未部署、未写入生产数据；NSH 0.8.1 → 0.11.0 升级任务 #8 仍需独立 PR、Standards/Spec 双轴审查和 Steve 复审。
