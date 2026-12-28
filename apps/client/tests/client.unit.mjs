@@ -6,6 +6,8 @@ import { formatCalendarDate, formatDateTime } from "../src/date-format.ts";
 import { clearImageCache } from "../src/image-cache.ts";
 import {
   canAdvanceAfterSceneCreation,
+  emptyItemFields,
+  itemFieldErrors,
   itemFields,
   parseItemFields,
 } from "../src/items/edit-input.ts";
@@ -494,6 +496,34 @@ test("preserves exact prices and optional fields when editing an item", () => {
   assert.equal(
     parseItemFields({ ...zero, purchasedOn: "2026-02-30" }, item.imageIds).error,
     "购入日期无效，请重新选择。",
+  );
+});
+
+test("shares creation and editing validation for optional item fields", () => {
+  const empty = emptyItemFields();
+  assert.equal(itemFieldErrors(empty).name, "请填写衣物名称");
+  assert.equal(itemFieldErrors(empty).typeId, "请选择衣物类型");
+
+  const fields = {
+    ...empty,
+    name: "蓝色衬衫",
+    typeId: "top_shirt",
+    colorName: "蓝色",
+    colorHex: "#5F8DCB",
+    brand: "Palette",
+    purchasedOn: "2024-02-29",
+    price: "129.9",
+    notes: "春季通勤",
+    seasons: ["spring"],
+  };
+  assert.deepEqual(itemFieldErrors(fields), {});
+  const parsed = parseItemFields(fields, [id]);
+  assert.equal(parsed.item?.brand, "Palette");
+  assert.equal(parsed.item?.priceFen, 12990);
+  assert.equal(parsed.item?.purchasedOn, "2024-02-29");
+  assert.deepEqual(
+    itemFieldErrors({ ...fields, colorHex: "#123" }).colorHex,
+    "颜色代码请填写六位十六进制值（#RRGGBB）。",
   );
 });
 

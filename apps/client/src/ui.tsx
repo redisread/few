@@ -165,6 +165,9 @@ export function Field(props: {
   kind?: "email" | "password";
   newPassword?: boolean;
   disabled?: boolean;
+  required?: boolean;
+  error?: string;
+  inputRef?: (input: ViewRef) => void;
   limit?: number;
   multiline?: boolean;
   onSubmit?: () => void;
@@ -175,14 +178,19 @@ export function Field(props: {
   return (
     <View class="gap-2">
       <View class="flex-row items-center justify-between gap-2">
-        <Text class="font-medium text-[#1a1d1f]">{props.label}</Text>
+        <Text class="font-medium text-[#1a1d1f]">
+          {props.label}
+          {props.required ? " *" : ""}
+        </Text>
         {props.trailing ? <TextAction {...props.trailing} /> : null}
       </View>
       <Input
         ref={(input) => {
           inputRef = input;
+          props.inputRef?.(input);
         }}
         accessibilityLabel={props.label}
+        accessibilityState={{ invalid: Boolean(props.error) }}
         testID={props.testID ?? (props.kind ? `palette-input-${props.kind}` : undefined)}
         value={props.value}
         onChange={(e) => props.onChange(e.value)}
@@ -212,8 +220,21 @@ export function Field(props: {
           setTimeout(() => inputRef?.reveal({ vertical: "nearest" }), 50);
         }}
         onBlur={() => focused.set(false)}
-        style={{ borderColor: focused() ? focusColor : "#1a1d1f" }}
+        style={{
+          borderColor: focused()
+            ? props.error
+              ? "#b4402f"
+              : focusColor
+            : props.error
+              ? "#b4402f"
+              : "#1a1d1f",
+        }}
       />
+      {props.error ? (
+        <Text role="alert" class="text-sm text-[#a43125]">
+          {props.error}
+        </Text>
+      ) : null}
     </View>
   );
 }

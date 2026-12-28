@@ -1,21 +1,22 @@
-import {
-  categoryLabels,
-  type GarmentTypeId,
-  garmentTypes,
-  seasonLabels,
-} from "@palette/api/garment-types";
+import { categoryLabels, garmentTypes, seasonLabels } from "@palette/api/garment-types";
 import type { Scene } from "@palette/api/item-contracts";
-import { itemInputSchema } from "@palette/api/item-input";
 import { type ClearanceEntry, dispositionLabels } from "@palette/api/lifecycle";
 import { effect, Image, List, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
 import { formatCalendarDate } from "./date-format.ts";
 import { ItemEditor } from "./items/edit.tsx";
-import { itemFields } from "./items/edit-input.ts";
+import {
+  emptyItemFields,
+  type ItemField,
+  type ItemFieldErrors,
+  itemFieldErrors,
+  itemFields,
+  parseItemFields,
+} from "./items/edit-input.ts";
+import { ItemFormFields } from "./items/item-form-fields.tsx";
 import { type CropDraft, PhotoCropDialog } from "./items/photo-crop-dialog.tsx";
 import { ItemFacts } from "./items/review-fields.tsx";
-import { ItemSceneFields } from "./items/scene-fields.tsx";
 import { createItemScenes } from "./items/scenes.ts";
 import { type Filters, WardrobeFilters } from "./items/wardrobe-filters.tsx";
 import { LifecycleDialog } from "./lifecycle/dialog.tsx";
@@ -234,10 +235,10 @@ export function Wardrobe(props: {
   const lifecycle = signal<ItemAction | "history" | null>(null);
   const lifecycleBusy = signal(false);
   const confirmDiscard = signal(false);
-  const showTypes = signal(false);
-  const sceneIds = signal<string[]>([]);
-  const name = signal("");
-  const type = signal<GarmentTypeId | null>(null);
+  const fields = signal(emptyItemFields());
+  const fieldErrors = signal<ItemFieldErrors>({});
+  const validationRequest = signal(0);
+  const firstError = signal<ItemField | null>(null);
   const photos = signal<Photo[]>([]);
   const photoCrop = signal<CropDraft | null>(null);
   const activeCrop = () => {
@@ -262,13 +263,26 @@ export function Wardrobe(props: {
     api: props.lifecycleApi,
     abort: lifetime.signal,
     initialize: true,
-    selected: sceneIds,
-    onSelect: sceneIds.set,
+    selected: () => fields().sceneIds,
+    onSelect: (sceneIds) => fields.update((current) => ({ ...current, sceneIds })),
     onBusy: busy.set,
     onAccountChange: props.onAccountChange,
   });
   const hasCreationDraft = () =>
-    Boolean(name() || photos().length || type() || sceneIds().length || sceneDraft.name().trim());
+    Boolean(
+      fields().name.trim() ||
+        fields().typeId ||
+        fields().colorName.trim() ||
+        fields().colorHex.trim() ||
+        fields().brand.trim() ||
+        fields().purchasedOn.trim() ||
+        fields().price.trim() ||
+        fields().notes.trim() ||
+        fields().seasons.length ||
+        fields().sceneIds.length ||
+        photos().length ||
+        sceneDraft.name().trim(),
+    );
 
   function createUrl(blob: Blob) {
     const url = URL.createObjectURL(blob);
@@ -599,12 +613,11 @@ export function Wardrobe(props: {
   function resetDraft() {
     for (const photo of photos()) release(photo.url);
     photos.set([]);
-    name.set("");
-    type.set(null);
-    sceneIds.set([]);
+    fields.set(emptyItemFields());
+    fieldErrors.set({});
+    firstError.set(null);
     sceneDraft.reset();
     saveUnknown.set(false);
-    showTypes.set(false);
     confirmDiscard.set(false);
     requestedDestination = null;
     editing.set(false);
@@ -708,9 +721,18 @@ export function Wardrobe(props: {
 
   async function save() {
     if (busy() || saveUnknown() || sceneDraft.uncertain()) return;
-    const input = itemInputSchema.safeParse({ name: name(), typeId: type(), sceneIds: sceneIds() });
-    if (!input.success) {
-      error.set(!name().trim() ? "请填写衣物名称" : "请选择衣物类型");
+    const errors = itemFieldErrors(fields());
+    fieldErrors.set(errors);
+    const first = Object.keys(errors)[0] as ItemField | undefined;
+    firstError.set(first ?? null);
+    if (first) {
+      validationRequest.update((value) => value + 1);
+      error.set("请检查标红字段");
+      return;
+    }
+    const input = parseItemFields(fields(), []);
+    if (!input.item) {
+      error.set(input.error);
       return;
     }
     busy.set(true);
@@ -723,7 +745,7 @@ export function Wardrobe(props: {
         lifetime.signal.throwIfAborted();
         submitted = true;
         try {
-          return await props.api.createItem(revision, { ...input.data, imageIds }, lifetime.signal);
+          return await props.api.createItem(revision, { ...input.item, imageIds }, lifetime.signal);
         } catch (cause) {
           if (!(cause instanceof ApiError) || cause.status !== 409) throw cause;
           submitted = false;
@@ -835,39 +857,26 @@ export function Wardrobe(props: {
               <Text role={headerRole} class="text-xl font-semibold">
                 录入衣物
               </Text>
-              <Field
-                label="衣物名称"
-                testID="palette-input-item-name"
-                limit={100}
-                value={name()}
-                onChange={name.set}
+              <ItemFormFields
+                fields={fields()}
+                onChange={(next, changedField) => {
+                  fields.set(next);
+                  if (changedField) {
+                    fieldErrors.update((current) => {
+                      if (!(changedField in current)) return current;
+                      const nextErrors = { ...current };
+                      delete nextErrors[changedField];
+                      return nextErrors;
+                    });
+                    if (firstError() === changedField) firstError.set(null);
+                  }
+                }}
+                scenes={sceneDraft}
                 disabled={busy() || confirmDiscard() || saveUnknown()}
+                errors={fieldErrors()}
+                validationRequest={validationRequest}
+                firstError={firstError}
               />
-              <Action
-                label={
-                  type()
-                    ? (garmentTypes.find(({ id }) => id === type())?.name ?? "衣物类型")
-                    : "选择衣物类型"
-                }
-                onPress={() => showTypes.update((value) => !value)}
-                disabled={busy() || confirmDiscard() || saveUnknown()}
-              />
-              {showTypes() ? (
-                <View class="flex-row flex-wrap gap-2">
-                  <Each of={garmentTypes} key={(entry) => entry.id}>
-                    {(entry) => (
-                      <Action
-                        label={`${categoryLabels[entry().category]} · ${entry().name}`}
-                        disabled={busy() || confirmDiscard() || saveUnknown()}
-                        onPress={() => {
-                          type.set(entry().id);
-                          showTypes.set(false);
-                        }}
-                      />
-                    )}
-                  </Each>
-                </View>
-              ) : null}
               <View class="flex-row flex-wrap gap-2">
                 <Action
                   label="从相册选图"
@@ -925,11 +934,6 @@ export function Wardrobe(props: {
                   </View>
                 )}
               </Each>
-              <ItemSceneFields
-                draft={sceneDraft}
-                selected={sceneIds()}
-                disabled={busy() || confirmDiscard() || saveUnknown()}
-              />
               {saveUnknown() ? (
                 <Text role="alert">请确认衣橱里是否已有该衣物，再决定是否重新录入。</Text>
               ) : null}

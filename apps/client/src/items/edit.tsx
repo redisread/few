@@ -7,7 +7,14 @@ import { observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
 import { Action, Feedback, headerRole } from "../ui.tsx";
 import { EditItemFields } from "./edit-fields.tsx";
-import { canAdvanceAfterSceneCreation, itemFields, parseItemFields } from "./edit-input.ts";
+import {
+  canAdvanceAfterSceneCreation,
+  type ItemField,
+  type ItemFieldErrors,
+  itemFieldErrors,
+  itemFields,
+  parseItemFields,
+} from "./edit-input.ts";
 import { createEditPhotos, EditPhotos, photoPreview } from "./edit-photos.tsx";
 import { type ConflictChoice, type FieldChoices, mergeItemFields } from "./edit-review.ts";
 import { ReviewItemChanges } from "./review-fields.tsx";
@@ -43,6 +50,9 @@ export function ItemEditor(props: {
   const selections = signal<TypeChoices>({});
   const saveState = signal<SaveState>("ready");
   const error = signal("");
+  const fieldErrors = signal<ItemFieldErrors>({});
+  const validationRequest = signal(0);
+  const firstError = signal<ItemField | null>(null);
   const remote = signal<typeof item | null>(null);
   const fieldChoices = signal<FieldChoices>({});
   const photoChoice = signal<ConflictChoice | undefined>(undefined);
@@ -220,6 +230,8 @@ export function ItemEditor(props: {
     photos.rebase(latest.imageIds, adoptPhotos);
     if (fields().typeId !== merged.typeId) previousTypeReview = null;
     fields.set(merged);
+    fieldErrors.set({});
+    firstError.set(null);
     baseline.set(latest);
     revision.set(latest.revision);
     remote.set(null);
@@ -230,6 +242,15 @@ export function ItemEditor(props: {
   async function save(resolutions?: TypeResolution[]) {
     if (busy() || saveState() !== "ready" || photos.hasUnavailable() || sceneDraft.uncertain())
       return;
+    const errors = itemFieldErrors(fields());
+    fieldErrors.set(errors);
+    const first = Object.keys(errors)[0] as ItemField | undefined;
+    firstError.set(first ?? null);
+    if (first) {
+      validationRequest.update((value) => value + 1);
+      error.set("请检查标红字段");
+      return;
+    }
     const validation = parseItemFields(fields(), []);
     if (!validation.item) {
       error.set(validation.error);
@@ -416,16 +437,28 @@ export function ItemEditor(props: {
         </Each>
       ) : (
         <>
-          <EditPhotos draft={photos} initialPreviews={previews()} disabled={editDisabled()} />
           <EditItemFields
             fields={fields()}
-            onChange={(next) => {
+            onChange={(next, changedField) => {
               if (next.typeId !== fields().typeId) previousTypeReview = null;
               fields.set(next);
+              if (changedField) {
+                fieldErrors.update((current) => {
+                  if (!(changedField in current)) return current;
+                  const nextErrors = { ...current };
+                  delete nextErrors[changedField];
+                  return nextErrors;
+                });
+                if (firstError() === changedField) firstError.set(null);
+              }
             }}
             scenes={sceneDraft}
             disabled={editDisabled()}
+            errors={fieldErrors()}
+            validationRequest={validationRequest}
+            firstError={firstError}
           />
+          <EditPhotos draft={photos} initialPreviews={previews()} disabled={editDisabled()} />
           {error() ? <Feedback variant="error">{error()}</Feedback> : null}
           <View class="flex-row flex-wrap gap-2">
             {saveState() === "stale" ? (
