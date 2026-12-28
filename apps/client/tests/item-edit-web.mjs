@@ -117,6 +117,18 @@ try {
   const button = (name, tab = page) => tab.getByRole("button", { name, exact: true });
   const field = (label, tab = page) =>
     tab.locator("input,textarea").and(tab.getByLabel(label, { exact: true }));
+  const dateButtonLabel = (value) => value;
+  const dateFieldButton = (label, tab = page) =>
+    tab.getByRole("combobox", { name: new RegExp(`^${label}(，.*)?$`) });
+  async function selectDate(label, value, tab = page) {
+    await dateFieldButton(label, tab).click();
+    const target = tab.getByRole("button", { name: dateButtonLabel(value), exact: true });
+    for (let month = 0; month < 12 && !(await target.isVisible().catch(() => false)); month += 1) {
+      await tab.getByRole("button", { name: "上个月", exact: true }).click();
+    }
+    await expect(target).toBeVisible();
+    await target.click();
+  }
   const heading = (name) => page.getByRole("heading", { name, exact: true });
   async function assertTextFits(locator, description) {
     const layout = await locator.evaluate((element) => {
@@ -167,7 +179,7 @@ try {
   await button("旋转图片 1").click();
   await field("衣物名称").fill("已编辑的衬衫");
   await field("品牌").fill("本地验证品牌");
-  await field("购入日期（YYYY-MM-DD）").fill("2026-10-24");
+  await selectDate("购入日期", "2026-10-24");
   await field("购买价格（元）").fill("19.99");
   await field("备注").fill("保留输入的备注\n第二行");
   await button("春").click();
@@ -444,7 +456,7 @@ try {
   await expect(heading("核对另一端的修改")).toBeVisible();
   await expect(page.getByText("本地草稿：本地并发品牌", { exact: true })).toBeVisible();
   await expect(page.getByText("另一端：另一端品牌", { exact: true })).toBeVisible();
-  await expect(page.getByText("另一端：2026-11-02", { exact: true })).toBeVisible();
+  await expect(page.getByText("另一端：2026年11月2日", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "本地草稿图片 1", exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "另一端图片 1", exact: true })).toBeVisible();
   await expect(page.getByText(/另一端：.*场景 \d+ 名称暂不可用/)).toBeVisible();
@@ -460,7 +472,7 @@ try {
   await button("确认并继续编辑").click();
   await expect(field("品牌")).toHaveValue("本地并发品牌");
   await expect(field("备注")).toHaveValue("本地独有备注");
-  await expect(field("购入日期（YYYY-MM-DD）")).toHaveValue("2026-11-02");
+  await expect(dateFieldButton("购入日期")).toContainText("2026年11月2日");
   await button("保存衣物").click();
   await expect(heading("已编辑的衬衫")).toBeVisible();
   const afterConflict = (await fixture(`/api/items/${top.id}`)).item;

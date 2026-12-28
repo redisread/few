@@ -202,6 +202,39 @@ final class SessionSmokeTests: XCTestCase {
             object: name,
         )
         XCTAssertEqual(XCTWaiter.wait(for: [updatedName], timeout: 15), .completed)
+        let purchaseDate = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == %@", "palette-input-purchased-on")
+        ).firstMatch
+        for _ in 0..<8 where !purchaseDate.exists || !purchaseDate.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(purchaseDate.waitForExistence(timeout: 15))
+        XCTAssertTrue(purchaseDate.isHittable)
+        purchaseDate.tap()
+        let dateFormatter = DateFormatter()
+        dateFormatter.locale = Locale(identifier: "zh_CN")
+        dateFormatter.calendar = Calendar(identifier: .gregorian)
+        dateFormatter.dateFormat = "yyyy-MM-dd"
+        let today = app.buttons[dateFormatter.string(from: Date())]
+        XCTAssertTrue(today.waitForExistence(timeout: 15), "日历日期选项")
+        let sheetScreenshot = XCTAttachment(screenshot: app.screenshot())
+        sheetScreenshot.name = "purchase-date-picker-sheet-iphone-18-pro"
+        sheetScreenshot.lifetime = .keepAlways
+        add(sheetScreenshot)
+        today.tap()
+        let clearPurchaseDate = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@", "清除购入日期")
+        ).firstMatch
+        XCTAssertTrue(clearPurchaseDate.waitForExistence(timeout: 15), "清除购入日期")
+        let selectedScreenshot = XCTAttachment(screenshot: app.screenshot())
+        selectedScreenshot.name = "purchase-date-selected-clear-iphone-18-pro"
+        selectedScreenshot.lifetime = .keepAlways
+        add(selectedScreenshot)
+        clearPurchaseDate.tap()
+        XCTAssertFalse(clearPurchaseDate.waitForExistence(timeout: 2), "清除后隐藏清除操作")
+        purchaseDate.tap()
+        XCTAssertTrue(today.waitForExistence(timeout: 15), "清除后重新打开日历")
+        today.tap()
         tapButton("保存衣物", in: app)
         XCTAssertTrue(app.staticTexts[updated].waitForExistence(timeout: 30))
         XCTAssertTrue(app.images[updated].waitForExistence(timeout: 30))
@@ -280,7 +313,7 @@ final class SessionSmokeTests: XCTestCase {
         try login(app, email: accounts.first, password: accounts.password)
         tapButton("清理历史", in: app)
         tapButton("查看 " + item, in: app)
-        XCTAssertTrue(app.staticTexts["2026-04-16 · 捐赠"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["2026年4月16日 · 捐赠"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.images[item + " · 图片 2"].waitForExistence(timeout: 15))
         tapButton("编辑衣物", in: app, scrollDown: false)
         tapButton("将图片 2 设为主图", in: app)
@@ -309,7 +342,7 @@ final class SessionSmokeTests: XCTestCase {
         tapButton("返回清理历史", in: app, scrollDown: false)
         tapButton("查看 " + item, in: app)
         XCTAssertTrue(app.staticTexts[value].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["2026-04-16 · 捐赠"].exists)
+        XCTAssertTrue(app.staticTexts["2026年4月16日 · 捐赠"].exists)
         tapButton("返回清理历史", in: app, scrollDown: false)
         tapButton("返回衣橱", in: app, scrollDown: false)
         XCTAssertFalse(app.buttons[item].exists)

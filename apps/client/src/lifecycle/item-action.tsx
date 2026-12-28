@@ -5,6 +5,8 @@ import {
   type ItemImpact,
 } from "@palette/api/lifecycle";
 import { signal, Text, View } from "nsh";
+import { DateField } from "../date-field.tsx";
+import { todayCalendarDate } from "../date-format.ts";
 import { Action, Field, headerRole } from "../ui.tsx";
 import { type LifecycleOwner, lifecycleRequest } from "./request.ts";
 
@@ -14,11 +16,6 @@ const headings = {
   restore: "恢复这件衣物",
   delete: "移入回收站",
 };
-
-function today() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-}
 
 export function ItemActionPanel(
   props: LifecycleOwner & {
@@ -30,7 +27,7 @@ export function ItemActionPanel(
   },
 ) {
   const impact = signal<ItemImpact | null>(null);
-  const date = signal(today());
+  const date = signal(todayCalendarDate());
   const disposition = signal<(typeof dispositions)[number]>("other");
   const reason = signal("");
   const invalid = signal("");
@@ -132,11 +129,10 @@ export function ItemActionPanel(
             ) : null}
             {props.action === "clear" && !row().clearance ? (
               <View class="gap-3">
-                <Field
-                  label="清理日期（YYYY-MM-DD）"
+                <DateField
+                  label="清理日期"
                   value={date()}
                   onChange={date.set}
-                  limit={10}
                   disabled={request.busy()}
                 />
                 <Text class="font-medium">清理去向</Text>

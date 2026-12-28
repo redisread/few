@@ -10,6 +10,7 @@ import { type ClearanceEntry, dispositionLabels } from "@palette/api/lifecycle";
 import { effect, Image, List, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
+import { formatCalendarDate } from "./date-format.ts";
 import { ItemEditor } from "./items/edit.tsx";
 import { itemFields } from "./items/edit-input.ts";
 import { type CropDraft, PhotoCropDialog } from "./items/photo-crop-dialog.tsx";
@@ -1002,7 +1003,8 @@ export function Wardrobe(props: {
                       {(entry) => (
                         <View class="gap-2">
                           <Text>
-                            {entry().clearedOn} · {dispositionLabels[entry().disposition]}
+                            {formatCalendarDate(entry().clearedOn)} ·{" "}
+                            {dispositionLabels[entry().disposition]}
                           </Text>
                           {entry().reason ? <Text>{entry().reason}</Text> : null}
                         </View>

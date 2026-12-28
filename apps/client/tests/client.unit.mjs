@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "../src/api.ts";
 import { originFromAddress } from "../src/connection-origin.ts";
+import { formatCalendarDate, formatDateTime } from "../src/date-format.ts";
 import { clearImageCache } from "../src/image-cache.ts";
 import {
   canAdvanceAfterSceneCreation,
@@ -16,6 +17,25 @@ import { uploadPhotos } from "../src/upload.ts";
 
 const id = "12345678-1234-4234-8234-123456789012";
 const secondId = "12345678-1234-4234-8234-123456789013";
+
+test("formats strict calendar dates without timezone shifts", () => {
+  assert.equal(formatCalendarDate("2026-12-28"), "2026年12月28日");
+  assert.equal(formatCalendarDate("2028-02-29"), "2028年2月29日");
+  assert.equal(formatCalendarDate("2026-02-29"), "");
+  assert.equal(formatCalendarDate("2026-02-30"), "");
+  assert.equal(formatCalendarDate("2026-13-01"), "");
+  assert.equal(formatCalendarDate("2026-1-01"), "");
+  assert.equal(formatCalendarDate(""), "");
+  assert.equal(formatCalendarDate(null), "");
+});
+
+test("formats epoch timestamps with local timezone getters and padded minutes", () => {
+  const localDate = new Date(2026, 0, 2, 3, 4);
+  assert.equal(formatDateTime(localDate.getTime()), "2026年1月2日 03:04");
+  assert.equal(formatDateTime(new Date(2026, 0, 2, 0, 5).getTime()), "2026年1月2日 00:05");
+  assert.equal(formatDateTime(new Date(2026, 0, 2, 23, 59).getTime()), "2026年1月2日 23:59");
+  assert.equal(formatDateTime(Number.NaN), "");
+});
 
 test("reports the origin without leaking path or query details", () => {
   assert.equal(
@@ -471,9 +491,9 @@ test("preserves exact prices and optional fields when editing an item", () => {
   const maximum = itemFields({ ...item, priceFen: Number.MAX_SAFE_INTEGER });
   assert.equal(parseItemFields(maximum, item.imageIds).item.priceFen, Number.MAX_SAFE_INTEGER);
   assert.match(parseItemFields({ ...zero, price: "0.001" }, item.imageIds).error, /最多两位/);
-  assert.match(
+  assert.equal(
     parseItemFields({ ...zero, purchasedOn: "2026-02-30" }, item.imageIds).error,
-    /有效日期/,
+    "购入日期无效，请重新选择。",
   );
 });
 

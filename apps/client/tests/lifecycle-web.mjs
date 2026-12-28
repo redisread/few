@@ -82,7 +82,7 @@ try {
   await button("回收测试衬衫").click();
   await button("清理衣物").click();
   await text("关联 1 套穿搭，清理后新增失效 0 套。").waitFor();
-  await text("测试通勤组合").waitFor();
+  await page.getByRole("dialog").getByText("测试通勤组合", { exact: true }).waitFor();
   await button("捐赠").click();
   const reason = page.locator("input").and(page.getByLabel("清理原因（选填）", { exact: true }));
   await reason.fill("尺码不合");
