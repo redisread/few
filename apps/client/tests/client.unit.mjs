@@ -30,10 +30,10 @@ test("formats strict calendar dates without timezone shifts", () => {
 });
 
 test("formats epoch timestamps with local timezone getters and padded minutes", () => {
-  const epoch = Date.UTC(2026, 0, 2, 3, 4);
-  const date = new Date(epoch);
-  const expected = `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-  assert.equal(formatDateTime(epoch), expected);
+  const localDate = new Date(2026, 0, 2, 3, 4);
+  assert.equal(formatDateTime(localDate.getTime()), "2026年1月2日 03:04");
+  assert.equal(formatDateTime(new Date(2026, 0, 2, 0, 5).getTime()), "2026年1月2日 00:05");
+  assert.equal(formatDateTime(new Date(2026, 0, 2, 23, 59).getTime()), "2026年1月2日 23:59");
   assert.equal(formatDateTime(Number.NaN), "");
 });
 

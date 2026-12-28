@@ -42,9 +42,10 @@ export function DateField(props: {
   accessibilityLabel?: string;
 }) {
   const focused = signal(false);
-  const triggerLabel = props.accessibilityLabel ?? props.label;
   const displayValue = () => formatCalendarDate(props.value) || props.placeholder || "选择日期";
   const hasValue = () => Boolean(formatCalendarDate(props.value));
+  const triggerLabel = () =>
+    `${props.accessibilityLabel ?? props.label}${hasValue() ? `，${displayValue()}` : ""}`;
 
   return (
     <View class="gap-2">
@@ -52,10 +53,13 @@ export function DateField(props: {
       <DatePicker
         value={hasValue() ? props.value : null}
         disabled={props.disabled}
-        accessibilityLabel={triggerLabel}
+        accessibilityLabel={triggerLabel()}
         cleanable={props.clearable}
         clearButton={
-          <View class="min-h-11 min-w-11 items-center justify-center">
+          <View
+            testID={props.testID ? `${props.testID}-clear` : undefined}
+            class="min-h-11 min-w-11 items-center justify-center"
+          >
             <Text>清除</Text>
           </View>
         }
@@ -64,18 +68,18 @@ export function DateField(props: {
         firstDayOfWeek={1}
         previousAccessibilityLabel="上个月"
         nextAccessibilityLabel="下个月"
-        calendarClass="gap-2 p-3"
+        calendarClass="gap-2 p-1"
         headerClass="items-center justify-between gap-2"
         bodyClass="gap-1"
-        rowClass="flex-row items-center justify-between gap-1"
-        itemClass="min-h-10 min-w-10 items-center justify-center rounded-lg"
+        rowClass="flex-row items-center justify-between"
+        itemClass="min-h-11 min-w-11 items-center justify-center rounded-lg"
         itemStyle={{ color: "#1a1d1f" }}
         renderItem={calendarItem}
         trigger={
           <View
             role="button"
             testID={props.testID}
-            accessibilityLabel={triggerLabel}
+            accessibilityLabel={triggerLabel()}
             accessibilityState={{ disabled: props.disabled ?? false }}
             class="min-h-12 flex-row items-center justify-between rounded-[10px] border-2 bg-[#fafbf9] px-3"
             onFocus={() => focused.set(true)}
@@ -88,7 +92,6 @@ export function DateField(props: {
             <Text class={hasValue() ? "text-base text-[#1a1d1f]" : "text-base text-[#697277]"}>
               {displayValue()}
             </Text>
-            <Text class="text-[#454d52]">▾</Text>
           </View>
         }
         onChange={(event) => {

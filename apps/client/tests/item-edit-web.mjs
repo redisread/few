@@ -117,12 +117,11 @@ try {
   const button = (name, tab = page) => tab.getByRole("button", { name, exact: true });
   const field = (label, tab = page) =>
     tab.locator("input,textarea").and(tab.getByLabel(label, { exact: true }));
-  const dateButtonLabel = (value) => {
-    const [year, month, day] = value.split("-").map(Number);
-    return `${year}年${month}月${day}日`;
-  };
+  const dateButtonLabel = (value) => value;
+  const dateFieldButton = (label, tab = page) =>
+    tab.getByRole("combobox", { name: new RegExp(`^${label}(，.*)?$`) });
   async function selectDate(label, value, tab = page) {
-    await button(label, tab).click();
+    await dateFieldButton(label, tab).click();
     const target = tab.getByRole("button", { name: dateButtonLabel(value), exact: true });
     for (let month = 0; month < 12 && !(await target.isVisible().catch(() => false)); month += 1) {
       await tab.getByRole("button", { name: "上个月", exact: true }).click();
@@ -473,7 +472,7 @@ try {
   await button("确认并继续编辑").click();
   await expect(field("品牌")).toHaveValue("本地并发品牌");
   await expect(field("备注")).toHaveValue("本地独有备注");
-  await expect(button("购入日期")).toContainText("2026年11月2日");
+  await expect(dateFieldButton("购入日期")).toContainText("2026年11月2日");
   await button("保存衣物").click();
   await expect(heading("已编辑的衬衫")).toBeVisible();
   const afterConflict = (await fixture(`/api/items/${top.id}`)).item;

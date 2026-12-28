@@ -77,12 +77,11 @@ try {
   const text = (value) => page.getByText(value, { exact: true });
   const heading = (name) => page.getByRole("heading", { name, exact: true });
   const field = (label) => page.locator("input").and(page.getByLabel(label, { exact: true }));
-  const dateButtonLabel = (value) => {
-    const [year, month, day] = value.split("-").map(Number);
-    return `${year}年${month}月${day}日`;
-  };
+  const dateButtonLabel = (value) => value;
+  const dateFieldButton = (label) =>
+    page.getByRole("combobox", { name: new RegExp(`^${label}(，.*)?$`) });
   async function selectDate(label, value) {
-    await button(label).click();
+    await dateFieldButton(label).click();
     const target = page.getByRole("button", { name: dateButtonLabel(value), exact: true });
     for (let month = 0; month < 12 && !(await target.isVisible().catch(() => false)); month += 1) {
       await page.getByRole("button", { name: "上个月", exact: true }).click();
@@ -167,8 +166,11 @@ try {
   await page.goForward();
   await expect(text("范围内已清理 0 件")).toBeVisible();
   await page.reload();
-  await expect(button("清理开始日期")).toContainText("2026年11月20日");
+  await expect(dateFieldButton("清理开始日期")).toContainText("2026年11月20日");
   await expect(text("范围内已清理 0 件")).toBeVisible();
+  await page.getByRole("button", { name: "清除清理开始日期", exact: true }).click();
+  await expect(dateFieldButton("清理开始日期")).toContainText("选择日期");
+  await selectDate("清理开始日期", "2026-11-20");
 
   let rangeHeld = false;
   const release = Promise.withResolvers();
@@ -284,7 +286,7 @@ try {
   await button("放弃并返回").click();
   await expect(heading("衣橱统计")).toBeVisible();
   await expect(page).toHaveURL(/#stats\?from=2026-11-20$/);
-  await expect(button("清理开始日期")).toContainText("2026年11月20日");
+  await expect(dateFieldButton("清理开始日期")).toContainText("2026年11月20日");
   await page.goBack();
   await expect(heading("穿搭")).toBeVisible();
   await button("衣橱").click();
@@ -332,7 +334,7 @@ try {
   await button("返回统计").click();
   await button("放弃并返回").click();
   await expect(page).toHaveURL(/#stats\?from=2026-11-20$/);
-  await expect(button("清理开始日期")).toContainText("2026年11月20日");
+  await expect(dateFieldButton("清理开始日期")).toContainText("2026年11月20日");
   await button("去添加衣物").click();
   await field("衣物名称").fill("保存响应丢失后读回的衬衫");
   await button("选择衣物类型").click();
