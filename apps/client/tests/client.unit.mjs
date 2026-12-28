@@ -35,6 +35,14 @@ test("merges a cursor page only when its revision matches the visible page", () 
     { id: secondId, name: "长裤" },
   ]);
   assert.equal(mergeCursorItems(7, 8, first, second), null);
+
+  for (const [previous, page] of [
+    [[{ id: "batch-1" }], [{ id: "batch-2" }]],
+    [[{ id: "clearance-1" }], [{ id: "clearance-2" }]],
+    [[{ id: "picker-1" }], [{ id: "picker-2" }]],
+  ]) {
+    assert.deepEqual(mergeCursorItems(7, 7, previous, page), [...previous, ...page]);
+  }
 });
 
 test("reads profile and updates only the validated name for the current account", async () => {
