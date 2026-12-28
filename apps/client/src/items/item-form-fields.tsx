@@ -52,6 +52,7 @@ export function ItemFormFields(props: {
       const ref = fieldRefs.get(field);
       ref?.focus();
       ref?.reveal({ vertical: "nearest" });
+      setTimeout(() => ref?.reveal({ vertical: "nearest" }), 50);
     }, 0);
   });
 

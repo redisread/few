@@ -53,16 +53,36 @@ try {
     }
   });
 
+  const assertInViewport = async (locator, description) => {
+    await expect
+      .poll(
+        async () => {
+          const box = await locator.boundingBox();
+          return Boolean(box && box.y >= 0 && box.y + box.height <= 667);
+        },
+        { timeout: 2_000 },
+      )
+      .toBe(true);
+    const box = await locator.boundingBox();
+    assert.ok(box, `${description} has a layout box`);
+  };
+
   await button("保存衣物").click();
   await expect(page.getByText("请填写衣物名称", { exact: true })).toBeVisible();
   await expect(page.getByText("请选择衣物类型", { exact: true })).toBeVisible();
   await expect(page.getByText("请检查标红字段", { exact: true })).toBeVisible();
+  await expect(field("衣物名称")).toBeFocused();
+  await assertInViewport(field("衣物名称"), "name field after empty-form validation");
+  await assertInViewport(button("选择衣物类型"), "type field after empty-form validation");
   assert.equal(createRequests, 0, "empty form must not call create-item");
+  await page.mouse.wheel(0, -2_000);
   await screenshot("task20-b1-web-create-validation-errors-375x667");
 
   await field("衣物名称").fill("字段校验衬衫");
   await button("保存衣物").click();
   await expect(page.getByText("请选择衣物类型", { exact: true })).toBeVisible();
+  await expect(button("选择衣物类型")).toBeFocused();
+  await assertInViewport(button("选择衣物类型"), "type field after name-only validation");
   assert.equal(createRequests, 0, "name-only form must not call create-item");
 
   await button("选择衣物类型").click();
