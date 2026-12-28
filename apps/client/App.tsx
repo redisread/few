@@ -402,7 +402,12 @@ function App() {
           {(id) => <SignedIn owner={id()} onLogout={logout} onAccountChange={accountChanged} />}
         </Each>
       ) : (
-        <Scroll class="flex-1 bg-[#faf9f4]" keyboardShouldPersistTaps="handled">
+        <Scroll
+          class="flex-1 bg-[#faf9f4]"
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          contentInset={{ bottom: 24 }}
+        >
           <View class="w-full max-w-3xl self-center gap-7 px-5 pb-10 pt-[env(safe-area-inset-top)]">
             <View class="min-h-[66px] justify-center border-b-2 border-[#1a1d1f] py-3">
               <Brand />

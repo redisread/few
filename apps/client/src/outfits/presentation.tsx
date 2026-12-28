@@ -4,7 +4,7 @@ import { missingPartsText, type OutfitStatus } from "@palette/domain/outfit-rule
 import { effect, Image, signal, Text, untracked, View } from "nsh";
 import type { Client } from "../api.ts";
 import { isAccountError } from "../owner.ts";
-import { Action } from "../ui.tsx";
+import { Action, TextAction } from "../ui.tsx";
 
 export type Detail = Awaited<ReturnType<Client["outfit"]>>;
 export type OwnerProps = {
@@ -126,7 +126,9 @@ export function OutfitImage(
   const url = signal("");
   const loading = signal(true);
   const unavailable = signal(false);
+  const retry = signal(0);
   effect(() => {
+    retry();
     const id = props.id;
     const controller = new AbortController();
     const { signal } = controller;
@@ -171,7 +173,10 @@ export function OutfitImage(
           正在加载图片…
         </Text>
       ) : unavailable() ? (
-        <Text class={props.thumbnail ? "text-xs" : undefined}>图片不可用，请重试</Text>
+        <View class="items-center gap-1">
+          <Text class={props.thumbnail ? "text-xs" : undefined}>图片不可用</Text>
+          <TextAction label="重试图片" onPress={() => retry.update((value) => value + 1)} />
+        </View>
       ) : null}
     </View>
   );
