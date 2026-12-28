@@ -1,5 +1,6 @@
 import { type ClearanceEntry, dispositionLabels, type HistoryPage } from "@palette/api/lifecycle";
 import { effect, keymap, signal, Text, View } from "nsh";
+import { mergeCursorItems } from "../pagination.ts";
 import { isWeb } from "../platform.ts";
 import { Action, headerRole } from "../ui.tsx";
 import { LifecycleDialog } from "./dialog.tsx";
@@ -29,9 +30,14 @@ function ClearanceHistory(
         const result = await props.api.clearances(nextScope, cursor, abort);
         const prior = cursor && page();
         if (!prior) return result;
-        const first = await props.api.clearances(nextScope, null, abort);
-        if (prior.revision !== result.revision || first.revision !== result.revision) return first;
-        return { ...result, entries: [...prior.entries, ...result.entries] };
+        const entries = mergeCursorItems(
+          prior.revision,
+          result.revision,
+          prior.entries,
+          result.entries,
+        );
+        if (entries) return { ...result, entries };
+        return props.api.clearances(nextScope, null, abort);
       },
       page.set,
       "读取清理历史失败，请重试",

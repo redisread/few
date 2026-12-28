@@ -1,5 +1,6 @@
 import type { TrashBatches } from "@palette/api/lifecycle";
 import { signal, Text, View } from "nsh";
+import { mergeCursorItems } from "../pagination.ts";
 import { Action, headerRole } from "../ui.tsx";
 import { LifecycleDialog } from "./dialog.tsx";
 import { type LifecycleOwner, lifecycleRequest } from "./request.ts";
@@ -20,9 +21,14 @@ export function Trash(
         const result = await props.api.trashBatches(cursor, abort);
         const prior = cursor && page();
         if (!prior) return result;
-        const first = await props.api.trashBatches(null, abort);
-        if (prior.revision !== result.revision || first.revision !== result.revision) return first;
-        return { ...result, batches: [...prior.batches, ...result.batches] };
+        const batches = mergeCursorItems(
+          prior.revision,
+          result.revision,
+          prior.batches,
+          result.batches,
+        );
+        if (batches) return { ...result, batches };
+        return props.api.trashBatches(null, abort);
       },
       page.set,
       "读取回收站失败，请重试",

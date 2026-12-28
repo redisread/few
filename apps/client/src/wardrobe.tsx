@@ -28,6 +28,7 @@ import {
 } from "./navigation.ts";
 import { statusLabels } from "./outfits/presentation.tsx";
 import { isAccountError, withOwner } from "./owner.ts";
+import { mergeCursorItems } from "./pagination.ts";
 import { type CropSettings, defaultCrop } from "./photo-crop.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
 import { Action, Feedback, Field, headerRole, Surface } from "./ui.tsx";
@@ -281,17 +282,21 @@ export function Wardrobe(props: {
       const previous = cursor ? list() : null;
       if (!previous) {
         list.set(result);
-      } else if (previous.revision !== result.revision) {
-        list.set(null);
-        const fresh = await props.lifecycleApi.list(null, signal, query);
-        signal.throwIfAborted();
-        list.set(fresh);
       } else {
-        const seen = new Set(previous.items.map((item) => item.id));
-        list.set({
-          ...result,
-          items: [...previous.items, ...result.items.filter((item) => !seen.has(item.id))],
-        });
+        const items = mergeCursorItems(
+          previous.revision,
+          result.revision,
+          previous.items,
+          result.items,
+        );
+        if (!items) {
+          list.set(null);
+          const fresh = await props.lifecycleApi.list(null, signal, query);
+          signal.throwIfAborted();
+          list.set(fresh);
+        } else {
+          list.set({ ...result, items });
+        }
       }
     } catch (cause) {
       notify(cause, "读取衣橱失败，请重试");

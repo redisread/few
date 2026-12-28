@@ -5,6 +5,7 @@ import { ApiError, type Client, type OutfitFilter } from "../api.ts";
 import { LifecycleDialog } from "../lifecycle/dialog.tsx";
 import { type Navigation, observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
+import { mergeCursorItems } from "../pagination.ts";
 import { Action, Feedback, headerRole, Surface } from "../ui.tsx";
 import { OutfitTrashPanel } from "./delete.tsx";
 import { OutfitEditor } from "./editor.tsx";
@@ -81,13 +82,13 @@ export function Outfits(
       const result = await props.api.outfits(nextFilter, cursor, abort);
       const prior = cursor ? list() : null;
       if (!prior) return result;
-      const fresh = await props.api.outfits(nextFilter, null, abort);
-      if (prior.revision !== result.revision || fresh.revision !== result.revision) return fresh;
-      const seen = new Set(prior.outfits.map((outfit) => outfit.id));
-      const outfits = [
-        ...prior.outfits,
-        ...result.outfits.filter((outfit) => !seen.has(outfit.id)),
-      ];
+      const outfits = mergeCursorItems(
+        prior.revision,
+        result.revision,
+        prior.outfits,
+        result.outfits,
+      );
+      if (!outfits) return props.api.outfits(nextFilter, null, abort);
       return { ...result, outfits };
     }, list.set);
   }

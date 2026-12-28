@@ -8,6 +8,7 @@ import { ApiError } from "../api.ts";
 import { type CropDraft, PhotoCropDialog } from "../items/photo-crop-dialog.tsx";
 import { observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
+import { mergeCursorItems } from "../pagination.ts";
 import { type CropSettings, defaultCrop } from "../photo-crop.ts";
 import { capturePhoto, isWeb, renderPhoto } from "../platform.ts";
 import { Action, Feedback, Field, headerRole } from "../ui.tsx";
@@ -113,20 +114,18 @@ export function OutfitEditor(
       const result = await props.api.list(cursor, abort, query);
       abort.throwIfAborted();
       const prior = cursor ? itemPage() : null;
-      if (prior) {
-        const fresh = await props.api.list(null, abort, query);
-        abort.throwIfAborted();
-        if (prior.revision !== result.revision || fresh.revision !== result.revision) {
-          itemPage.set(fresh);
-          return;
-        }
+      if (!prior) {
+        itemPage.set(result);
+        return;
       }
-      const previous = prior?.items ?? [];
-      const seen = new Set(previous.map((item) => item.id));
-      itemPage.set({
-        ...result,
-        items: [...previous, ...result.items.filter((item) => !seen.has(item.id))],
-      });
+      const items = mergeCursorItems(prior.revision, result.revision, prior.items, result.items);
+      if (items) {
+        itemPage.set({ ...result, items });
+        return;
+      }
+      const fresh = await props.api.list(null, abort, query);
+      abort.throwIfAborted();
+      itemPage.set(fresh);
     } catch (cause) {
       showError(cause, "读取可选衣物失败，请重试");
     } finally {
