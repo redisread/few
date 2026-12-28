@@ -245,6 +245,37 @@ final class SessionSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testCapturesClothingFormEvidence() throws {
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
+        let app = launchSignedOut()
+        try login(app, email: accounts.first, password: accounts.password)
+        tapButton("录入衣物", in: app, scrollDown: false)
+        XCTAssertTrue(app.staticTexts["补充可选信息"].waitForExistence(timeout: 15))
+        keepScreenshot(app, named: "clothing-create-form-optional-fields-iphone-18-pro")
+
+        tapButton("保存衣物", in: app)
+        XCTAssertTrue(app.staticTexts["请填写衣物名称"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["请选择衣物类型"].exists)
+        keepScreenshot(app, named: "clothing-create-validation-errors-iphone-18-pro")
+
+        app.staticTexts["我的衣橱"].tap()
+        tapButton("选择衣物类型", in: app)
+        let shirtType = app.buttons["上装 · 衬衫"]
+        XCTAssertTrue(shirtType.waitForExistence(timeout: 15))
+        keepScreenshot(app, named: "clothing-type-selection-expanded-iphone-18-pro")
+        shirtType.tap()
+
+        tapButton("选择颜色", in: app)
+        let blue = app.buttons["蓝色"]
+        XCTAssertTrue(blue.waitForExistence(timeout: 15))
+        for _ in 0..<8 where !blue.isHittable {
+            app.swipeUp()
+        }
+        keepScreenshot(app, named: "clothing-color-selection-expanded-iphone-18-pro")
+    }
+
+    @MainActor
     func testCreatesAndSelectsScenesInBothItemForms() throws {
         continueAfterFailure = false
         let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
@@ -602,6 +633,14 @@ final class SessionSmokeTests: XCTestCase {
             }
         }
         XCTAssertTrue(loginPage.exists, "退出后未回到登录页")
+    }
+
+    @MainActor
+    private func keepScreenshot(_ app: XCUIApplication, named name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
     }
 
     @MainActor
