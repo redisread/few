@@ -1,4 +1,4 @@
-import { signal, Text, View } from "nsh";
+import { signal, Text, View, type ViewRef } from "nsh";
 import { DatePicker } from "nsh/base";
 import { formatCalendarDate, isCalendarDate } from "./date-format.ts";
 
@@ -40,6 +40,8 @@ export function DateField(props: {
   placeholder?: string;
   testID?: string;
   accessibilityLabel?: string;
+  inputRef?: (input: ViewRef) => void;
+  error?: string;
 }) {
   const focused = signal(false);
   const displayValue = () => formatCalendarDate(props.value) || props.placeholder || "选择日期";
@@ -89,15 +91,25 @@ export function DateField(props: {
         renderItem={calendarItem}
         trigger={
           <View
+            ref={props.inputRef}
             role="button"
             testID={props.testID}
             accessibilityLabel={triggerLabel()}
-            accessibilityState={{ disabled: props.disabled ?? false }}
+            accessibilityState={{
+              disabled: props.disabled ?? false,
+              invalid: Boolean(props.error),
+            }}
             class="min-h-12 flex-row items-center justify-between rounded-[10px] border-2 bg-[#fafbf9] px-3"
             onFocus={() => focused.set(true)}
             onBlur={() => focused.set(false)}
             style={{
-              borderColor: focused() ? "#128a76" : "#1a1d1f",
+              borderColor: focused()
+                ? props.error
+                  ? "#b4402f"
+                  : "#128a76"
+                : props.error
+                  ? "#b4402f"
+                  : "#1a1d1f",
               opacity: props.disabled ? 0.5 : 1,
             }}
           >
@@ -111,6 +123,11 @@ export function DateField(props: {
           props.onChange(isCalendarDate(value) ? value : "");
         }}
       />
+      {props.error ? (
+        <Text role="alert" class="text-sm text-[#a43125]">
+          {props.error}
+        </Text>
+      ) : null}
     </View>
   );
 }

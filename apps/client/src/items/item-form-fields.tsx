@@ -1,5 +1,6 @@
 import { categoryLabels, garmentTypes, seasonLabels, seasons } from "@palette/api/garment-types";
 import { effect, signal, Text, View, type ViewRef } from "nsh";
+import { DateField } from "../date-field.tsx";
 import { Action, Field, headerRole } from "../ui.tsx";
 import type { ItemEditFields, ItemField, ItemFieldErrors } from "./edit-input.ts";
 import { ItemSceneFields } from "./scene-fields.tsx";
@@ -175,13 +176,14 @@ export function ItemFormFields(props: {
           disabled={props.disabled}
           onChange={(value) => change("brand", value)}
         />
-        <Field
-          label="购入日期（YYYY-MM-DD）"
+        <DateField
+          label="购入日期"
+          testID="palette-input-purchased-on"
           error={errors().purchasedOn}
           inputRef={inputRef("purchasedOn")}
           value={props.fields.purchasedOn}
-          limit={10}
           disabled={props.disabled}
+          clearable
           onChange={(value) => change("purchasedOn", value)}
         />
         <Field
