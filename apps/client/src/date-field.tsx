@@ -58,11 +58,12 @@ export function DateField(props: {
         clearButton={
           <View
             testID={props.testID ? `${props.testID}-clear` : undefined}
-            class="min-h-11 min-w-11 items-center justify-center"
+            class="min-h-11 min-w-11 self-end items-center justify-center rounded-full border border-[#128a76] px-3"
           >
-            <Text>清除</Text>
+            <Text class="text-[#128a76] underline">清除</Text>
           </View>
         }
+        clearButtonClass="self-end"
         clearButtonAccessibilityLabel={`清除${props.label}`}
         dateFormat="%Y年%m月%d日"
         firstDayOfWeek={1}

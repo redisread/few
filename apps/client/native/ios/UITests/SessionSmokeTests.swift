@@ -211,25 +211,25 @@ final class SessionSmokeTests: XCTestCase {
         XCTAssertTrue(purchaseDate.waitForExistence(timeout: 15))
         XCTAssertTrue(purchaseDate.isHittable)
         purchaseDate.tap()
-        let sheetScreenshot = XCTAttachment(screenshot: app.screenshot())
-        sheetScreenshot.name = "purchase-date-picker-sheet-375x667"
-        sheetScreenshot.lifetime = .keepAlways
-        add(sheetScreenshot)
         let dateFormatter = DateFormatter()
         dateFormatter.locale = Locale(identifier: "zh_CN")
         dateFormatter.calendar = Calendar(identifier: .gregorian)
         dateFormatter.dateFormat = "yyyy-MM-dd"
         let today = app.buttons[dateFormatter.string(from: Date())]
         XCTAssertTrue(today.waitForExistence(timeout: 15), "日历日期选项")
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "purchase-date-calendar-375x667"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+        let sheetScreenshot = XCTAttachment(screenshot: app.screenshot())
+        sheetScreenshot.name = "purchase-date-picker-sheet-375x667"
+        sheetScreenshot.lifetime = .keepAlways
+        add(sheetScreenshot)
         today.tap()
         let clearPurchaseDate = app.descendants(matching: .any).matching(
             NSPredicate(format: "label == %@", "清除购入日期")
         ).firstMatch
         XCTAssertTrue(clearPurchaseDate.waitForExistence(timeout: 15), "清除购入日期")
+        let selectedScreenshot = XCTAttachment(screenshot: app.screenshot())
+        selectedScreenshot.name = "purchase-date-selected-clear-375x667"
+        selectedScreenshot.lifetime = .keepAlways
+        add(selectedScreenshot)
         clearPurchaseDate.tap()
         XCTAssertFalse(clearPurchaseDate.waitForExistence(timeout: 2), "清除后隐藏清除操作")
         purchaseDate.tap()
