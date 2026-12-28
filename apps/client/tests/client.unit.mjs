@@ -90,6 +90,24 @@ test("aborting an image consumer does not cancel the shared cache fill", async (
   clearImageCache();
 });
 
+test("clearing the image cache aborts in-flight work and skips queued fills", async () => {
+  clearImageCache();
+  const ids = Array.from({ length: 5 }, () => crypto.randomUUID());
+  let calls = 0;
+  const client = createClient(async (_path, init) => {
+    calls += 1;
+    return new Promise((_resolve, reject) => {
+      init.signal.addEventListener("abort", () => reject(init.signal.reason), { once: true });
+    });
+  }, id);
+  const pending = ids.map((assetId) => client.image(assetId, new AbortController().signal));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  clearImageCache();
+  await Promise.all(pending.map((request) => assert.rejects(request, { name: "AbortError" })));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(calls, 4);
+});
+
 test("limits concurrent private image requests", async () => {
   clearImageCache();
   let active = 0;

@@ -8,6 +8,7 @@ type Entry = { blob: Blob; size: number };
 type Store = {
   valid: boolean;
   bytes: number;
+  controller: AbortController;
   entries: Map<string, Entry>;
   inFlight: Map<string, Promise<Blob>>;
 };
@@ -22,6 +23,7 @@ function createStore(): Store {
   const store: Store = {
     valid: true,
     bytes: 0,
+    controller: new AbortController(),
     entries: new Map(),
     inFlight: new Map(),
   };
@@ -118,8 +120,12 @@ export function loadCachedImage(
 
   const request = new Promise<Blob>((resolve, reject) => {
     enqueue(async () => {
+      if (!store.valid || store.controller.signal.aborted) {
+        reject(store.controller.signal.reason);
+        return;
+      }
       try {
-        const blob = await load(new AbortController().signal);
+        const blob = await load(store.controller.signal);
         if (store.valid) remember(store, assetId, blob);
         resolve(blob);
       } catch (cause) {
@@ -142,6 +148,7 @@ export function loadCachedImage(
 export function clearImageCache() {
   for (const store of activeStores) {
     store.valid = false;
+    store.controller.abort();
     store.entries.clear();
     store.inFlight.clear();
     store.bytes = 0;
