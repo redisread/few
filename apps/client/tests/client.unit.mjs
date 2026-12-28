@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "../src/api.ts";
 import { originFromAddress } from "../src/connection-origin.ts";
+import { clearImageCache } from "../src/image-cache.ts";
 import {
   canAdvanceAfterSceneCreation,
   itemFields,
@@ -43,6 +44,70 @@ test("merges a cursor page only when its revision matches the visible page", () 
   ]) {
     assert.deepEqual(mergeCursorItems(7, 7, previous, page), [...previous, ...page]);
   }
+});
+
+test("caches private images per owner and clears them explicitly", async () => {
+  clearImageCache();
+  const calls = [];
+  const send = async (path, init) => {
+    calls.push([path, init.headers.get("X-Palette-Expected-Owner")]);
+    return new Response(new Blob(["jpeg"], { type: "image/jpeg" }));
+  };
+  const first = createClient(send, id);
+  const second = createClient(send, secondId);
+  const signal = new AbortController().signal;
+  assert.equal((await first.image(id, signal)).size, 4);
+  assert.equal((await first.image(id, signal)).size, 4);
+  assert.equal((await second.image(id, signal)).size, 4);
+  assert.deepEqual(calls, [
+    [`/api/assets/${id}/content`, id],
+    [`/api/assets/${id}/content`, secondId],
+  ]);
+  clearImageCache();
+  await first.image(id, signal);
+  assert.equal(calls.length, 3);
+});
+
+test("aborting an image consumer does not cancel the shared cache fill", async () => {
+  clearImageCache();
+  let resolveReply;
+  let calls = 0;
+  const client = createClient(async () => {
+    calls += 1;
+    return new Promise((resolve) => {
+      resolveReply = resolve;
+    });
+  }, id);
+  const controller = new AbortController();
+  const pending = client.image(id, controller.signal);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  controller.abort();
+  await assert.rejects(pending, { name: "AbortError" });
+  resolveReply(new Response(new Blob(["jpeg"], { type: "image/jpeg" })));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await client.image(id, new AbortController().signal);
+  assert.equal(calls, 1);
+  clearImageCache();
+});
+
+test("limits concurrent private image requests", async () => {
+  clearImageCache();
+  let active = 0;
+  let maximum = 0;
+  const client = createClient(async () => {
+    active += 1;
+    maximum = Math.max(maximum, active);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    active -= 1;
+    return new Response(new Blob(["jpeg"], { type: "image/jpeg" }));
+  }, id);
+  await Promise.all(
+    Array.from({ length: 6 }, () =>
+      client.image(crypto.randomUUID(), new AbortController().signal),
+    ),
+  );
+  assert.equal(maximum, 4);
+  clearImageCache();
 });
 
 test("reads profile and updates only the validated name for the current account", async () => {

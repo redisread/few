@@ -35,6 +35,7 @@ import {
   updateItemSchema,
 } from "@palette/api/type-changes";
 import { z } from "zod";
+import { loadCachedImage } from "./image-cache.ts";
 
 const sessionSchema = z
   .object({
@@ -365,13 +366,22 @@ export function createClient(send: Send, expectedOwner?: string) {
       return true;
     },
     async image(id: string, signal: AbortSignal) {
-      const reply = await response(imagePath(id), { signal });
-      await expectOk(reply);
-      const blob = await reply.blob();
-      if (!["image/jpeg", "image/png", "image/webp"].includes(blob.type)) {
-        throw new ApiError(502, "图片格式不受支持");
-      }
-      return blob;
+      const imageId = uuid.parse(id);
+      return loadCachedImage(
+        send,
+        expectedOwner ?? "session",
+        imageId,
+        signal,
+        async (requestSignal) => {
+          const reply = await response(imagePath(imageId), { signal: requestSignal });
+          await expectOk(reply);
+          const blob = await reply.blob();
+          if (!["image/jpeg", "image/png", "image/webp"].includes(blob.type)) {
+            throw new ApiError(502, "图片格式不受支持");
+          }
+          return blob;
+        },
+      );
     },
   };
 }
