@@ -316,6 +316,36 @@ final class SessionSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testKeepsFocusedBottomFieldVisibleWhenKeyboardOpens() throws {
+        continueAfterFailure = false
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
+        guard let item = accounts.clearedItem else {
+            throw XCTSkip("Generate the optional history fixture using local-accounts.mjs --history.")
+        }
+        let app = launchSignedOut()
+        try login(app, email: accounts.first, password: accounts.password)
+        tapButton("清理历史", in: app)
+        tapButton("查看 " + item, in: app)
+        tapButton("编辑衣物", in: app)
+        let notes = app.descendants(matching: .any)["palette-input-item-notes"].firstMatch
+        for _ in 0..<8 where !notes.exists || !notes.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(notes.isHittable)
+        notes.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10))
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        XCTAssertLessThanOrEqual(notes.frame.maxY, keyboard.frame.minY + 4)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "keyboard-bottom-field-visible-375x667"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        app.terminate()
+    }
+
+    @MainActor
     func testCropsPrivatePhotoAndReopensDetail() throws {
         continueAfterFailure = false
         let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))

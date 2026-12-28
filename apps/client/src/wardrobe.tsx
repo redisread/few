@@ -439,6 +439,7 @@ export function Wardrobe(props: {
           historyEntry.set(entry);
         }
         detail.set(item);
+        void readRelatedOutfits(item.id, signal);
         privatePhotosLoading.set(item.imageIds.length > 0);
         const photoFailures: unknown[] = [];
         try {
