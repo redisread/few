@@ -105,7 +105,7 @@ try {
   async function openDetails() {
     await button(`查看 ${name}`).click();
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-    await expect(text(`${clearedOn} · 捐赠`)).toBeVisible();
+    await expect(text("2026年4月16日 · 捐赠")).toBeVisible();
   }
   async function edit() {
     await button("编辑衣物").click();
@@ -212,7 +212,7 @@ try {
   await expect(text("记录已变化，请重新选择")).toBeVisible();
   await button("返回清理历史").click();
   await button(`查看 ${name}`).click();
-  await expect(text("2026-04-17 · 捐赠")).toBeVisible();
+  await expect(text("2026年4月17日 · 捐赠")).toBeVisible();
 
   await edit();
   await field("备注").fill("回收站衣物不可被旧草稿覆盖");

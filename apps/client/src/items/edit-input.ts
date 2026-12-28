@@ -44,7 +44,7 @@ export function parseItemFields(fields: ItemEditFields, imageIds: string[]) {
   }
   const date = purchasedOn.trim();
   if (date && !itemInputSchema.shape.purchasedOn.safeParse(date).success) {
-    return { error: "购入日期请填写有效日期（YYYY-MM-DD）。" };
+    return { error: "购入日期无效，请重新选择。" };
   }
   const hex = colorHex.trim();
   if (hex && !itemInputSchema.shape.colorHex.safeParse(hex).success) {

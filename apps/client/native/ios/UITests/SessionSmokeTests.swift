@@ -202,6 +202,23 @@ final class SessionSmokeTests: XCTestCase {
             object: name,
         )
         XCTAssertEqual(XCTWaiter.wait(for: [updatedName], timeout: 15), .completed)
+        let purchaseDate = app.buttons["购入日期"]
+        for _ in 0..<8 where !purchaseDate.exists || !purchaseDate.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(purchaseDate.isHittable)
+        purchaseDate.tap()
+        let dateFormatter = DateFormatter()
+        dateFormatter.locale = Locale(identifier: "zh_CN")
+        dateFormatter.calendar = Calendar(identifier: .gregorian)
+        dateFormatter.dateFormat = "yyyy年M月d日"
+        let today = app.buttons[dateFormatter.string(from: Date())]
+        XCTAssertTrue(today.waitForExistence(timeout: 15), "日历日期选项")
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "purchase-date-picker-sheet-375x667"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        today.tap()
         tapButton("保存衣物", in: app)
         XCTAssertTrue(app.staticTexts[updated].waitForExistence(timeout: 30))
         XCTAssertTrue(app.images[updated].waitForExistence(timeout: 30))
@@ -280,7 +297,7 @@ final class SessionSmokeTests: XCTestCase {
         try login(app, email: accounts.first, password: accounts.password)
         tapButton("清理历史", in: app)
         tapButton("查看 " + item, in: app)
-        XCTAssertTrue(app.staticTexts["2026-04-16 · 捐赠"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["2026年4月16日 · 捐赠"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.images[item + " · 图片 2"].waitForExistence(timeout: 15))
         tapButton("编辑衣物", in: app, scrollDown: false)
         tapButton("将图片 2 设为主图", in: app)
@@ -309,7 +326,7 @@ final class SessionSmokeTests: XCTestCase {
         tapButton("返回清理历史", in: app, scrollDown: false)
         tapButton("查看 " + item, in: app)
         XCTAssertTrue(app.staticTexts[value].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["2026-04-16 · 捐赠"].exists)
+        XCTAssertTrue(app.staticTexts["2026年4月16日 · 捐赠"].exists)
         tapButton("返回清理历史", in: app, scrollDown: false)
         tapButton("返回衣橱", in: app, scrollDown: false)
         XCTAssertFalse(app.buttons[item].exists)

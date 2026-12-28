@@ -10,6 +10,7 @@ import { type StatsQuery, statsQuerySchema, type WardrobeStats } from "@palette/
 import { effect, signal, Text, untracked, View } from "nsh";
 import { observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client } from "../api.ts";
+import { DateField } from "../date-field.tsx";
 import {
   type Navigation,
   parseStatsLocation,
@@ -17,7 +18,7 @@ import {
   statsLocation,
 } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
-import { Action, Feedback, Field, headerRole, Surface } from "../ui.tsx";
+import { Action, Feedback, headerRole, Surface } from "../ui.tsx";
 import { Distribution } from "./distribution.tsx";
 
 const presets = [
@@ -273,13 +274,8 @@ export function Stats(props: {
         />
         {custom() ? (
           <View class="gap-3">
-            <Field
-              label="清理开始日期（YYYY-MM-DD）"
-              value={from()}
-              onChange={from.set}
-              limit={10}
-            />
-            <Field label="清理结束日期（YYYY-MM-DD）" value={to()} onChange={to.set} limit={10} />
+            <DateField label="清理开始日期" value={from()} clearable onChange={from.set} />
+            <DateField label="清理结束日期" value={to()} clearable onChange={to.set} />
             <Action label="筛选清理日期" onPress={submit} />
           </View>
         ) : null}

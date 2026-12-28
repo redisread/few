@@ -1,5 +1,6 @@
 import { categoryLabels, garmentTypes, seasonLabels, seasons } from "@palette/api/garment-types";
 import { signal, Text, View } from "nsh";
+import { DateField } from "../date-field.tsx";
 import { Action, Field, headerRole } from "../ui.tsx";
 import type { ItemEditFields } from "./edit-input.ts";
 import { ItemSceneFields } from "./scene-fields.tsx";
@@ -136,10 +137,10 @@ export function EditItemFields(props: {
           disabled={props.disabled}
           onChange={(value) => change("brand", value)}
         />
-        <Field
-          label="购入日期（YYYY-MM-DD）"
+        <DateField
+          label="购入日期"
           value={props.fields.purchasedOn}
-          limit={10}
+          clearable
           disabled={props.disabled}
           onChange={(value) => change("purchasedOn", value)}
         />

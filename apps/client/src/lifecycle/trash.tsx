@@ -1,5 +1,6 @@
 import type { TrashBatches } from "@palette/api/lifecycle";
 import { signal, Text, View } from "nsh";
+import { formatDateTime } from "../date-format.ts";
 import { mergeCursorItems } from "../pagination.ts";
 import { Action, headerRole } from "../ui.tsx";
 import { LifecycleDialog } from "./dialog.tsx";
@@ -73,9 +74,7 @@ export function Trash(
           <Each of={page()?.batches} key={(batch) => batch.id}>
             {(batch) => (
               <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
-                <Text class="font-semibold">
-                  {new Date(batch().createdAt).toLocaleDateString("zh-CN")}
-                </Text>
+                <Text class="font-semibold">{formatDateTime(batch().createdAt)}</Text>
                 <Each of={batch().entries} key={(entry) => entry.deletionId}>
                   {(entry) => (
                     <View class="gap-2">

@@ -1,5 +1,6 @@
 import { type ClearanceEntry, dispositionLabels, type HistoryPage } from "@palette/api/lifecycle";
 import { effect, keymap, signal, Text, View } from "nsh";
+import { formatCalendarDate, formatDateTime } from "../date-format.ts";
 import { mergeCursorItems } from "../pagination.ts";
 import { isWeb } from "../platform.ts";
 import { Action, headerRole } from "../ui.tsx";
@@ -110,7 +111,7 @@ function ClearanceHistory(
                   <Text class="font-semibold">{entry().name}</Text>
                 )}
                 <Text>
-                  {entry().clearedOn} · {dispositionLabels[entry().disposition]}
+                  {formatCalendarDate(entry().clearedOn)} · {dispositionLabels[entry().disposition]}
                 </Text>
                 {entry().reason ? <Text>{entry().reason}</Text> : null}
                 {entry().restoredAt !== null ? (
@@ -120,7 +121,7 @@ function ClearanceHistory(
                         ? "已从回收站恢复为在用"
                         : "已恢复为在用"}
                     </Text>
-                    <Text>{new Date(entry().restoredAt ?? 0).toLocaleString("zh-CN")}</Text>
+                    <Text>{formatDateTime(entry().restoredAt ?? Number.NaN)}</Text>
                   </View>
                 ) : (
                   <View class="flex-row flex-wrap gap-2">

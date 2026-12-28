@@ -1,4 +1,5 @@
 import { garmentTypes, seasonLabels } from "@palette/api/garment-types";
+import { formatCalendarDate } from "../date-format.ts";
 import type { ItemEditFields } from "./edit-input.ts";
 import type { ItemScene } from "./scenes.ts";
 
@@ -57,6 +58,8 @@ export function itemFieldValue(fields: ItemEditFields, field: ItemField, scenes:
       return fields.seasons.map((season) => seasonLabels[season]).join("、");
     case "sceneIds":
       return fields.sceneIds.map((id, index) => itemSceneName(id, index, scenes)).join("、");
+    case "purchasedOn":
+      return formatCalendarDate(fields.purchasedOn);
     default:
       return fields[field];
   }

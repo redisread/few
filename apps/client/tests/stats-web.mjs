@@ -77,6 +77,19 @@ try {
   const text = (value) => page.getByText(value, { exact: true });
   const heading = (name) => page.getByRole("heading", { name, exact: true });
   const field = (label) => page.locator("input").and(page.getByLabel(label, { exact: true }));
+  const dateButtonLabel = (value) => {
+    const [year, month, day] = value.split("-").map(Number);
+    return `${year}年${month}月${day}日`;
+  };
+  async function selectDate(label, value) {
+    await button(label).click();
+    const target = page.getByRole("button", { name: dateButtonLabel(value), exact: true });
+    for (let month = 0; month < 12 && !(await target.isVisible().catch(() => false)); month += 1) {
+      await page.getByRole("button", { name: "上个月", exact: true }).click();
+    }
+    await expect(target).toBeVisible();
+    await target.click();
+  }
   const statsRequests = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
@@ -136,14 +149,14 @@ try {
   await button("清理类型表格").click();
   await expect(page.getByRole("table", { name: "清理类型" })).toBeVisible();
   await button("自定义清理日期").click();
-  await field("清理开始日期（YYYY-MM-DD）").fill("2026-11-20");
-  await field("清理结束日期（YYYY-MM-DD）").fill("2026-11-10");
+  await selectDate("清理开始日期", "2026-11-20");
+  await selectDate("清理结束日期", "2026-11-10");
   const beforeInvalid = statsRequests.length;
   await button("筛选清理日期").click();
   await expect(page.getByRole("alert")).toContainText("开始日期不能晚于结束日期");
   assert.equal(statsRequests.length, beforeInvalid);
 
-  await field("清理结束日期（YYYY-MM-DD）").fill("2026-11-30");
+  await selectDate("清理结束日期", "2026-11-30");
   await button("筛选清理日期").click();
   await expect(page).toHaveURL(/#stats\?from=2026-11-20&to=2026-11-30$/);
   await expect(text("范围内已清理 0 件")).toBeVisible();
@@ -154,7 +167,7 @@ try {
   await page.goForward();
   await expect(text("范围内已清理 0 件")).toBeVisible();
   await page.reload();
-  await expect(field("清理开始日期（YYYY-MM-DD）")).toHaveValue("2026-11-20");
+  await expect(button("清理开始日期")).toContainText("2026年11月20日");
   await expect(text("范围内已清理 0 件")).toBeVisible();
 
   let rangeHeld = false;
@@ -173,7 +186,7 @@ try {
     }
   };
   await page.route("**/api/stats?from=2026-11-22*", delayedRange);
-  await field("清理开始日期（YYYY-MM-DD）").fill("2026-11-22");
+  await selectDate("清理开始日期", "2026-11-22");
   try {
     await button("筛选清理日期").click();
     await expect.poll(() => rangeHeld).toBe(true);
@@ -257,7 +270,7 @@ try {
   await button("穿搭").click();
   await button("统计").click();
   await button("自定义清理日期").click();
-  await field("清理开始日期（YYYY-MM-DD）").fill("2026-11-20");
+  await selectDate("清理开始日期", "2026-11-20");
   await button("筛选清理日期").click();
   await button("去添加衣物").click();
   await field("衣物名称").fill("连续后退时仍保留的草稿");
@@ -271,7 +284,7 @@ try {
   await button("放弃并返回").click();
   await expect(heading("衣橱统计")).toBeVisible();
   await expect(page).toHaveURL(/#stats\?from=2026-11-20$/);
-  await expect(field("清理开始日期（YYYY-MM-DD）")).toHaveValue("2026-11-20");
+  await expect(button("清理开始日期")).toContainText("2026年11月20日");
   await page.goBack();
   await expect(heading("穿搭")).toBeVisible();
   await button("衣橱").click();
@@ -308,7 +321,7 @@ try {
   await expect(heading("衣橱统计")).toBeVisible();
 
   await button("自定义清理日期").click();
-  await field("清理开始日期（YYYY-MM-DD）").fill("2026-11-20");
+  await selectDate("清理开始日期", "2026-11-20");
   await button("筛选清理日期").click();
   await button("去添加衣物").click();
   await field("衣物名称").fill("保留原始统计日期");
@@ -319,7 +332,7 @@ try {
   await button("返回统计").click();
   await button("放弃并返回").click();
   await expect(page).toHaveURL(/#stats\?from=2026-11-20$/);
-  await expect(field("清理开始日期（YYYY-MM-DD）")).toHaveValue("2026-11-20");
+  await expect(button("清理开始日期")).toContainText("2026年11月20日");
   await button("去添加衣物").click();
   await field("衣物名称").fill("保存响应丢失后读回的衬衫");
   await button("选择衣物类型").click();
