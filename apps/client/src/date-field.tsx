@@ -55,6 +55,17 @@ export function DateField(props: {
         disabled={props.disabled}
         accessibilityLabel={triggerLabel()}
         cleanable={props.clearable}
+        presentation="auto"
+        popupClass="rounded-t-2xl border-2 border-[#1a1d1f] bg-[#fafbf9] p-4 shadow-[-6px_-6px_0_#1a1d1f]"
+        popupStyle={{
+          backgroundColor: "#fafbf9",
+          borderColor: "#1a1d1f",
+          borderRadius: 20,
+          borderWidth: 2,
+          padding: 16,
+        }}
+        backdropClass="bg-[#1a1d1f]/50"
+        backdropStyle={{ backgroundColor: "rgba(26, 29, 31, 0.5)" }}
         clearButton={
           <View
             testID={props.testID ? `${props.testID}-clear` : undefined}
