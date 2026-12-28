@@ -218,7 +218,7 @@ final class SessionSmokeTests: XCTestCase {
         let today = app.buttons[dateFormatter.string(from: Date())]
         XCTAssertTrue(today.waitForExistence(timeout: 15), "日历日期选项")
         let sheetScreenshot = XCTAttachment(screenshot: app.screenshot())
-        sheetScreenshot.name = "purchase-date-picker-sheet-375x667"
+        sheetScreenshot.name = "purchase-date-picker-sheet-iphone-18-pro"
         sheetScreenshot.lifetime = .keepAlways
         add(sheetScreenshot)
         today.tap()
@@ -227,7 +227,7 @@ final class SessionSmokeTests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(clearPurchaseDate.waitForExistence(timeout: 15), "清除购入日期")
         let selectedScreenshot = XCTAttachment(screenshot: app.screenshot())
-        selectedScreenshot.name = "purchase-date-selected-clear-375x667"
+        selectedScreenshot.name = "purchase-date-selected-clear-iphone-18-pro"
         selectedScreenshot.lifetime = .keepAlways
         add(selectedScreenshot)
         clearPurchaseDate.tap()
