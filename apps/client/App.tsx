@@ -3,6 +3,7 @@ import { effect, Keyboard, mount, Scroll, signal, Text, UrlScheme, View } from "
 import { z } from "zod";
 import { Account } from "./src/account.tsx";
 import { ApiError, createClient } from "./src/api.ts";
+import { clearImageCache } from "./src/image-cache.ts";
 import {
   currentPage,
   type Navigation,
@@ -342,6 +343,7 @@ function App() {
 
   async function logout() {
     if (working()) return;
+    clearImageCache();
     if (isWeb) UrlScheme.setUrl("#");
     state.set("locked");
     owner.set(null);
@@ -365,6 +367,7 @@ function App() {
   }
 
   function accountChanged() {
+    clearImageCache();
     if (isWeb && currentPage() !== "wardrobe") UrlScheme.setUrl("#", { history: "replace" });
     owner.set(null);
     showAuth("login");

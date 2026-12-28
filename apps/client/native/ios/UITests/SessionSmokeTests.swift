@@ -42,6 +42,26 @@ final class SessionSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testScrollsWardrobeListAndLoadsPrivateImage() throws {
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
+        let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
+        let app = launchSignedOut()
+        try login(app, email: accounts.first, password: accounts.password)
+        XCTAssertTrue(app.staticTexts["我的衣橱"].waitForExistence(timeout: 15))
+        let item = app.buttons[accounts.privateItem]
+        XCTAssertTrue(item.waitForExistence(timeout: 15))
+        item.swipeUp()
+        XCTAssertTrue(item.waitForExistence(timeout: 15))
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "wardrobe-list-after-scroll"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        item.tap()
+        XCTAssertTrue(app.images[accounts.privateItem].waitForExistence(timeout: 30))
+        signOut(app)
+    }
+
+    @MainActor
     func testCreatesAndEditsAnOutfitDraft() throws {
         let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Accounts", withExtension: "json"))
         let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))

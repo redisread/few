@@ -124,6 +124,7 @@ export function OutfitImage(
   props: OwnerProps & { id: string; label: string; thumbnail?: boolean },
 ) {
   const url = signal("");
+  const loading = signal(true);
   const unavailable = signal(false);
   effect(() => {
     const id = props.id;
@@ -132,6 +133,7 @@ export function OutfitImage(
     let source: string | undefined;
     untracked(() => {
       url.set("");
+      loading.set(true);
       unavailable.set(false);
       void props.api
         .image(id, signal)
@@ -144,6 +146,9 @@ export function OutfitImage(
           if (signal.aborted) return;
           if (isAccountError(cause)) props.onAccountChange();
           else unavailable.set(true);
+        })
+        .finally(() => {
+          if (!signal.aborted) loading.set(false);
         });
     });
     return () => {
@@ -161,8 +166,12 @@ export function OutfitImage(
           class={props.thumbnail ? "h-14 w-full" : "h-56 w-full"}
           style={{ objectFit: "contain" }}
         />
+      ) : loading() ? (
+        <Text accessibilityLiveRegion="polite" class={props.thumbnail ? "text-xs" : undefined}>
+          正在加载图片…
+        </Text>
       ) : unavailable() ? (
-        <Text class={props.thumbnail ? "text-xs" : undefined}>图片不可用</Text>
+        <Text class={props.thumbnail ? "text-xs" : undefined}>图片不可用，请重试</Text>
       ) : null}
     </View>
   );

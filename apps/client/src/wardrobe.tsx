@@ -7,7 +7,7 @@ import {
 import type { Scene } from "@palette/api/item-contracts";
 import { itemInputSchema } from "@palette/api/item-input";
 import { type ClearanceEntry, dispositionLabels } from "@palette/api/lifecycle";
-import { effect, Image, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
+import { effect, Image, List, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
 import { ItemEditor } from "./items/edit.tsx";
@@ -47,20 +47,23 @@ type ItemImpact = Awaited<ReturnType<Client["itemImpact"]>>;
 
 function WardrobeCard(props: {
   api: Client;
-  item: ListItem;
+  item: () => ListItem;
   scenes: Scene[];
   disabled: boolean;
   onAccountChange: () => void;
   onPress: () => void;
 }) {
   const imageUrl = signal("");
+  const imageLoading = signal(false);
   const imageUnavailable = signal(false);
   effect(() => {
-    const imageId = props.item.imageId;
+    const item = props.item();
+    const imageId = item.imageId;
     const controller = new AbortController();
     let source: string | undefined;
     untracked(() => {
       imageUrl.set("");
+      imageLoading.set(Boolean(imageId));
       imageUnavailable.set(false);
       if (!imageId) return;
       void props.api
@@ -74,6 +77,9 @@ function WardrobeCard(props: {
           if (controller.signal.aborted) return;
           if (isAccountError(cause)) props.onAccountChange();
           else imageUnavailable.set(true);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) imageLoading.set(false);
         });
     });
     return () => {
@@ -82,15 +88,17 @@ function WardrobeCard(props: {
     };
   });
 
-  const typeName = () => garmentTypes.find((type) => type.id === props.item.typeId)?.name ?? "衣物";
+  const currentItem = () => props.item();
+  const typeName = () =>
+    garmentTypes.find((type) => type.id === currentItem().typeId)?.name ?? "衣物";
   const itemScenes = () =>
-    props.scenes.filter((scene) => props.item.sceneIds.includes(scene.id)).slice(0, 2);
+    props.scenes.filter((scene) => currentItem().sceneIds.includes(scene.id)).slice(0, 2);
   return (
-    <View class="relative">
+    <View class="relative gap-1">
       <View class="absolute inset-0 translate-x-[3px] translate-y-[3px] rounded-[14px] bg-[#1a1d1f]" />
       <View
         role="button"
-        accessibilityLabel={props.item.name}
+        accessibilityLabel={currentItem().name}
         accessibilityState={{ disabled: props.disabled }}
         onPress={() => {
           if (!props.disabled) props.onPress();
@@ -103,26 +111,30 @@ function WardrobeCard(props: {
             <Image
               role="image"
               src={imageUrl()}
-              accessibilityLabel={props.item.name}
+              accessibilityLabel={currentItem().name}
               class="h-full w-full"
               style={{ objectFit: "contain" }}
             />
+          ) : imageLoading() ? (
+            <Text accessibilityLiveRegion="polite" class="text-sm text-[#454d52]">
+              正在加载图片…
+            </Text>
           ) : imageUnavailable() ? (
-            <Text class="text-sm text-[#454d52]">图片不可用</Text>
+            <Text class="text-sm text-[#454d52]">图片不可用，请重试</Text>
           ) : (
             <Text class="text-lg font-semibold text-[#0c6d5d]">
-              {categoryLabels[props.item.category]}
+              {categoryLabels[currentItem().category]}
             </Text>
           )}
         </View>
         <View class="gap-1 p-3">
-          <Text class="font-bold text-[#1a1d1f]">{props.item.name}</Text>
+          <Text class="font-bold text-[#1a1d1f]">{currentItem().name}</Text>
           <Text class="text-sm text-[#454d52]">
             {typeName()}
-            {props.item.brand ? ` · ${props.item.brand}` : ""}
+            {currentItem().brand ? ` · ${currentItem().brand}` : ""}
           </Text>
           <View class="flex-row flex-wrap gap-1">
-            {props.item.seasons.map((season) => (
+            {currentItem().seasons.map((season) => (
               <Text class="rounded-full bg-[#f0f3f1] px-2 py-1 text-xs text-[#454d52]">
                 {seasonLabels[season]}
               </Text>
@@ -416,12 +428,20 @@ export function Wardrobe(props: {
         }
         detail.set(item);
         void readRelatedOutfits(item.id, signal);
-        for (const imageId of item.imageIds) {
-          const blob = await props.api.image(imageId, signal);
-          signal.throwIfAborted();
-          const url = createUrl(blob);
-          privatePhotos.update((photos) => [...photos, { id: imageId, url }]);
-        }
+        const photoFailures: unknown[] = [];
+        await Promise.all(
+          item.imageIds.map(async (imageId) => {
+            try {
+              const blob = await props.lifecycleApi.image(imageId, signal);
+              signal.throwIfAborted();
+              const url = createUrl(blob);
+              privatePhotos.update((photos) => [...photos, { id: imageId, url }]);
+            } catch (cause) {
+              if (!signal.aborted) photoFailures.push(cause);
+            }
+          }),
+        );
+        if (photoFailures.length) throw photoFailures[0];
         if (item.sceneIds.length) await readDetailScenes(signal);
       }, signal);
     } catch (cause) {
@@ -1134,20 +1154,33 @@ export function Wardrobe(props: {
                 </View>
               ) : null}
               {list()?.items.length ? (
-                <View class="grid grid-cols-2 gap-4">
-                  <Each of={list()?.items} key={(item) => item.id}>
-                    {(item) => (
-                      <WardrobeCard
-                        api={props.api}
-                        item={item()}
-                        scenes={scenes() ?? []}
-                        disabled={busy()}
-                        onAccountChange={props.onAccountChange}
-                        onPress={() => open(item().id)}
-                      />
-                    )}
-                  </Each>
-                </View>
+                <List
+                  each={list()?.items ?? []}
+                  numColumns={2}
+                  estimatedItemSize={220}
+                  viewport="parent"
+                  contentClass="gap-4"
+                  keyExtractor={(item) => item.id}
+                  onPrefetch={({ first, last }) => {
+                    const items = list()?.items ?? [];
+                    for (let index = first; index <= last && index < items.length; index += 1) {
+                      const imageId = items[index]?.imageId;
+                      if (imageId)
+                        void props.lifecycleApi.image(imageId, lifetime.signal).catch(() => {});
+                    }
+                  }}
+                >
+                  {(item) => (
+                    <WardrobeCard
+                      api={props.lifecycleApi}
+                      item={item}
+                      scenes={scenes() ?? []}
+                      disabled={busy()}
+                      onAccountChange={props.onAccountChange}
+                      onPress={() => open(item().id)}
+                    />
+                  )}
+                </List>
               ) : null}
               {list()?.nextCursor ? (
                 <Action
