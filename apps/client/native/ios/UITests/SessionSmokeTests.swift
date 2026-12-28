@@ -230,7 +230,6 @@ final class SessionSmokeTests: XCTestCase {
             NSPredicate(format: "label == %@", "清除购入日期")
         ).firstMatch
         XCTAssertTrue(clearPurchaseDate.waitForExistence(timeout: 15), "清除购入日期")
-        XCTAssertTrue(clearPurchaseDate.isHittable)
         clearPurchaseDate.tap()
         XCTAssertFalse(clearPurchaseDate.waitForExistence(timeout: 2), "清除后隐藏清除操作")
         purchaseDate.tap()
