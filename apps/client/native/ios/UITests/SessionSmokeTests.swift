@@ -202,22 +202,39 @@ final class SessionSmokeTests: XCTestCase {
             object: name,
         )
         XCTAssertEqual(XCTWaiter.wait(for: [updatedName], timeout: 15), .completed)
-        let purchaseDate = app.buttons["购入日期"]
+        let purchaseDate = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == %@", "palette-input-purchased-on")
+        ).firstMatch
         for _ in 0..<8 where !purchaseDate.exists || !purchaseDate.isHittable {
             app.swipeUp()
         }
+        XCTAssertTrue(purchaseDate.waitForExistence(timeout: 15))
         XCTAssertTrue(purchaseDate.isHittable)
         purchaseDate.tap()
+        let sheetScreenshot = XCTAttachment(screenshot: app.screenshot())
+        sheetScreenshot.name = "purchase-date-picker-sheet-375x667"
+        sheetScreenshot.lifetime = .keepAlways
+        add(sheetScreenshot)
         let dateFormatter = DateFormatter()
         dateFormatter.locale = Locale(identifier: "zh_CN")
         dateFormatter.calendar = Calendar(identifier: .gregorian)
-        dateFormatter.dateFormat = "yyyy年M月d日"
+        dateFormatter.dateFormat = "yyyy-MM-dd"
         let today = app.buttons[dateFormatter.string(from: Date())]
         XCTAssertTrue(today.waitForExistence(timeout: 15), "日历日期选项")
         let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "purchase-date-picker-sheet-375x667"
+        screenshot.name = "purchase-date-calendar-375x667"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+        today.tap()
+        let clearPurchaseDate = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@", "清除购入日期")
+        ).firstMatch
+        XCTAssertTrue(clearPurchaseDate.waitForExistence(timeout: 15), "清除购入日期")
+        XCTAssertTrue(clearPurchaseDate.isHittable)
+        clearPurchaseDate.tap()
+        XCTAssertFalse(clearPurchaseDate.waitForExistence(timeout: 2), "清除后隐藏清除操作")
+        purchaseDate.tap()
+        XCTAssertTrue(today.waitForExistence(timeout: 15), "清除后重新打开日历")
         today.tap()
         tapButton("保存衣物", in: app)
         XCTAssertTrue(app.staticTexts[updated].waitForExistence(timeout: 30))

@@ -139,6 +139,7 @@ export function EditItemFields(props: {
         />
         <DateField
           label="购入日期"
+          testID="palette-input-purchased-on"
           value={props.fields.purchasedOn}
           clearable
           disabled={props.disabled}
