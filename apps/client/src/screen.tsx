@@ -110,7 +110,12 @@ export function Screen(props: {
         ) : null}
         <Each of={[props.page]} key={(page) => page}>
           {() => (
-            <Scroll class="flex-1">
+            <Scroll
+              class="flex-1"
+              keyboardDismissMode="on-drag"
+              keyboardShouldPersistTaps="handled"
+              contentInset={{ bottom: 24 }}
+            >
               <View class="w-full max-w-2xl self-center gap-5 px-5 pb-10 pt-5">
                 {props.children}
               </View>

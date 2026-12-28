@@ -31,7 +31,7 @@ import { isAccountError, withOwner } from "./owner.ts";
 import { mergeCursorItems } from "./pagination.ts";
 import { type CropSettings, defaultCrop } from "./photo-crop.ts";
 import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
-import { Action, Feedback, Field, headerRole, Surface } from "./ui.tsx";
+import { Action, Feedback, Field, headerRole, Surface, TextAction } from "./ui.tsx";
 import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
 import { returnToPreviousWebPage } from "./web-navigation.js";
 
@@ -56,7 +56,9 @@ function WardrobeCard(props: {
   const imageUrl = signal("");
   const imageLoading = signal(false);
   const imageUnavailable = signal(false);
+  const imageRetry = signal(0);
   effect(() => {
+    imageRetry();
     const item = props.item();
     const imageId = item.imageId;
     const controller = new AbortController();
@@ -120,7 +122,13 @@ function WardrobeCard(props: {
               正在加载图片…
             </Text>
           ) : imageUnavailable() ? (
-            <Text class="text-sm text-[#454d52]">图片不可用，请重试</Text>
+            <View class="items-center gap-1">
+              <Text class="text-sm text-[#454d52]">图片不可用</Text>
+              <TextAction
+                label="重试图片"
+                onPress={() => imageRetry.update((value) => value + 1)}
+              />
+            </View>
           ) : (
             <Text class="text-lg font-semibold text-[#0c6d5d]">
               {categoryLabels[currentItem().category]}
@@ -209,6 +217,8 @@ export function Wardrobe(props: {
   const relatedOutfitsLoading = signal(false);
   const relatedOutfitsError = signal("");
   const privatePhotos = signal<{ id: string; url: string }[]>([]);
+  const privatePhotosLoading = signal(false);
+  const privatePhotosError = signal("");
   const itemId = signal("history" in initialLocation ? "" : initialLocation.id);
   const historyRecord = signal(
     "history" in initialLocation ? undefined : initialLocation.clearanceId,
@@ -392,6 +402,8 @@ export function Wardrobe(props: {
     const { signal } = read;
     for (const photo of privatePhotos()) release(photo.url);
     privatePhotos.set([]);
+    privatePhotosLoading.set(false);
+    privatePhotosError.set("");
     detail.set(null);
     itemId.set(id);
     error.set("");
@@ -428,20 +440,29 @@ export function Wardrobe(props: {
         }
         detail.set(item);
         void readRelatedOutfits(item.id, signal);
+        privatePhotosLoading.set(item.imageIds.length > 0);
         const photoFailures: unknown[] = [];
-        await Promise.all(
-          item.imageIds.map(async (imageId) => {
-            try {
-              const blob = await props.lifecycleApi.image(imageId, signal);
-              signal.throwIfAborted();
-              const url = createUrl(blob);
-              privatePhotos.update((photos) => [...photos, { id: imageId, url }]);
-            } catch (cause) {
-              if (!signal.aborted) photoFailures.push(cause);
-            }
-          }),
-        );
-        if (photoFailures.length) throw photoFailures[0];
+        try {
+          await Promise.all(
+            item.imageIds.map(async (imageId) => {
+              try {
+                const blob = await props.lifecycleApi.image(imageId, signal);
+                signal.throwIfAborted();
+                const url = createUrl(blob);
+                privatePhotos.update((photos) => [...photos, { id: imageId, url }]);
+              } catch (cause) {
+                if (!signal.aborted) photoFailures.push(cause);
+              }
+            }),
+          );
+          if (photoFailures.length && photoFailures.some(isAccountError)) {
+            props.onAccountChange();
+          } else if (photoFailures.length) {
+            privatePhotosError.set("图片加载失败，请重试");
+          }
+        } finally {
+          if (!signal.aborted) privatePhotosLoading.set(false);
+        }
         if (item.sceneIds.length) await readDetailScenes(signal);
       }, signal);
     } catch (cause) {
@@ -1005,6 +1026,19 @@ export function Wardrobe(props: {
                         />
                       )}
                     </Each>
+                  </View>
+                ) : null}
+                {privatePhotosLoading() ? (
+                  <Text accessibilityLiveRegion="polite">正在加载图片…</Text>
+                ) : null}
+                {privatePhotosError() ? (
+                  <View class="gap-2">
+                    <Feedback variant="error">{privatePhotosError()}</Feedback>
+                    <Action
+                      label="重新加载图片"
+                      onPress={() => open(itemId(), false, historyRecord())}
+                      disabled={busy()}
+                    />
                   </View>
                 ) : null}
                 <Each of={privatePhotos()} key={(photo) => photo.id}>

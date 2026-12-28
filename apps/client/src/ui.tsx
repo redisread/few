@@ -53,10 +53,11 @@ export function TextAction(props: TextActionProps) {
       role="button"
       accessibilityLabel={props.label}
       accessibilityState={{ disabled: props.disabled ?? false }}
+      hitSlop={8}
       onPress={() => {
         if (!props.disabled) props.onPress();
       }}
-      class="rounded-full px-2 py-1 active:bg-[#ddf2ec]"
+      class="min-h-11 items-center justify-center rounded-full px-3 py-2 active:bg-[#ddf2ec]"
       style={{ opacity: props.disabled ? 0.5 : 1 }}
     >
       <Text class="font-semibold text-[#0c6d5d] underline underline-offset-2">{props.label}</Text>
@@ -170,6 +171,7 @@ export function Field(props: {
   trailing?: TextActionProps;
 }) {
   const focused = signal(false);
+  let inputRef: ViewRef | null = null;
   return (
     <View class="gap-2">
       <View class="flex-row items-center justify-between gap-2">
@@ -177,6 +179,9 @@ export function Field(props: {
         {props.trailing ? <TextAction {...props.trailing} /> : null}
       </View>
       <Input
+        ref={(input) => {
+          inputRef = input;
+        }}
         accessibilityLabel={props.label}
         testID={props.testID ?? (props.kind ? `palette-input-${props.kind}` : undefined)}
         value={props.value}
@@ -202,7 +207,10 @@ export function Field(props: {
         maxLength={props.limit}
         multiline={props.multiline}
         class="min-h-12 rounded-[10px] border-2 bg-[#fafbf9] px-3 text-base text-[#1a1d1f]"
-        onFocus={() => focused.set(true)}
+        onFocus={() => {
+          focused.set(true);
+          setTimeout(() => inputRef?.reveal({ vertical: "nearest" }), 50);
+        }}
         onBlur={() => focused.set(false)}
         style={{ borderColor: focused() ? focusColor : "#1a1d1f" }}
       />
