@@ -100,6 +100,12 @@ export function ItemFormFields(props: {
     }, 0);
   });
 
+  effect(() => {
+    if (errors().colorHex || props.firstError?.() === "colorHex") {
+      customColorOpen.set(true);
+    }
+  });
+
   const typeError = () => errors().typeId;
   const customColorVisible = () =>
     customColorOpen() || Boolean(errors().colorHex) || props.firstError?.() === "colorHex";
