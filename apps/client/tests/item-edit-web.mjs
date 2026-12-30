@@ -115,6 +115,8 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
 
   const button = (name, tab = page) => tab.getByRole("button", { name, exact: true });
+  const typeControl = (tab = page) => tab.getByRole("combobox", { name: "衣物类型", exact: true });
+  const typeOption = (name, tab = page) => tab.getByRole("option", { name, exact: true });
   const field = (label, tab = page) =>
     tab.locator("input,textarea").and(tab.getByLabel(label, { exact: true }));
   const dateButtonLabel = (value) => value;
@@ -259,8 +261,8 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await button("移除图片 3").click();
   await button("移除图片 2").click();
-  await button("选择衣物类型").click();
-  await button("下装 · 长裤").click();
+  await typeControl().click();
+  await typeOption("长裤").click();
   await button("保存衣物").click();
   await expect(heading("确认类型变更")).toBeVisible();
   await expect(button("保存类型")).toBeDisabled();
@@ -273,8 +275,7 @@ try {
   for (const index of [1, 2, 3]) {
     await expect(page.getByRole("img", { name: `衣物图片 ${index}`, exact: true })).toBeVisible();
   }
-  await button("选择衣物类型").click();
-  await expect(button("上装 · 衬衫")).toHaveAttribute("aria-pressed", "true");
+  await expect(typeControl()).toHaveValue("衬衫");
   const afterCancel = (await fixture(`/api/items/${top.id}`)).item;
   assert.equal(afterCancel.typeId, firstSave.typeId);
   assert.deepEqual(afterCancel.imageIds, firstSave.imageIds);
@@ -286,10 +287,12 @@ try {
 
   await button("移除图片 3").click();
   await button("移除图片 2").click();
+  await button("自定义颜色（十六进制）").click();
   await field("颜色代码（#RRGGBB）").fill("#223344");
   await addPhoto();
   await expect(page.getByRole("img", { name: "衣物图片 2", exact: true })).toBeVisible();
-  await button("下装 · 长裤").click();
+  await typeControl().click();
+  await typeOption("长裤").click();
   const typePreviewPath = `**/api/items/${top.id}/type-change?*`;
   const crowdedPlan = async (route) => {
     const preview = await route.fetch();
@@ -565,8 +568,8 @@ try {
   await button("验证鞋").click();
   await button("编辑衣物").click();
   await field("品牌").fill("删除后保留的草稿");
-  await button("选择衣物类型").click();
-  await button("下装 · 长裤").click();
+  await typeControl().click();
+  await typeOption("长裤").click();
   await button("保存衣物").click();
   await expect(heading("确认类型变更")).toBeVisible();
   await button("保留 已编辑的衬衫 · 下装").click();

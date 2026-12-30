@@ -85,6 +85,9 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
   const button = (name, target = page) => target.getByRole("button", { name, exact: true });
+  const typeControl = (target = page) =>
+    target.getByRole("combobox", { name: "衣物类型", exact: true });
+  const typeOption = (name, target = page) => target.getByRole("option", { name, exact: true });
   const saveButton = () => button(/保存(?:草稿|穿搭)/);
   const recent = (item) => button(`选用 ${item.name}`);
   const observed = new Map();
@@ -242,12 +245,12 @@ try {
   assert.deepEqual(await readIds(), [a.id, c.id, topItems[10].id, topItems[9].id]);
 
   const itemWindow = await context.newPage();
-  async function moveType(item, option = "上装 · 衬衫", expectedType = "top_shirt") {
+  async function moveType(item, option = "衬衫", expectedType = "top_shirt") {
     await itemWindow.goto(`${origin}/#item=${item.id}`);
     await expect(itemWindow.getByRole("heading", { name: item.name, exact: true })).toBeVisible();
     await button("编辑衣物", itemWindow).click();
-    await button("选择衣物类型", itemWindow).click();
-    await button(option, itemWindow).click();
+    await typeControl(itemWindow).click();
+    await typeOption(option, itemWindow).click();
     const patched = itemWindow.waitForResponse(
       (response) =>
         response.request().method() === "PATCH" && response.url().endsWith(`/api/items/${item.id}`),
@@ -368,7 +371,7 @@ try {
   await button("编辑穿搭").click();
   await button("最近下装").click();
   await recent(d).click();
-  await moveType(otherShoes, "配饰 · 包", "accessory_bag");
+  await moveType(otherShoes, "包", "accessory_bag");
   await saveButton().click();
   await button("读取最新内容").click();
   await expect(saveButton()).toBeEnabled();

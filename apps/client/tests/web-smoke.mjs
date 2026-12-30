@@ -100,8 +100,8 @@ try {
   await page.getByRole("button", { name: "录入衣物", exact: true }).click();
   const name = "NSH 衣橱验收";
   await page.locator('input[aria-label="衣物名称"]').fill(name);
-  await page.getByRole("button", { name: "选择衣物类型", exact: true }).click();
-  await page.getByRole("button", { name: "上装 · 衬衫", exact: true }).click();
+  await page.getByRole("combobox", { name: "衣物类型", exact: true }).click();
+  await page.getByRole("option", { name: "衬衫", exact: true }).click();
   const choosing = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "从相册选图", exact: true }).click();
   await (await choosing).setFiles([
@@ -111,9 +111,9 @@ try {
   await page.getByRole("img", { name: "衣物图片 1", exact: true }).waitFor();
   await page.getByRole("img", { name: "衣物图片 2", exact: true }).waitFor();
 
-  await page.getByRole("button", { name: "裁成正方形", exact: true }).first().click();
-  await page.getByRole("button", { name: "恢复原比例", exact: true }).waitFor();
-  await page.getByRole("button", { name: "旋转 90°", exact: true }).last().click();
+  await page.getByRole("button", { name: "方形裁剪图片 1", exact: true }).click();
+  await page.getByRole("button", { name: "恢复图片 1 原比例", exact: true }).waitFor();
+  await page.getByRole("button", { name: "旋转图片 2", exact: true }).click();
   await page.getByRole("button", { name: "保存衣物", exact: true }).waitFor();
 
   const assets = new Set();

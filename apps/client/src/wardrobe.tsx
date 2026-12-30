@@ -1,7 +1,7 @@
 import { categoryLabels, garmentTypes, seasonLabels } from "@palette/api/garment-types";
 import type { Scene } from "@palette/api/item-contracts";
 import { type ClearanceEntry, dispositionLabels } from "@palette/api/lifecycle";
-import { effect, Image, List, Picker, signal, Text, UrlScheme, untracked, View } from "nsh";
+import { effect, Image, List, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
 import { formatCalendarDate } from "./date-format.ts";
@@ -14,8 +14,8 @@ import {
   itemFields,
   parseItemFields,
 } from "./items/edit-input.ts";
+import { createEditPhotos, EditPhotos } from "./items/edit-photos.tsx";
 import { ItemFormFields } from "./items/item-form-fields.tsx";
-import { type CropDraft, PhotoCropDialog } from "./items/photo-crop-dialog.tsx";
 import { ItemFacts } from "./items/review-fields.tsx";
 import { createItemScenes } from "./items/scenes.ts";
 import { type Filters, WardrobeFilters } from "./items/wardrobe-filters.tsx";
@@ -31,10 +31,8 @@ import {
 import { statusLabels } from "./outfits/presentation.tsx";
 import { isAccountError, withOwner } from "./owner.ts";
 import { mergeCursorItems } from "./pagination.ts";
-import { type CropSettings, defaultCrop } from "./photo-crop.ts";
-import { capturePhoto, isWeb, renderPhoto } from "./platform.ts";
+import { isWeb } from "./platform.ts";
 import { Action, Feedback, Field, headerRole, Surface, TextAction } from "./ui.tsx";
-import { MAX_PHOTOS, type UploadPhoto, uploadPhotos } from "./upload.ts";
 import { returnToPreviousWebPage } from "./web-navigation.js";
 
 type ItemList = Awaited<ReturnType<Client["list"]>>;
@@ -43,7 +41,6 @@ type ItemLocation = { id: string; clearanceId?: string; temporary?: boolean; vis
 type HistoryLocation = { history: true; visit?: string };
 type WardrobeLocation = ItemLocation | HistoryLocation;
 type Destination = WardrobeLocation | "other-section";
-type Photo = UploadPhoto & { url: string; file: Blob; crop: CropSettings };
 type ListItem = ItemList["items"][number];
 type ItemImpact = Awaited<ReturnType<Client["itemImpact"]>>;
 
@@ -239,12 +236,6 @@ export function Wardrobe(props: {
   const fieldErrors = signal<ItemFieldErrors>({});
   const validationRequest = signal(0);
   const firstError = signal<ItemField | null>(null);
-  const photos = signal<Photo[]>([]);
-  const photoCrop = signal<CropDraft | null>(null);
-  const activeCrop = () => {
-    const draft = photoCrop();
-    return draft ? [draft] : [];
-  };
   const busy = signal(false);
   const error = signal("");
   const saveUnknown = signal(false);
@@ -280,7 +271,7 @@ export function Wardrobe(props: {
         fields().notes.trim() ||
         fields().seasons.length ||
         fields().sceneIds.length ||
-        photos().length ||
+        photos.photos().length ||
         sceneDraft.name().trim(),
     );
 
@@ -305,6 +296,8 @@ export function Wardrobe(props: {
     }
     error.set(cause instanceof ApiError ? cause.message : fallback);
   }
+
+  const photos = createEditPhotos(props.api, [], lifetime.signal, busy.set, notify);
 
   async function refresh(cursor: string | null = null) {
     if (busy()) return;
@@ -611,8 +604,8 @@ export function Wardrobe(props: {
   }
 
   function resetDraft() {
-    for (const photo of photos()) release(photo.url);
-    photos.set([]);
+    photos.rebase([], true);
+    photos.closeCrop();
     fields.set(emptyItemFields());
     fieldErrors.set({});
     firstError.set(null);
@@ -630,93 +623,6 @@ export function Wardrobe(props: {
       resetDraft();
       props.onFinishCreation(true);
     }
-  }
-
-  async function addPhotos(camera: boolean) {
-    if (busy() || confirmDiscard() || saveUnknown() || photos().length >= MAX_PHOTOS) return;
-    busy.set(true);
-    error.set("");
-    try {
-      const files = camera
-        ? await capturePhoto()
-        : (
-            await Picker.pickImages({
-              multiple: true,
-              limit: MAX_PHOTOS - photos().length,
-              maxDimension: 2048,
-              quality: 0.9,
-            })
-          ).map(({ file }) => file);
-      for (const file of files.slice(0, MAX_PHOTOS - photos().length)) {
-        lifetime.signal.throwIfAborted();
-        const jpeg = await renderPhoto(file);
-        const bytes = new Uint8Array(await jpeg.arrayBuffer());
-        lifetime.signal.throwIfAborted();
-        photos.update((all) => [
-          ...all,
-          {
-            file,
-            crop: defaultCrop,
-            bytes,
-            url: createUrl(jpeg),
-            key: crypto.randomUUID(),
-          },
-        ]);
-      }
-    } catch (cause) {
-      notify(cause, camera ? "无法拍照，请检查权限" : "读取图片失败，请重试");
-    } finally {
-      busy.set(false);
-    }
-  }
-
-  async function applyPhoto(photo: Photo, jpeg: Blob, crop: CropSettings) {
-    const bytes = new Uint8Array(await jpeg.arrayBuffer());
-    lifetime.signal.throwIfAborted();
-    const url = createUrl(jpeg);
-    release(photo.url);
-    photos.update((all) =>
-      all.map((entry) => (entry.key === photo.key ? { ...entry, crop, bytes, url } : entry)),
-    );
-  }
-
-  function closeCrop() {
-    photoCrop.set(null);
-    busy.set(false);
-  }
-
-  function openCrop(photo: Photo) {
-    if (busy() || confirmDiscard() || saveUnknown() || photo.slot) return;
-    busy.set(true);
-    error.set("");
-    photoCrop.set({
-      source: photo.file,
-      previewUrl: photo.url,
-      settings: photo.crop,
-      apply: (jpeg, crop) => applyPhoto(photo, jpeg, crop),
-    });
-  }
-
-  async function editPhoto(photo: Photo, rotate: boolean) {
-    if (busy() || confirmDiscard() || saveUnknown() || photo.slot) return;
-    busy.set(true);
-    error.set("");
-    try {
-      const crop: CropSettings = rotate
-        ? { ...photo.crop, turns: (photo.crop.turns + 1) % 4 }
-        : { ...photo.crop, aspect: photo.crop.aspect === 1 ? 0 : 1 };
-      await applyPhoto(photo, await renderPhoto(photo.file, crop), crop);
-    } catch (cause) {
-      notify(cause, "调整图片失败，已保留原图");
-    } finally {
-      busy.set(false);
-    }
-  }
-
-  function updateUpload(key: string, patch: Partial<Pick<UploadPhoto, "slot" | "ready">>) {
-    photos.update((all) =>
-      all.map((photo) => (photo.key === key ? { ...photo, ...patch } : photo)),
-    );
   }
 
   async function save() {
@@ -741,7 +647,7 @@ export function Wardrobe(props: {
     try {
       const result = await forOwner(async () => {
         const revision = (await props.api.bootstrap(lifetime.signal)).revision;
-        const imageIds = await uploadPhotos(props.api, photos(), updateUpload, lifetime.signal);
+        const imageIds = await photos.uploadedIds();
         lifetime.signal.throwIfAborted();
         submitted = true;
         try {
@@ -749,11 +655,7 @@ export function Wardrobe(props: {
         } catch (cause) {
           if (!(cause instanceof ApiError) || cause.status !== 409) throw cause;
           submitted = false;
-          for (const photo of photos()) {
-            if (photo.ready && !(await props.api.hasAsset(photo.ready, lifetime.signal))) {
-              updateUpload(photo.key, { slot: undefined, ready: undefined });
-            }
-          }
+          await photos.recheckAssets();
           throw cause;
         }
       });
@@ -843,9 +745,6 @@ export function Wardrobe(props: {
 
   return (
     <>
-      <Each of={activeCrop()} key={(draft) => draft}>
-        {(draft) => <PhotoCropDialog draft={draft()} onClose={closeCrop} />}
-      </Each>
       {!editingItem() && (!isWeb || lifecycle() !== "history") ? (
         <View class="gap-5">
           <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
@@ -877,63 +776,11 @@ export function Wardrobe(props: {
                 validationRequest={validationRequest}
                 firstError={firstError}
               />
-              <View class="flex-row flex-wrap gap-2">
-                <Action
-                  label="从相册选图"
-                  onPress={() => addPhotos(false)}
-                  disabled={
-                    busy() || confirmDiscard() || saveUnknown() || photos().length >= MAX_PHOTOS
-                  }
-                />
-                {!isWeb ? (
-                  <Action
-                    label="拍照"
-                    onPress={() => addPhotos(true)}
-                    disabled={
-                      busy() || confirmDiscard() || saveUnknown() || photos().length >= MAX_PHOTOS
-                    }
-                  />
-                ) : null}
-              </View>
-              <Each of={photos()} key={(photo) => photo.key}>
-                {(photo, index) => (
-                  <View class="gap-2">
-                    <Image
-                      role="image"
-                      src={photo().url}
-                      accessibilityLabel={`衣物图片 ${index() + 1}`}
-                      class="w-full h-48"
-                      style={{ objectFit: "contain" }}
-                    />
-                    <View class="flex-row flex-wrap gap-2">
-                      <Action
-                        label="旋转 90°"
-                        onPress={() => editPhoto(photo(), true)}
-                        disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
-                      />
-                      <Action
-                        label={photo().crop.aspect === 1 ? "恢复原比例" : "裁成正方形"}
-                        onPress={() => editPhoto(photo(), false)}
-                        disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
-                      />
-                      <Action
-                        label={`裁剪图片 ${index() + 1}`}
-                        onPress={() => openCrop(photo())}
-                        disabled={busy() || confirmDiscard() || saveUnknown() || !!photo().slot}
-                      />
-                      <Action
-                        label="移除图片"
-                        onPress={() => {
-                          release(photo().url);
-                          photos.update((all) => all.filter(({ key }) => key !== photo().key));
-                        }}
-                        disabled={busy() || confirmDiscard() || saveUnknown()}
-                      />
-                    </View>
-                    {photo().ready ? <Text>已上传</Text> : null}
-                  </View>
-                )}
-              </Each>
+              <EditPhotos
+                draft={photos}
+                initialPreviews={[]}
+                disabled={busy() || confirmDiscard() || saveUnknown()}
+              />
               {saveUnknown() ? (
                 <Text role="alert">请确认衣橱里是否已有该衣物，再决定是否重新录入。</Text>
               ) : null}

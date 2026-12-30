@@ -18,6 +18,7 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
   const button = (name) => page.getByRole("button", { name, exact: true });
+  const typeControl = page.getByRole("combobox", { name: "衣物类型", exact: true });
   const field = (label) =>
     page.locator("input,textarea").and(page.getByLabel(label, { exact: true }));
   const heading = (name) => page.getByRole("heading", { name, exact: true });
@@ -40,8 +41,7 @@ try {
   await expect(page.getByText("我的衣橱", { exact: true })).toBeVisible();
   await button("录入衣物").click();
   await expect(heading("录入衣物")).toBeVisible();
-  await screenshot("task20-b1-web-create-form-375x667");
-  await screenshot("task20-b1-web-create-form-full-375-width", true);
+  await screenshot("task20-b2-web-create-form-375x667");
 
   let createRequests = 0;
   page.on("request", (request) => {
@@ -73,20 +73,24 @@ try {
   await expect(page.getByText("请检查标红字段", { exact: true })).toBeVisible();
   await expect(field("衣物名称")).toBeFocused();
   await assertInViewport(field("衣物名称"), "name field after empty-form validation");
-  await assertInViewport(button("选择衣物类型"), "type field after empty-form validation");
+  await assertInViewport(typeControl, "type field after empty-form validation");
   assert.equal(createRequests, 0, "empty form must not call create-item");
   await page.mouse.wheel(0, -2_000);
-  await screenshot("task20-b1-web-create-validation-errors-375x667");
+  await screenshot("task20-b2-web-create-validation-errors-375x667");
 
   await field("衣物名称").fill("字段校验衬衫");
   await button("保存衣物").click();
   await expect(page.getByText("请选择衣物类型", { exact: true })).toBeVisible();
-  await expect(button("选择衣物类型")).toBeFocused();
-  await assertInViewport(button("选择衣物类型"), "type field after name-only validation");
+  await expect(typeControl).toBeFocused();
+  await assertInViewport(typeControl, "type field after name-only validation");
   assert.equal(createRequests, 0, "name-only form must not call create-item");
 
-  await button("选择衣物类型").click();
-  await button("上装 · 衬衫").click();
+  await typeControl.click();
+  await expect(typeControl).toBeVisible();
+  await typeControl.fill("shirt");
+  await expect(page.getByText("上装", { exact: true })).toBeVisible();
+  await expect(page.getByRole("option", { name: "衬衫", exact: true })).toBeVisible();
+  await page.getByRole("option", { name: "衬衫", exact: true }).click();
   await field("购买价格（元）").fill("12.345");
   await button("保存衣物").click();
   await expect(
@@ -100,11 +104,20 @@ try {
   await button("春").click();
   await selectDate("购入日期", "2026-10-24");
   await button("选择颜色").click();
-  await button("蓝色").click();
+  const blue = page.getByTestId("palette-color-5F8DCB");
+  await expect(blue).toBeVisible();
+  const blueBox = await blue.boundingBox();
+  assert.ok(blueBox && blueBox.width >= 44 && blueBox.height >= 44, "color dots are at least 44pt");
+  await screenshot("task20-b2-web-color-grid-375x667");
+  await page.getByLabel("蓝色", { exact: true }).click();
+  await expect(page.getByText("当前颜色 #5F8DCB", { exact: true })).toBeVisible();
+  await button("自定义颜色（十六进制）").click();
+  await field("颜色代码（#RRGGBB）").fill("#123456");
+  await expect(page.getByText("当前颜色 #123456", { exact: true })).toBeVisible();
   await button("保存衣物").click();
   await expect(heading("字段校验衬衫")).toBeVisible();
   await expect(page.getByText("蓝色", { exact: true })).toBeVisible();
-  await expect(page.getByText("#5F8DCB", { exact: true })).toBeVisible();
+  await expect(page.getByText("#123456", { exact: true })).toBeVisible();
   await expect(page.getByText("字段校验品牌", { exact: true })).toBeVisible();
   await expect(page.getByText("2026年10月24日", { exact: true })).toBeVisible();
   await expect(page.getByText("12.34", { exact: true })).toBeVisible();
@@ -132,7 +145,7 @@ try {
     {
       brand: "字段校验品牌",
       colorName: "蓝色",
-      colorHex: "#5F8DCB",
+      colorHex: "#123456",
       purchasedOn: "2026-10-24",
       priceFen: 1234,
       notes: "字段校验备注",
@@ -144,7 +157,7 @@ try {
   await expect(heading("字段校验衬衫")).toBeVisible();
   for (const value of [
     "蓝色",
-    "#5F8DCB",
+    "#123456",
     "字段校验品牌",
     "2026年10月24日",
     "12.34",
@@ -154,6 +167,9 @@ try {
   }
   await expect(page.locator("body")).toContainText("季节");
   await expect(page.locator("body")).toContainText("春");
+  await button("编辑衣物").click();
+  await expect(field("颜色代码（#RRGGBB）")).toHaveValue("#123456");
+  await button("返回衣物详情").click();
   assert.equal(createRequests, 1, "only the valid form may call create-item");
   console.log("NSH 衣物录入字段级校验、首错定位、可选字段保存与刷新持久化通过");
 } finally {

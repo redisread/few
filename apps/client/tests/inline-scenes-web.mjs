@@ -44,6 +44,8 @@ try {
   const issues = [];
   page.on("pageerror", (error) => issues.push(error.message));
   const button = (name, tab = page) => tab.getByRole("button", { name, exact: true });
+  const typeControl = (tab = page) => tab.getByRole("combobox", { name: "衣物类型", exact: true });
+  const typeOption = (name, tab = page) => tab.getByRole("option", { name, exact: true });
   const field = (label, tab = page) =>
     tab.locator("input,textarea").and(tab.getByLabel(label, { exact: true }));
   const heading = (name) => page.getByRole("heading", { name, exact: true });
@@ -70,8 +72,8 @@ try {
   await signIn(page, first);
   await button("录入衣物").click();
   await field("衣物名称").fill("带场景的衬衫");
-  await button("选择衣物类型").click();
-  await button("上装 · 衬衫").click();
+  await typeControl().click();
+  await typeOption("衬衫").click();
   await button("上班").click();
   const chooser = page.waitForEvent("filechooser");
   await button("从相册选图").click();
