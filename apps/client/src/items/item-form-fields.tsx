@@ -100,6 +100,12 @@ export function ItemFormFields(props: {
     }, 0);
   });
 
+  effect(() => {
+    if (errors().colorHex || props.firstError?.() === "colorHex") {
+      customColorOpen.set(true);
+    }
+  });
+
   const typeError = () => errors().typeId;
   const customColorVisible = () =>
     customColorOpen() || Boolean(errors().colorHex) || props.firstError?.() === "colorHex";
@@ -229,7 +235,15 @@ export function ItemFormFields(props: {
           label={customColorVisible() ? "收起自定义颜色" : "自定义颜色（十六进制）"}
           disabled={props.disabled}
           expanded={customColorVisible()}
-          onPress={() => customColorOpen.update((value) => !value)}
+          onPress={() => {
+            if (errors().colorHex || props.firstError?.() === "colorHex") {
+              const ref = fieldRefs.get("colorHex");
+              ref?.focus();
+              ref?.reveal({ vertical: "nearest" });
+              return;
+            }
+            customColorOpen.update((value) => !value);
+          }}
         />
         {customColorVisible() ? (
           <Field
