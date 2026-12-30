@@ -101,6 +101,8 @@ export function ItemFormFields(props: {
   });
 
   const typeError = () => errors().typeId;
+  const customColorVisible = () =>
+    customColorOpen() || Boolean(errors().colorHex) || props.firstError?.() === "colorHex";
 
   return (
     <View class="gap-4">
@@ -131,7 +133,10 @@ export function ItemFormFields(props: {
           placeholder="选择衣物类型"
           disabled={props.disabled}
           presentation="popover"
-          listClass="max-h-[55vh]"
+          popupClass="rounded-[10px] border-2 border-[#1a1d1f] bg-[#fafbf9] p-2 shadow-[4px_4px_0_#1a1d1f]"
+          listClass="max-h-[55vh] overflow-y-auto"
+          groupClass="px-2 pb-1 pt-2 text-sm font-semibold text-[#454d52]"
+          itemClass="min-h-11 rounded-[6px] px-3 py-2 text-[#1a1d1f] focus:bg-[#e5ece8] selected:bg-[#dbe7e0]"
           onChange={({ value }) =>
             change("typeId", (value[0] as GarmentTypeId | undefined) ?? null)
           }
@@ -221,12 +226,12 @@ export function ItemFormFields(props: {
           </View>
         ) : null}
         <Action
-          label={customColorOpen() ? "收起自定义颜色" : "自定义颜色（十六进制）"}
+          label={customColorVisible() ? "收起自定义颜色" : "自定义颜色（十六进制）"}
           disabled={props.disabled}
-          expanded={customColorOpen()}
+          expanded={customColorVisible()}
           onPress={() => customColorOpen.update((value) => !value)}
         />
-        {customColorOpen() ? (
+        {customColorVisible() ? (
           <Field
             label="颜色代码（#RRGGBB）"
             testID="palette-input-color-hex"

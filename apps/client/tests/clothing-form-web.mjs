@@ -90,6 +90,7 @@ try {
   await typeControl.fill("shirt");
   await expect(page.getByText("上装", { exact: true })).toBeVisible();
   await expect(page.getByRole("option", { name: "衬衫", exact: true })).toBeVisible();
+  await screenshot("task20-b2-web-type-selection-expanded-375x667");
   await page.getByRole("option", { name: "衬衫", exact: true }).click();
   await field("购买价格（元）").fill("12.345");
   await button("保存衣物").click();
@@ -112,6 +113,19 @@ try {
   await page.getByLabel("蓝色", { exact: true }).click();
   await expect(page.getByText("当前颜色 #5F8DCB", { exact: true })).toBeVisible();
   await button("自定义颜色（十六进制）").click();
+  await field("颜色代码（#RRGGBB）").fill("#1234");
+  await button("收起自定义颜色").click();
+  await button("保存衣物").click();
+  await expect(
+    page.getByText("颜色代码请填写六位十六进制值（#RRGGBB）。", { exact: true }),
+  ).toBeVisible();
+  await expect(field("颜色代码（#RRGGBB）")).toBeVisible();
+  await expect(field("颜色代码（#RRGGBB）")).toBeFocused();
+  await assertInViewport(
+    field("颜色代码（#RRGGBB）"),
+    "hex field after collapsed custom-color validation",
+  );
+  assert.equal(createRequests, 0, "invalid hex must not call create-item");
   await field("颜色代码（#RRGGBB）").fill("#123456");
   await expect(page.getByText("当前颜色 #123456", { exact: true })).toBeVisible();
   await button("保存衣物").click();
