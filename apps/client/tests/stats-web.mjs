@@ -74,6 +74,8 @@ try {
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   const button = (name) => page.getByRole("button", { name, exact: true });
+  const typeControl = () => page.getByRole("combobox", { name: "衣物类型", exact: true });
+  const typeOption = (name) => page.getByRole("option", { name, exact: true });
   const text = (value) => page.getByText(value, { exact: true });
   const heading = (name) => page.getByRole("heading", { name, exact: true });
   const field = (label) => page.locator("input").and(page.getByLabel(label, { exact: true }));
@@ -337,8 +339,8 @@ try {
   await expect(dateFieldButton("清理开始日期")).toContainText("2026年11月20日");
   await button("去添加衣物").click();
   await field("衣物名称").fill("保存响应丢失后读回的衬衫");
-  await button("选择衣物类型").click();
-  await button("上装 · 衬衫").click();
+  await typeControl().click();
+  await typeOption("衬衫").click();
   const lostResult = async (route) => {
     assert.equal(route.request().method(), "POST");
     const reply = await route.fetch();

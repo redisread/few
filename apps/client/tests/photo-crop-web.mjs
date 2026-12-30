@@ -17,6 +17,9 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(8_000);
   const button = (name, scope = page) => scope.getByRole("button", { name, exact: true });
+  const typeControl = (scope = page) =>
+    scope.getByRole("combobox", { name: "衣物类型", exact: true });
+  const typeOption = (name, scope = page) => scope.getByRole("option", { name, exact: true });
   const itemName = "裁剪像素验收";
   const dialog = page.getByRole("dialog", { name: "裁剪与旋转" });
   const assetPath = (id) => `${localApiPrefix}/api/assets/${id}/content`;
@@ -121,8 +124,8 @@ try {
   await login(first);
   await button("录入衣物").click();
   await page.getByRole("textbox", { name: "衣物名称" }).fill(itemName);
-  await button("选择衣物类型").click();
-  await button("上装 · 衬衫").click();
+  await typeControl().click();
+  await typeOption("衬衫").click();
   const chooser = page.waitForEvent("filechooser");
   await button("从相册选图").click();
   const landscape = await pattern(240, 160, [35, 40]);

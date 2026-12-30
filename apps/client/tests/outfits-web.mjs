@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import sharp from "sharp";
 import { serveWeb } from "../scripts/serve-web.mjs";
 import { localApiPrefix, localWebOrigin as origin } from "../src/web-account.js";
@@ -128,6 +128,8 @@ try {
   });
 
   const button = (name) => page.getByRole("button", { name, exact: true });
+  const typeControl = () => page.getByRole("combobox", { name: "衣物类型", exact: true });
+  const typeOption = (name) => page.getByRole("option", { name, exact: true });
   const text = (value) => page.getByText(value, { exact: true });
   const heading = (name) => page.getByRole("heading", { name, exact: true });
   const nameInput = page.locator('input[aria-label="穿搭名称"]');
@@ -160,12 +162,12 @@ try {
   await button("录入衣物").click();
   const itemName = page.locator('input[aria-label="衣物名称"]');
   await itemName.fill("前进时应保留的草稿");
-  await button("选择衣物类型").click();
-  await button("上装 · 衬衫").click();
+  await typeControl().click();
+  await typeOption("衬衫").click();
   await page.goForward();
   await button("继续编辑").click();
   assert.equal(await itemName.inputValue(), "前进时应保留的草稿");
-  await button("衬衫").waitFor();
+  await expect(typeControl()).toHaveValue("衬衫");
   assert.equal(new URL(page.url()).hash, wardrobeHash);
   await page.goBack();
   await button("放弃并返回").click();

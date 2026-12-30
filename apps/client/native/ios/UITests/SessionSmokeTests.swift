@@ -260,9 +260,16 @@ final class SessionSmokeTests: XCTestCase {
         keepScreenshot(app, named: "clothing-create-validation-errors-iphone-18-pro")
 
         app.staticTexts["我的衣橱"].tap()
-        tapButton("选择衣物类型", in: app)
-        let shirtType = app.buttons["上装 · 衬衫"]
+        let typeControl = app.descendants(matching: .any)["palette-input-item-type"].firstMatch
+        XCTAssertTrue(typeControl.waitForExistence(timeout: 15))
+        typeControl.tap()
+        let typeSearch = app.descendants(matching: .any)["palette-input-item-type-search"].firstMatch
+        XCTAssertTrue(typeSearch.waitForExistence(timeout: 15))
+        typeSearch.tap()
+        typeSearch.typeText("shirt")
+        let shirtType = app.buttons["衬衫"]
         XCTAssertTrue(shirtType.waitForExistence(timeout: 15))
+        XCTAssertTrue(shirtType.isHittable, "类型选项没有被键盘遮挡")
         keepScreenshot(app, named: "clothing-type-selection-expanded-iphone-18-pro")
         shirtType.tap()
 
@@ -273,6 +280,15 @@ final class SessionSmokeTests: XCTestCase {
             app.swipeUp()
         }
         keepScreenshot(app, named: "clothing-color-selection-expanded-iphone-18-pro")
+        blue.tap()
+        tapButton("自定义颜色（十六进制）", in: app)
+        let customColor = app.descendants(matching: .any)["palette-input-color-hex"].firstMatch
+        XCTAssertTrue(customColor.waitForExistence(timeout: 15))
+        for _ in 0..<8 where !customColor.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(customColor.isHittable)
+        keepScreenshot(app, named: "clothing-custom-color-expanded-iphone-18-pro")
     }
 
     @MainActor
@@ -307,8 +323,14 @@ final class SessionSmokeTests: XCTestCase {
 
         tapButton("录入衣物", in: app)
         enter("palette-input-item-name", item)
-        tapButton("选择衣物类型", in: app)
-        tapButton("上装 · 衬衫", in: app)
+        let typeControl = app.descendants(matching: .any)["palette-input-item-type"].firstMatch
+        XCTAssertTrue(typeControl.waitForExistence(timeout: 15))
+        typeControl.tap()
+        let typeSearch = app.descendants(matching: .any)["palette-input-item-type-search"].firstMatch
+        XCTAssertTrue(typeSearch.waitForExistence(timeout: 15))
+        typeSearch.tap()
+        typeSearch.typeText("shirt")
+        tapButton("衬衫", in: app)
         create(first)
         tapButton("编辑衣物", in: app)
         create(second)
