@@ -125,6 +125,9 @@ try {
     field("颜色代码（#RRGGBB）"),
     "hex field after collapsed custom-color validation",
   );
+  await button("收起自定义颜色").click();
+  await expect(field("颜色代码（#RRGGBB）")).toBeVisible();
+  await expect(field("颜色代码（#RRGGBB）")).toBeFocused();
   assert.equal(createRequests, 0, "invalid hex must not call create-item");
   await field("颜色代码（#RRGGBB）").press("End");
   for (const digit of ["5", "6"]) {
@@ -133,6 +136,7 @@ try {
     await expect(field("颜色代码（#RRGGBB）")).toBeVisible();
     await expect(field("颜色代码（#RRGGBB）")).toBeFocused();
     await assertInViewport(field("颜色代码（#RRGGBB）"), `hex field after typing ${digit}`);
+    assert.equal(createRequests, 0, `typing ${digit} must not call create-item`);
   }
   await expect(page.getByText("当前颜色 #123456", { exact: true })).toBeVisible();
   await button("保存衣物").click();
