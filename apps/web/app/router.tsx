@@ -1,6 +1,7 @@
 import { createBrowserRouter, useRouteError } from "react-router";
 import { Button } from "../src/components/ui/button";
 import { AuthPage } from "../src/features/auth/auth-page";
+import { WardrobeStage } from "../src/features/auth/wardrobe-stage";
 import { asyncDialog } from "../src/navigation/async-dialog";
 import { collectionLoader } from "../src/navigation/collection-loader";
 import { appLoader } from "../src/navigation/loaders";
@@ -145,11 +146,7 @@ export const router = createBrowserRouter([
       },
     ],
     ErrorBoundary: RouteError,
-    HydrateFallback: () => (
-      <main className="p-8" role="status">
-        正在打开衣橱…
-      </main>
-    ),
+    HydrateFallback: () => <WardrobeStage />,
   },
   { path: "/login", element: <AuthPage key="login" mode="login" /> },
   { path: "/signup", element: <AuthPage key="signup" mode="signup" /> },

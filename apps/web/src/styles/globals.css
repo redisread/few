@@ -291,6 +291,119 @@ textarea {
   font-size: 14px;
   margin-bottom: 12px;
 }
+.wardrobe-stage {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 18px;
+  padding: 32px;
+  color: var(--foreground);
+  background: var(--background);
+}
+.wardrobe-stage-orbit {
+  position: relative;
+  width: 176px;
+  height: 154px;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.wardrobe-stage-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid #c7d0cc;
+  border-radius: 38% 62% 55% 45%;
+  transform: rotate(-12deg);
+  opacity: 0.8;
+}
+.wardrobe-stage-hanger {
+  position: absolute;
+  top: 12px;
+  z-index: 3;
+  color: #0c6d5d;
+  transform-origin: 50% 0;
+}
+.wardrobe-stage-hanger svg {
+  width: 72px;
+  height: 56px;
+}
+.wardrobe-stage-card {
+  position: absolute;
+  width: 78px;
+  height: 98px;
+  border: 2px solid var(--foreground);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--foreground);
+  transform-origin: 50% 100%;
+}
+.wardrobe-stage-card-one {
+  left: 18px;
+  bottom: 10px;
+  background: #fcf0c8;
+}
+.wardrobe-stage-card-two {
+  right: 18px;
+  bottom: 4px;
+  background: #ddf2ec;
+}
+.wardrobe-stage-label {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.wardrobe-stage-progress {
+  position: relative;
+  width: min(240px, 70vw);
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dce8e2;
+}
+.wardrobe-stage-progress span {
+  position: absolute;
+  inset: 0 auto 0 -40%;
+  width: 40%;
+  border-radius: inherit;
+  background: #0c6d5d;
+  animation: wardrobe-stage-progress 1.4s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes wardrobe-stage-progress {
+  to {
+    transform: translateX(350%);
+  }
+}
+.auth-panel {
+  position: relative;
+  overflow: hidden;
+}
+.auth-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -35%;
+  width: 32%;
+  height: 3px;
+  border-radius: 999px;
+  background: #0c6d5d;
+  opacity: 0;
+  pointer-events: none;
+}
+.auth-panel:has(button[disabled])::before {
+  opacity: 1;
+  animation: auth-panel-shimmer 1.2s ease-in-out infinite;
+  will-change: transform;
+}
+.auth-error-shake {
+  transform-origin: 50% 50%;
+}
+@keyframes auth-panel-shimmer {
+  to {
+    transform: translateX(430%);
+  }
+}
 @media (max-width: 900px) {
   .auth-main {
     gap: 32px;
@@ -306,6 +419,17 @@ textarea {
   }
   .art-tile-bottom {
     left: 150px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wardrobe-stage-progress span,
+  .auth-panel:has(button[disabled])::before {
+    animation: none;
+    transform: none;
+  }
+  .wardrobe-stage-hanger,
+  .wardrobe-stage-card {
+    transition: none;
   }
 }
 @media (max-width: 640px) {

@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle, Mail } from "lucide-react";
+import { motion } from "motion/react";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button } from "../../components/ui/button";
@@ -14,7 +15,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const [params] = useSearchParams();
   const [email, setEmail] = useState(params.get("email") ?? "");
   const [password, setPassword] = useState("");
-  const [pending, setPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"submit" | "demo" | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
@@ -24,7 +25,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const hasPassword = mode === "login" || mode === "signup" || mode === "reset";
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPending(true);
+    setPendingAction("submit");
     setError("");
     setMessage("");
     try {
@@ -81,7 +82,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
     } catch {
       setError("网络连接暂时中断，已保留你的输入，请重试。");
     } finally {
-      setPending(false);
+      setPendingAction(null);
     }
   }
   return (
@@ -156,9 +157,15 @@ export function AuthPage({ mode }: { mode: Mode }) {
             </div>
           )}
           {error && (
-            <p className="feedback-error" role="alert">
+            <motion.p
+              className="feedback-error auth-error-shake"
+              role="alert"
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: [0, -4, 4, 0] }}
+              transition={{ duration: 0.32 }}
+            >
               {error}
-            </p>
+            </motion.p>
           )}
           {message && (
             <p className="feedback-success" role="status">
@@ -166,13 +173,13 @@ export function AuthPage({ mode }: { mode: Mode }) {
               {message}
             </p>
           )}
-          <Button type="submit" className="w-full few-button" disabled={pending}>
-            {pending ? (
+          <Button type="submit" className="w-full few-button" disabled={pendingAction !== null}>
+            {pendingAction === "submit" ? (
               <LoaderCircle className="animate-spin" aria-hidden="true" />
             ) : (
               <ArrowRight aria-hidden="true" />
             )}
-            {pending ? "请稍候…" : text.button}
+            {pendingAction === "submit" ? "请稍候…" : text.button}
           </Button>
         </form>
       )}
@@ -182,9 +189,9 @@ export function AuthPage({ mode }: { mode: Mode }) {
             type="button"
             variant="outline"
             className="w-full few-control"
-            disabled={pending}
+            disabled={pendingAction !== null}
             onClick={async () => {
-              setPending(true);
+              setPendingAction("demo");
               setError("");
               try {
                 await api("/auth/sign-in/demo", { method: "POST", body: "{}" });
@@ -193,11 +200,18 @@ export function AuthPage({ mode }: { mode: Mode }) {
               } catch (cause) {
                 setError(cause instanceof Error ? cause.message : "演示暂时不可用，请重试");
               } finally {
-                setPending(false);
+                setPendingAction(null);
               }
             }}
           >
-            进入演示
+            {pendingAction === "demo" ? (
+              <>
+                <LoaderCircle className="animate-spin" aria-hidden="true" />
+                正在打开演示…
+              </>
+            ) : (
+              "进入演示"
+            )}
           </Button>
           <p className="text-sm text-muted-foreground">
             无需注册 · 公开共享数据 · 每天北京时间 04:00 重置

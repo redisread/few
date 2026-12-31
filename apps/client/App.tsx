@@ -413,7 +413,22 @@ function App() {
               <Brand />
             </View>
             {state() === "loading" || (working() && state() === "locked") ? (
-              <Text accessibilityLiveRegion="polite">请稍候…</Text>
+              <View
+                role="status"
+                accessibilityLiveRegion="polite"
+                class="items-center gap-4 rounded-[24px] border-2 border-[#1a1d1f] bg-[#fffdf8] px-6 py-10 shadow-[4px_4px_0_#1a1d1f]"
+              >
+                <View class="h-16 w-16 items-center justify-center rounded-[18px] border-2 border-[#1a1d1f] bg-[#ddf2ec]">
+                  <Text class="text-3xl text-[#0c6d5d]">⌁</Text>
+                </View>
+                <View class="items-center gap-1">
+                  <Text class="text-lg font-extrabold text-[#1a1d1f]">Few 极简衣橱</Text>
+                  <Text class="text-sm text-[#656d73]">正在整理你的衣橱…</Text>
+                </View>
+                <View class="h-1 w-40 overflow-hidden rounded-full bg-[#e5f0e9]">
+                  <View class="h-full w-1/2 rounded-full bg-[#0c6d5d]" />
+                </View>
+              </View>
             ) : null}
             {state() === "unavailable" ? (
               <Feedback variant="error">当前版本无法连接，请检查网络或从官方入口打开</Feedback>
