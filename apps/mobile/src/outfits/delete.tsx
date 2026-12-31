@@ -57,7 +57,7 @@ export function OutfitTrashPanel(
   request.start(() => void load());
 
   return (
-    <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+    <View class="gap-3 rounded-[14px] border border-[#e4e8e4] bg-white p-4">
       <Text role={headerRole} class="text-xl font-semibold">
         将这套穿搭移入回收站？
       </Text>

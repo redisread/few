@@ -98,7 +98,7 @@ export function WardrobeFilters(props: {
         />
       ) : null}
       {open() ? (
-        <View class="w-full gap-3 rounded-[10px] border-2 border-[#1a1d1f] bg-white p-3">
+        <View class="w-full gap-3 rounded-[10px] border border-[#e4e8e4] bg-white p-3">
           <Text role={headerRole}>筛选衣物</Text>
           <Text>大类</Text>
           <View class="flex-row flex-wrap gap-2">

@@ -18,7 +18,7 @@ export function LifecycleDialog(props: {
       presentation="pageSheet"
       class={
         isWeb && props.showMainNavigation
-          ? "mb-20 mt-14 w-full max-w-2xl flex-1 self-center border-2 border-[#1a1d1f] bg-[#faf9f4] md:mb-4 md:mt-32"
+          ? "mb-20 mt-14 w-full max-w-2xl flex-1 self-center rounded-t-[24px] border border-[#e4e8e4] bg-[#faf9f4] md:mb-4 md:mt-32"
           : "flex-1 bg-[#faf9f4]"
       }
       accessibilityLabel={props.title}

@@ -358,7 +358,7 @@ export function ItemEditor(props: {
         编辑衣物
       </Text>
       {confirmDiscard() ? (
-        <View class="gap-2 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+        <View class="gap-2 rounded-[14px] border border-[#e4e8e4] bg-white p-4">
           <Text>离开后会丢弃这些衣物修改。</Text>
           <Action label="放弃并返回" onPress={() => props.onExit(false)} />
           <Action label="继续编辑" onPress={keepEditing} />

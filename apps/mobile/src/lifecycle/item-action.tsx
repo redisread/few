@@ -88,7 +88,7 @@ export function ItemActionPanel(
   request.start(() => void preview());
 
   return (
-    <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+    <View class="gap-3 rounded-[14px] border border-[#e4e8e4] bg-white p-4">
       <Text role={headerRole} class="text-xl font-semibold">
         {headings[props.action]}
       </Text>

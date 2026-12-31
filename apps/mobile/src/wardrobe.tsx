@@ -95,63 +95,63 @@ function WardrobeCard(props: {
   const itemScenes = () =>
     props.scenes.filter((scene) => currentItem().sceneIds.includes(scene.id)).slice(0, 2);
   return (
-    <View class="relative gap-1">
-      <View class="absolute inset-0 translate-x-[3px] translate-y-[3px] rounded-[14px] bg-[#1a1d1f]" />
-      <View
-        role="button"
-        accessibilityLabel={currentItem().name}
-        accessibilityState={{ disabled: props.disabled }}
-        onPress={() => {
-          if (!props.disabled) props.onPress();
-        }}
-        class="relative overflow-hidden rounded-[14px] border-2 border-[#1a1d1f] bg-white"
-        style={{ opacity: props.disabled ? 0.5 : 1 }}
-      >
-        <View class="h-36 items-center justify-center bg-[#e4effa]">
-          {imageUrl() ? (
-            <Image
-              role="image"
-              src={imageUrl()}
-              accessibilityLabel={currentItem().name}
-              class="h-full w-full"
-              style={{ objectFit: "contain" }}
-            />
-          ) : imageLoading() ? (
-            <Text accessibilityLiveRegion="polite" class="text-sm text-[#454d52]">
-              正在加载图片…
-            </Text>
-          ) : imageUnavailable() ? (
-            <View class="items-center gap-1">
-              <Text class="text-sm text-[#454d52]">图片不可用</Text>
-              <TextAction
-                label="重试图片"
-                onPress={() => imageRetry.update((value) => value + 1)}
-              />
-            </View>
-          ) : (
-            <Text class="text-lg font-semibold text-[#0c6d5d]">
-              {categoryLabels[currentItem().category]}
-            </Text>
-          )}
-        </View>
-        <View class="gap-1 p-3">
-          <Text class="font-bold text-[#1a1d1f]">{currentItem().name}</Text>
-          <Text class="text-sm text-[#454d52]">
-            {typeName()}
-            {currentItem().brand ? ` · ${currentItem().brand}` : ""}
+    <View
+      role="button"
+      accessibilityLabel={currentItem().name}
+      accessibilityState={{ disabled: props.disabled }}
+      onPress={() => {
+        if (!props.disabled) props.onPress();
+      }}
+      class="overflow-hidden rounded-[16px] border border-[#e4e8e4] bg-white"
+      style={{
+        borderCurve: "continuous",
+        backgroundColor: props.disabled ? "#f4f6f4" : "#ffffff",
+        boxShadow: props.disabled
+          ? undefined
+          : "0 4px 14px rgba(26, 29, 31, 0.06), 0 1px 3px rgba(26, 29, 31, 0.04)",
+      }}
+    >
+      <View class="h-36 items-center justify-center bg-[#edf3f8]">
+        {imageUrl() ? (
+          <Image
+            role="image"
+            src={imageUrl()}
+            accessibilityLabel={currentItem().name}
+            class="h-full w-full"
+            style={{ objectFit: "contain" }}
+          />
+        ) : imageLoading() ? (
+          <Text accessibilityLiveRegion="polite" class="text-sm text-[#454d52]">
+            正在加载图片…
           </Text>
-          <View class="flex-row flex-wrap gap-1">
-            {currentItem().seasons.map((season) => (
-              <Text class="rounded-full bg-[#f0f3f1] px-2 py-1 text-xs text-[#454d52]">
-                {seasonLabels[season]}
-              </Text>
-            ))}
-            {itemScenes().map((scene) => (
-              <Text class="rounded-full bg-[#ddf2ec] px-2 py-1 text-xs text-[#0c6d5d]">
-                {scene.name}
-              </Text>
-            ))}
+        ) : imageUnavailable() ? (
+          <View class="items-center gap-1">
+            <Text class="text-sm text-[#454d52]">图片不可用</Text>
+            <TextAction label="重试图片" onPress={() => imageRetry.update((value) => value + 1)} />
           </View>
+        ) : (
+          <Text class="text-lg font-semibold text-[#0c6d5d]">
+            {categoryLabels[currentItem().category]}
+          </Text>
+        )}
+      </View>
+      <View class="gap-1 p-3">
+        <Text class="font-bold text-[#1a1d1f]">{currentItem().name}</Text>
+        <Text class="text-sm text-[#454d52]">
+          {typeName()}
+          {currentItem().brand ? ` · ${currentItem().brand}` : ""}
+        </Text>
+        <View class="flex-row flex-wrap gap-1">
+          {currentItem().seasons.map((season) => (
+            <Text class="rounded-full bg-[#f0f3f1] px-2 py-1 text-xs text-[#454d52]">
+              {seasonLabels[season]}
+            </Text>
+          ))}
+          {itemScenes().map((scene) => (
+            <Text class="rounded-full bg-[#ddf2ec] px-2 py-1 text-xs text-[#0c6d5d]">
+              {scene.name}
+            </Text>
+          ))}
         </View>
       </View>
     </View>
@@ -752,7 +752,7 @@ export function Wardrobe(props: {
           </Text>
           {error() ? <Feedback variant="error">{error()}</Feedback> : null}
           {editing() ? (
-            <View class="gap-4 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+            <View class="gap-4 rounded-[14px] border border-[#e4e8e4] bg-white p-4">
               <Text role={headerRole} class="text-xl font-semibold">
                 录入衣物
               </Text>
@@ -902,7 +902,7 @@ export function Wardrobe(props: {
                       accessibilityLabel={
                         index() === 0 ? detail()?.name : `${detail()?.name} · 图片 ${index() + 1}`
                       }
-                      class="h-64 w-full rounded-[10px] border-2 border-[#1a1d1f] bg-[#e4effa]"
+                      class="h-64 w-full rounded-[10px] border border-[#e4e8e4] bg-[#e4effa]"
                       style={{ objectFit: "contain" }}
                     />
                   )}
@@ -925,7 +925,7 @@ export function Wardrobe(props: {
                     ) : null}
                     <Each of={relatedOutfits() ?? []} key={(outfit) => outfit.id}>
                       {(outfit) => (
-                        <View class="gap-1 rounded-[10px] border-2 border-[#1a1d1f] bg-white p-3">
+                        <View class="gap-1 rounded-[10px] border border-[#e4e8e4] bg-white p-3">
                           <View class="flex-row items-center justify-between gap-2">
                             <Text class="min-w-0 flex-1 font-semibold">{outfit().name}</Text>
                             <Text class="rounded-full bg-[#f0f3f1] px-2 py-1 text-xs text-[#454d52]">

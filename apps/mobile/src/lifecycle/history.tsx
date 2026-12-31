@@ -100,7 +100,7 @@ function ClearanceHistory(
           ) : null}
           <Each of={page()?.entries} key={(entry) => entry.id}>
             {(entry) => (
-              <View class="gap-2 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+              <View class="gap-2 rounded-[14px] border border-[#e4e8e4] bg-white p-4">
                 {entry().restoredAt === null ? (
                   <Action
                     label={`查看 ${entry().name}`}

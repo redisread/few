@@ -105,7 +105,7 @@ function WardrobeSummary(props: { data: WardrobeStats; onAddItem: () => void }) 
       />
       <Distribution title="场景分布" rows={data().current.byScene} total={data().current.count} />
       <Text class="text-sm text-[#454d52]">季节与场景支持多选，各项数量相加可能超过衣物总数。</Text>
-      <View class="gap-2 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+      <View class="gap-2 rounded-[14px] border border-[#e4e8e4] bg-white p-4">
         <Text role={headerRole} class="text-lg font-semibold">
           价格统计
         </Text>
@@ -316,7 +316,7 @@ export function Stats(props: {
       </View>
       <Each of={valueRows(result())} key={() => "outfits"}>
         {(data) => (
-          <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+          <View class="gap-3 rounded-[14px] border border-[#e4e8e4] bg-white p-4">
             <Text role={headerRole} class="text-lg font-semibold">
               穿搭概览
             </Text>

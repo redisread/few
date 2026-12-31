@@ -102,7 +102,7 @@ export function ReviewItemChanges(props: {
   onCancel: () => void;
 }) {
   return (
-    <View class="gap-4 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+    <View class="gap-4 rounded-[14px] border border-[#e4e8e4] bg-white p-4">
       <Text role={headerRole} class="text-xl font-semibold">
         核对另一端的修改
       </Text>

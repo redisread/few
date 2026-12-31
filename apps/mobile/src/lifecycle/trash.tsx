@@ -73,7 +73,7 @@ export function Trash(
           {request.busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
           <Each of={page()?.batches} key={(batch) => batch.id}>
             {(batch) => (
-              <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+              <View class="gap-3 rounded-[14px] border border-[#e4e8e4] bg-white p-4">
                 <Text class="font-semibold">{formatDateTime(batch().createdAt)}</Text>
                 <Each of={batch().entries} key={(entry) => entry.deletionId}>
                   {(entry) => (
