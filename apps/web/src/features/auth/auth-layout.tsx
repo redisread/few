@@ -1,10 +1,16 @@
 import { ArrowUpRight, Shirt, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="auth-page">
+    <motion.div
+      className="auth-page"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
+    >
       <header className="auth-header">
         <Link to="/" className="brand">
           <img className="brand-icon" src="/icon.svg?v=2" alt="" width="44" height="44" />
@@ -16,8 +22,18 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           用已有的衣服，搭出自己的风格。
         </span>
       </header>
-      <main className="auth-main">
-        <section className="auth-story" aria-label="Few 极简衣橱介绍">
+      <motion.main
+        className="auth-main"
+        initial="hidden"
+        animate="show"
+        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08 } } }}
+      >
+        <motion.section
+          className="auth-story"
+          aria-label="Few 极简衣橱介绍"
+          variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0 } }}
+          transition={{ duration: 0.55, ease: "easeOut" }}
+        >
           <span className="eyebrow">
             <span className="status-dot" /> YOUR WARDROBE, REIMAGINED
           </span>
@@ -63,10 +79,19 @@ export function AuthLayout({ children }: { children: ReactNode }) {
               <ArrowUpRight size={24} />
             </div>
           </div>
-        </section>
-        <section className="auth-panel">{children}</section>
-      </main>
+        </motion.section>
+        <motion.section
+          className="auth-panel"
+          variants={{
+            hidden: { opacity: 0, y: 24, scale: 0.985 },
+            show: { opacity: 1, y: 0, scale: 1 },
+          }}
+          transition={{ duration: 0.6, delay: 0.08, ease: "easeOut" }}
+        >
+          {children}
+        </motion.section>
+      </motion.main>
       <footer className="auth-footer">属于你的私人衣橱 · 为每一天留一点搭配灵感</footer>
-    </div>
+    </motion.div>
   );
 }
