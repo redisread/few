@@ -1,5 +1,5 @@
 import type { StatsQuery } from "@few/api/stats";
-import { effect, Keyboard, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
+import { effect, Image, Keyboard, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
 import { z } from "zod";
 import { Account } from "./src/account.tsx";
 import { ApiError, createClient } from "./src/api.ts";
@@ -31,7 +31,10 @@ import { Action, Brand, displayFont, Feedback, Field, headerRole, TextAction } f
 import { Wardrobe } from "./src/wardrobe.tsx";
 import { returnToPreviousWebPage } from "./src/web-navigation.js";
 
-const api = createClient(send);
+const loadingHangerIcon = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 62" fill="none"><path d="M40 9c0-6 9-6 9 0 0 5-6 6-9 9L8 38c-4 3-2 11 4 11h56c6 0 8-8 4-11L40 18" stroke="#0c6d5d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+)}`;
+
 type AuthMode = "login" | "signup" | "verify" | "forgot";
 const authTitles = {
   login: "登录衣橱",
@@ -419,7 +422,7 @@ function App() {
                 class="items-center gap-4 rounded-[24px] border-2 border-[#1a1d1f] bg-[#fffdf8] px-6 py-10 shadow-[4px_4px_0_#1a1d1f]"
               >
                 <View class="h-16 w-16 items-center justify-center rounded-[18px] border-2 border-[#1a1d1f] bg-[#ddf2ec]">
-                  <Text class="text-3xl text-[#0c6d5d]">⌁</Text>
+                  <Image accessibilityLabel="Few 衣架" src={loadingHangerIcon} class="h-10 w-10" />
                 </View>
                 <View class="items-center gap-1">
                   <Text class="text-lg font-extrabold text-[#1a1d1f]">Few 极简衣橱</Text>

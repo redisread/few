@@ -140,19 +140,14 @@ textarea {
   letter-spacing: -0.05em;
 }
 .highlight {
-  background:
-    linear-gradient(90deg, #bfe9dc 0 0) no-repeat,
-    linear-gradient(transparent 58%, #bfe9dc 58%, #bfe9dc 94%, transparent 94%);
-  background-size:
-    0% 100%,
-    100% 100%;
+  background: linear-gradient(transparent 58%, #bfe9dc 58%, #bfe9dc 94%, transparent 94%) no-repeat
+    left bottom;
+  background-size: 0% 100%;
   animation: highlight-sweep 0.8s 0.55s ease-out forwards;
 }
 @keyframes highlight-sweep {
   to {
-    background-size:
-      100% 100%,
-      100% 100%;
+    background-size: 100% 100%;
   }
 }
 .auth-description {
@@ -457,8 +452,12 @@ textarea {
     transform: translateX(350%);
   }
 }
+.auth-transition-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
 .auth-panel {
-  position: relative;
   overflow: hidden;
 }
 .auth-panel::before {
@@ -511,6 +510,20 @@ textarea {
     left: 0;
     width: 100%;
     opacity: 0.7;
+  }
+  .status-dot,
+  .highlight,
+  .art-tile-top,
+  .art-tile-bottom,
+  .wardrobe-stage-orbit::after,
+  .few-button[data-pending="true"]::after,
+  .few-control[data-pending="true"]::after {
+    animation: none;
+    transform: none;
+  }
+  .highlight {
+    background-size: 100% 100%;
+    opacity: 1;
   }
   .wardrobe-stage-hanger,
   .wardrobe-stage-card {
