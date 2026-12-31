@@ -92,7 +92,7 @@ export async function serveWeb(dist) {
       const headers = new Headers({ Origin: backend });
       if (req.headers["content-type"]) headers.set("Content-Type", req.headers["content-type"]);
       const expectedOwner = req.headers["x-palette-expected-owner"];
-      if (typeof expectedOwner === "string") headers.set("X-Few-Expected-Owner", expectedOwner);
+      if (typeof expectedOwner === "string") headers.set("X-Palette-Expected-Owner", expectedOwner);
       const cookiesFromBrowser = (req.headers.cookie ?? "").split(";").flatMap((segment) => {
         const cookie = segment.trim();
         if (!cookie.startsWith(cookiePrefix)) return [];

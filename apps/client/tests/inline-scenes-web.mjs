@@ -93,7 +93,7 @@ try {
   await addScene(longName);
   const createdResponse = await created;
   assert.equal(createdResponse.status(), 201);
-  const expectedOwner = await createdResponse.request().headerValue("X-Few-Expected-Owner");
+  const expectedOwner = await createdResponse.request().headerValue("X-Palette-Expected-Owner");
   assert.ok(expectedOwner);
   const firstScene = await createdResponse.json();
   const longButton = button(longName);
@@ -231,7 +231,7 @@ try {
   await expect(button("录入衣物", other)).toBeVisible();
   await expect(heading("编辑衣物")).toHaveCount(0);
   const blockedWrite = await other.request.post(`${localWebOrigin}${localApiPrefix}/api/scenes`, {
-    headers: { Origin: localWebOrigin, "X-Few-Expected-Owner": expectedOwner },
+    headers: { Origin: localWebOrigin, "X-Palette-Expected-Owner": expectedOwner },
     data: { revision: 0, name: "换号后拒绝的名称" },
   });
   assert.equal(blockedWrite.status(), 401);

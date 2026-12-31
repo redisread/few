@@ -72,7 +72,7 @@ test("caches private images per owner and clears them explicitly", async () => {
   clearImageCache();
   const calls = [];
   const send = async (path, init) => {
-    calls.push([path, init.headers.get("X-Few-Expected-Owner")]);
+    calls.push([path, init.headers.get("X-Palette-Expected-Owner")]);
     return new Response(new Blob(["jpeg"], { type: "image/jpeg" }));
   };
   const first = createClient(send, id);
@@ -172,7 +172,7 @@ test("reads profile and updates only the validated name for the current account"
     calls.map(({ path, init }) => [
       path,
       init.method,
-      init.headers.get("X-Few-Expected-Owner"),
+      init.headers.get("X-Palette-Expected-Owner"),
       init.body,
     ]),
     [
@@ -378,13 +378,13 @@ test("uses the preview revision and pins the owner for lifecycle mutations", asy
       [`/api/trash/batch/${secondId}/restore`, "POST", { revision: 10 }],
     ],
   );
-  for (const request of requests) assert.equal(request[3].get("X-Few-Expected-Owner"), "owner-one");
+  for (const request of requests) assert.equal(request[3].get("X-Palette-Expected-Owner"), "owner-one");
 });
 
 test("filters only clearance statistics with validated dates for the current account", async () => {
   const calls = [];
   const api = createClient(async (path, init) => {
-    calls.push([path, init.headers.get("X-Few-Expected-Owner")]);
+    calls.push([path, init.headers.get("X-Palette-Expected-Owner")]);
     return Response.json({
       trash: { items: 0, outfits: 0 },
       totalClearances: 1,
@@ -416,7 +416,7 @@ test("filters only clearance statistics with validated dates for the current acc
 test("edits items with a pinned owner, validated type plan and opening revision", async () => {
   const calls = [];
   const api = createClient(async (path, init) => {
-    calls.push([path, init.method, init.headers.get("X-Few-Expected-Owner"), init.body]);
+    calls.push([path, init.method, init.headers.get("X-Palette-Expected-Owner"), init.body]);
     if (path === "/api/scenes") return Response.json({ revision: 9, scenes: [] });
     if (path.includes("/type-change?")) {
       return Response.json({ revision: 9, itemId: id, typeId: "bottom_trousers", outfits: [] });
@@ -620,7 +620,7 @@ test("creates a scene with the current owner and the observed wardrobe version",
     calls.push({
       path,
       method: init.method,
-      owner: init.headers.get("X-Few-Expected-Owner"),
+      owner: init.headers.get("X-Palette-Expected-Owner"),
       input: JSON.parse(init.body),
     });
     return Response.json({ id, revision: 8 });
@@ -641,7 +641,7 @@ test("advances the item revision only for the sole confirmed scene change", () =
 test("checks the current clearance for only the requested item and owner", async () => {
   const calls = [];
   const api = createClient(async (path, init) => {
-    calls.push([path, init.method, init.headers.get("X-Few-Expected-Owner")]);
+    calls.push([path, init.method, init.headers.get("X-Palette-Expected-Owner")]);
     return Response.json({ entries: [], revision: 9, nextCursor: null });
   }, secondId);
   assert.deepEqual(await api.currentClearance(id), { entries: [], revision: 9, nextCursor: null });

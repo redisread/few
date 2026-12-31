@@ -617,7 +617,7 @@ try {
   const oldWrite = await other.request.patch(
     `${localWebOrigin}${localApiPrefix}/api/items/${top.id}`,
     {
-      headers: { Origin: localWebOrigin, "X-Few-Expected-Owner": owner },
+      headers: { Origin: localWebOrigin, "X-Palette-Expected-Owner": owner },
       data: {
         revision: revisedOutfit.revision,
         item: { name: "被隔离的写入", typeId: "bottom_trousers" },

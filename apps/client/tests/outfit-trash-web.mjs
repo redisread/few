@@ -237,7 +237,7 @@ try {
   assert.equal(
     (
       await context.request.post(deleteURL, {
-        headers: { Origin: origin, "X-Few-Expected-Owner": owner },
+        headers: { Origin: origin, "X-Palette-Expected-Owner": owner },
         data: { revision: original.revision },
       })
     ).status(),

@@ -14,7 +14,7 @@ corepack pnpm db:migrate:local
 corepack pnpm dev --port 5191
 ```
 
-Web Worker 在 `http://localhost:5191`，NSH Web 通过下方命令绑定 `http://palette-nsh.localhost:5192`。NSH 登录 Cookie 使用单独的名称和代理路径，Web Worker 即使用回环 IP 打开也不会收到 NSH 会话。NSH 会拒绝从其他地址启动，Web Worker 与 NSH 不支持同一主机名并行登录，仅修改端口也不支持。NSH 开发服务把同源 API 请求转给本地 Worker，限制为本切片所用的路由并拒绝跨站请求。iOS 模拟器连接本机 5191，Android 模拟器经 `10.0.2.2:5191` 转到本机。两个移动宿主只允许固定测试地址和所列 API 路径，拒绝跳转。浏览器沿用 HttpOnly Cookie，iOS 用设备专属 Keychain 项，Android 用 Keystore 密钥加密会话。NSH 的 Web 代理和原生桥接都不会在响应正文提供会话 token。私图从鉴权请求读取，无本地磁盘图片缓存。退出时销毁当前衣橱或穿搭视图和临时图片 URL。穿搭读取与写入携带可选的 `X-Few-Expected-Owner`，由 Worker 比对实际会话。账号不符时返回 401，资源归属始终取实际会话。Web 与 NSH 均通过当前 Worker API 契约请求。
+Web Worker 在 `http://localhost:5191`，NSH Web 通过下方命令绑定 `http://palette-nsh.localhost:5192`。NSH 登录 Cookie 使用单独的名称和代理路径，Web Worker 即使用回环 IP 打开也不会收到 NSH 会话。NSH 会拒绝从其他地址启动，Web Worker 与 NSH 不支持同一主机名并行登录，仅修改端口也不支持。NSH 开发服务把同源 API 请求转给本地 Worker，限制为本切片所用的路由并拒绝跨站请求。iOS 模拟器连接本机 5191，Android 模拟器经 `10.0.2.2:5191` 转到本机。两个移动宿主只允许固定测试地址和所列 API 路径，拒绝跳转。浏览器沿用 HttpOnly Cookie，iOS 用设备专属 Keychain 项，Android 用 Keystore 密钥加密会话。NSH 的 Web 代理和原生桥接都不会在响应正文提供会话 token。私图从鉴权请求读取，无本地磁盘图片缓存。退出时销毁当前衣橱或穿搭视图和临时图片 URL。穿搭读取与写入携带可选的 `X-Palette-Expected-Owner`，由 Worker 比对实际会话。账号不符时返回 401，资源归属始终取实际会话。Web 与 NSH 均通过当前 Worker API 契约请求。
 
 ## HTTPS Web 候选验收
 
