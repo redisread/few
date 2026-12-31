@@ -16,4 +16,4 @@ One square minimalist product catalog photograph. [subject and color]. Complete 
 `node scripts/upload-demo-images.mjs --local` 上传本地R2，用于开发验证。
 `node scripts/upload-demo-images.mjs --remote` 上传生产few-images，目标由wrangler.jsonc的production配置限定。先完成全部上传，再发布Worker。相同内容key支持重试。
 
-新图片版本应更换清单中的asset ID与内容key。既有ready资产不能换内容。旧版本回滚的限制见ADR0004。
+新图片版本应更换清单中的asset ID与内容key。既有ready资产不能换内容。种子图片的不可变约束与回滚注意事项见 [架构文档](../../docs/architecture.md)。

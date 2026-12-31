@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium, expect } from "@playwright/test";
 import { serveWeb } from "../scripts/serve-web.mjs";
 import { localApiPrefix, localWebOrigin } from "../src/web-account.js";
@@ -9,8 +10,7 @@ import { account, password } from "./local-accounts.mjs";
 assert.ok(process.argv[2], "pass the unpacked NSH Web bundle");
 const first = await account();
 const browser = await chromium.launch();
-const screenshots = fileURLToPath(new URL("../../../tasks/screenshots/", import.meta.url));
-await mkdir(screenshots, { recursive: true });
+const screenshots = await mkdtemp(join(tmpdir(), "few-clothing-form-"));
 let server;
 try {
   server = await serveWeb(process.argv[2]);

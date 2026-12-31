@@ -37,7 +37,7 @@ Cloudflare Workers Builds 负责 main 自动部署，配置如下：
 - 部署命令：`node scripts/run-toolchain.mjs deploy`。
 - Resend 与认证密钥保存在 Worker 运行时 Secrets，不复制到构建环境。
 
-Cloudflare 构建独立于 GitHub Actions，不会等待 main 的 Actions 结果。因此合并前必须核对当前 PR 提交的 `quality` 成功及独立审查通过，生产构建再执行自己的检查后迁移与部署。当前 GitHub 套餐对私有仓库拒绝分支保护（403，要求 Pro 或公开仓库）；保持私有并由代理执行合并门禁，平台尚不能强制阻断直接推送。首次连接先禁用构建，待应用代码合并再启用；验收以真实构建日志与线上健康/业务流程为准。
+Cloudflare 构建独立于 GitHub Actions，不会等待 main 的 Actions 结果。因此合并前必须核对当前 PR 提交的 `quality` 成功及独立审查通过，生产构建再执行自己的检查后迁移与部署。验收以真实构建日志与线上健康/业务流程为准。
 
 ## 生产验收与回滚
 
@@ -49,19 +49,19 @@ Cloudflare 构建独立于 GitHub Actions，不会等待 main 的 Actions 结果
 
 ## D1 恢复操作
 
-D1 Time Travel自动保留历史，无需额外启用；Free/付费计划的历史窗口分别为7/30天。生产数据库已通过以下只读命令取得恢复书签：
+D1 Time Travel自动保留历史，无需额外启用；Free/付费计划的历史窗口分别为7/30天。可通过以下只读命令取得恢复书签：
 
 ```sh
 node scripts/run-toolchain.mjs pnpm exec wrangler d1 time-travel info DB --config wrangler.jsonc --env production --json
 ```
 
-迁移前保存当前书签。需要恢复时先停止业务写入并确认目标时间、影响范围和当前书签，再执行 `node scripts/run-toolchain.mjs pnpm exec wrangler d1 time-travel restore DB --config wrangler.jsonc --env production --bookmark=<已确认的书签>`。该操作会覆盖D1当前数据，应另行确认，不能将Worker代码回滚当作数据恢复。R2文件不会随D1回滚；回滚后应核对图片引用与文件是否仍存在。本次未执行生产恢复。
+迁移前保存当前书签。需要恢复时先停止业务写入并确认目标时间、影响范围和当前书签，再执行 `node scripts/run-toolchain.mjs pnpm exec wrangler d1 time-travel restore DB --config wrangler.jsonc --env production --bookmark=<已确认的书签>`。该操作会覆盖D1当前数据，应另行确认，不能将Worker代码回滚当作数据恢复。R2 文件不会随 D1 回滚；回滚后应核对图片引用与文件是否仍存在。恢复操作需在确认目标时间与影响范围后单独执行。
 
 参考：[D1 Time Travel与备份](https://developers.cloudflare.com/d1/reference/time-travel/)。
 
 ## 多包工作区构建
 
-仍从仓库根执行 node scripts/run-toolchain.mjs pnpm 命令。Wrangler/Vite 配置根入口保持，Worker 入口为 `apps/worker/src/index.ts`，HTTP 路由位于 `apps/worker/src/routes/`。迁移历史为 apps/web/drizzle；正式配置绑定 Few Worker、D1、R2、域名和邮件。
+仍从仓库根执行 node scripts/run-toolchain.mjs pnpm 命令。Wrangler/Vite 配置根入口保持，Worker 入口为 `apps/worker/src/index.ts`，HTTP 路由位于 `apps/worker/src/routes/`。D1 迁移位于 `apps/web/drizzle`；正式配置绑定 Few Worker、D1、R2、域名和邮件。
 
 安装使用 node scripts/run-toolchain.mjs pnpm install --frozen-lockfile，包含 apps/* 与 packages/*。默认环境 EMAIL_TRANSPORT=local；Few production 明确为 resend，仍须 RESEND_API_KEY。生产发布前检查构建产物的环境和 vars，生产邮件不得回退到本地。开发与测试持久化统一指向根 .wrangler/state。
 
@@ -77,4 +77,4 @@ GitHub setup-node 后和 Cloudflare 构建/部署各阶段都独立调用入口�
 
 pnpm 版本和 SHA-512 以 `package.json#packageManager` 为准；锁文件及业务依赖未变化。Corepack 不管理 Node，也不能替代锁文件。备用 Corepack 的 npm 引导固定版本，但不宣称其内容由项目 pnpm 锁文件锁定。参考 [Corepack 官方配置](https://github.com/nodejs/corepack#when-authoring-packages)。
 
-平台切换顺序：先合并包含统一入口的提交，再将 Workers Builds 的构建/部署命令切换为上述短命令。旧长命令依赖的 `.corepack-version` 保留为备用版本，因此过渡期间仍兼容。回滚到不含该入口的提交之前，必须先恢复旧平台命令；不要让平台调用旧提交不存在的文件。
+Workers Builds 的构建/部署命令使用上述统一入口短命令，`.corepack-version` 保留为工具链引导的备用版本。回滚到不含 `scripts/run-toolchain.mjs` 的旧提交之前，必须先恢复旧平台命令，不要让平台调用旧提交不存在的文件。
