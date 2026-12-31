@@ -289,7 +289,7 @@ textarea {
     transform: translateX(420%) skewX(-18deg);
   }
 }
-.few-control {
+.auth-panel .few-control {
   position: relative;
   overflow: hidden;
 }
@@ -458,6 +458,7 @@ textarea {
   z-index: 50;
 }
 .auth-panel {
+  position: relative;
   overflow: hidden;
 }
 .auth-panel::before {
@@ -511,15 +512,22 @@ textarea {
     width: 100%;
     opacity: 0.7;
   }
-  .status-dot,
-  .highlight,
   .art-tile-top,
-  .art-tile-bottom,
-  .wardrobe-stage-orbit::after,
+  .art-tile-bottom {
+    animation: none;
+  }
+  .wardrobe-stage-orbit::after {
+    animation: none;
+    transform: none;
+  }
   .few-button[data-pending="true"]::after,
   .few-control[data-pending="true"]::after {
     animation: none;
-    transform: none;
+    opacity: 0;
+  }
+  .highlight,
+  .status-dot {
+    animation: none;
   }
   .highlight {
     background-size: 100% 100%;

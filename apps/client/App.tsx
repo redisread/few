@@ -34,6 +34,7 @@ import { returnToPreviousWebPage } from "./src/web-navigation.js";
 const loadingHangerIcon = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 62" fill="none"><path d="M40 9c0-6 9-6 9 0 0 5-6 6-9 9L8 38c-4 3-2 11 4 11h56c6 0 8-8 4-11L40 18" stroke="#0c6d5d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 )}`;
+const api = createClient(send);
 
 type AuthMode = "login" | "signup" | "verify" | "forgot";
 const authTitles = {
