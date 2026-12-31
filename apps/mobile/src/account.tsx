@@ -198,7 +198,12 @@ export function Account(props: {
               衣橱管理
             </Text>
             <Action label="回收站" onPress={openTrash} disabled={saving()} />
-            <Action label="退出登录" onPress={props.onLogout} disabled={saving()} />
+            <Action
+              label="退出登录"
+              variant="danger"
+              onPress={props.onLogout}
+              disabled={saving()}
+            />
           </Surface>
         </View>
       ) : null}

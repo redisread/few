@@ -18,6 +18,7 @@ const byteString = (bytes: Uint8Array) => {
 const fromBase64 = (value: string) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
 
 export const isWeb = platform.os === "web";
+export const isIOS = platform.os === "ios";
 
 export function withAccountLock<T>(operation: () => Promise<T>) {
   return isWeb ? withWebAccountLock(operation) : operation();

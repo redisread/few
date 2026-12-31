@@ -153,9 +153,9 @@ export function PhotoCropDialog(props: { draft: CropDraft; onClose: () => void }
             step={step}
             disabled={applying()}
             trackClass="h-10 justify-center"
-            indicatorClass="h-1.5 rounded-full bg-[#1a1d1f]"
-            rangeClass="h-full rounded-full bg-[#1a1d1f]"
-            thumbClass="size-5 rounded-full border border-[#1a1d1f] bg-white"
+            indicatorClass="h-1.5 rounded-full bg-[#128a76]"
+            rangeClass="h-full rounded-full bg-[#128a76]"
+            thumbClass="size-5 rounded-full border border-[#128a76] bg-white"
             onChange={({ value }) => {
               if (typeof value === "number") update({ [key]: value });
             }}

@@ -58,7 +58,7 @@ export function DateField(props: {
         accessibilityLabel={triggerLabel()}
         cleanable={props.clearable}
         presentation="auto"
-        popupClass="rounded-t-2xl border-2 border-[#1a1d1f] bg-[#fafbf9] p-4 shadow-[-6px_-6px_0_#1a1d1f]"
+        popupClass="rounded-t-[24px] border border-[#e4e8e4] bg-[#fafbf9] p-4 shadow-[0_-8px_28px_rgba(26,29,31,0.12)]"
         popupStyle={{
           backgroundColor: "#fafbf9",
           borderColor: "#1a1d1f",

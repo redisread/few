@@ -242,7 +242,7 @@ export function EditPhotos(props: {
   const preview = (photo: Photo) => photoPreview(photo, props.initialPreviews);
 
   return (
-    <View class="gap-3 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+    <View class="gap-3 rounded-[14px] border border-[#e4e8e4] bg-white p-4">
       <Each of={photoCrop()} key={(draft) => draft}>
         {(draft) => <PhotoCropDialog draft={draft()} onClose={props.draft.closeCrop} />}
       </Each>

@@ -27,14 +27,14 @@ export function TypeImpact(props: {
   const unresolved = () => props.plan.outfits.some((outfit) => status(outfit).conflicts.length);
 
   return (
-    <View class="gap-4 rounded-[14px] border-2 border-[#1a1d1f] bg-white p-4">
+    <View class="gap-4 rounded-[14px] border border-[#e4e8e4] bg-white p-4">
       <Text role={headerRole} class="text-xl font-semibold">
         确认类型变更
       </Text>
       <Text>涉及 {props.plan.outfits.length} 套穿搭。移出组合的衣物会留在衣橱。</Text>
       <Each of={props.plan.outfits} key={(outfit) => outfit.id}>
         {(outfit) => (
-          <View class="gap-2 rounded-[10px] border-2 border-[#1a1d1f] bg-white p-3">
+          <View class="gap-2 rounded-[10px] border border-[#e4e8e4] bg-white p-3">
             <Text role={headerRole} class="font-semibold">
               {outfit().name}
             </Text>

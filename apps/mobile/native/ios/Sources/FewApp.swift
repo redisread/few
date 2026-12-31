@@ -11,6 +11,7 @@ final class FewScene: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
+        window.overrideUserInterfaceStyle = .light
         window.rootViewController = FewViewController()
         self.window = window
         window.makeKeyAndVisible()
@@ -25,6 +26,7 @@ final class FewViewController: UIViewController, UIImagePickerControllerDelegate
     override func viewDidLoad() {
         super.viewDidLoad()
         let app = NshAppView()
+        app.appearance = .light
         app.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(app)
         NSLayoutConstraint.activate([

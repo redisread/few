@@ -139,7 +139,7 @@ export function ItemFormFields(props: {
           placeholder="选择衣物类型"
           disabled={props.disabled}
           presentation="popover"
-          popupClass="rounded-[10px] border-2 border-[#1a1d1f] bg-[#fafbf9] p-2 shadow-[4px_4px_0_#1a1d1f]"
+          popupClass="rounded-[14px] border border-[#e4e8e4] bg-[#fafbf9] p-2 shadow-[0_8px_24px_rgba(26,29,31,0.12)]"
           listClass="max-h-[55vh] overflow-y-auto"
           groupClass="px-2 pb-1 pt-2 text-sm font-semibold text-[#454d52]"
           itemClass="min-h-11 rounded-[6px] px-3 py-2 text-[#1a1d1f] focus:bg-[#e5ece8] selected:bg-[#dbe7e0]"
@@ -190,7 +190,7 @@ export function ItemFormFields(props: {
             <ColorSwatch
               color={props.fields.colorHex}
               accessibilityLabel={`当前颜色 ${props.fields.colorHex}`}
-              class="h-11 w-11 rounded-full border-2 border-[#1a1d1f]"
+              class="h-11 w-11 rounded-full border border-[#d5dcd8]"
             />
             <Text class="text-sm text-[#454d52]">当前颜色 {props.fields.colorHex}</Text>
           </View>
