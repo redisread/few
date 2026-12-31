@@ -14,7 +14,7 @@ export function createAuth(env: Env) {
       await sendEmail(env, {
         from: env.EMAIL_FROM,
         to,
-        subject: `Palette 衣谱 · ${action}`,
+        subject: `Few 极简衣橱 · ${action}`,
         text: `请打开以下链接${action}：\n${url}\n\n如果不是你本人操作，请忽略此邮件。`,
       });
     } catch (error) {

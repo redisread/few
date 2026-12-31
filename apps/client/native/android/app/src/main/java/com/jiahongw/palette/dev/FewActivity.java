@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class PaletteActivity extends Activity {
+public final class FewActivity extends Activity {
     private static final int CAPTURE_IMAGE = 91;
     private static final int CAMERA_FLAGS = Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -27,7 +27,7 @@ public final class PaletteActivity extends Activity {
         super.onCreate(state);
         CameraFile.file(this).delete();
         var origin = BuildConfig.PALETTE_API_ORIGIN;
-        var transport = new PaletteTransport(new SecureSession(this, origin));
+        var transport = new FewTransport(new SecureSession(this, origin));
         client = new NshView(this);
         client.handle("palette.config", (input, reply) -> reply.resolve(origin));
         client.setCacheOptions(NshCacheOptions.builder().noDiskCache().imagesOff().build());
@@ -85,7 +85,7 @@ public final class PaletteActivity extends Activity {
             if (!output.createNewFile()) throw new IllegalStateException();
             var request = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             request.putExtra(MediaStore.EXTRA_OUTPUT, uri);
-            request.setClipData(ClipData.newRawUri("Palette 相机临时照片", uri));
+            request.setClipData(ClipData.newRawUri("Few 相机临时照片", uri));
             request.addFlags(CAMERA_FLAGS);
             camera = reply;
             startActivityForResult(request, CAPTURE_IMAGE);
@@ -112,7 +112,7 @@ public final class PaletteActivity extends Activity {
         }
         worker.execute(() -> {
             try (var stream = new FileInputStream(file)) {
-                byte[] photo = PaletteTransport.readBounded(stream, PhotoEditor.INPUT_BYTES);
+                byte[] photo = FewTransport.readBounded(stream, PhotoEditor.INPUT_BYTES);
                 reply.resolve(PhotoEditor.transform(photo, PhotoEditor.Crop.ORIGINAL));
             } catch (Exception failure) {
                 reply.reject("无法读取拍摄的照片");

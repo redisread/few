@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 afterEach(() => vi.restoreAllMocks());
 const config = { RESEND_API_KEY: "test-key" };
 const message = {
-  from: "Palette <noreply@palette.jiahongw.com>",
+  from: "Few <noreply@palette.jiahongw.com>",
   to: "test@example.com",
   subject: "验证邮箱",
   text: "https://palette.jiahongw.com/verify",

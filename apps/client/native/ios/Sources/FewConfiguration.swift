@@ -1,7 +1,7 @@
 import Foundation
 import CryptoKit
 
-enum PaletteConfiguration {
+enum FewConfiguration {
     #if PALETTE_PRODUCTION
     static let origin = "https://palette.jiahongw.com"
     #else

@@ -33,7 +33,7 @@ private struct SessionKeychain {
     init(origin: String) {
         key = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "com.jiahongw.palette.nsh.session.\(PaletteConfiguration.namespace)",
+            kSecAttrService as String: "com.jiahongw.palette.nsh.session.\(FewConfiguration.namespace)",
             kSecAttrAccount as String: "cookie.\(origin)",
         ]
         legacyKey = origin == "http://localhost:5191" ? [
@@ -86,10 +86,10 @@ private struct SessionKeychain {
 }
 
 @MainActor
-final class PaletteTransport {
-    private let origin = PaletteConfiguration.origin
-    private let baseURL = URL(string: PaletteConfiguration.origin)!
-    private let keychain = SessionKeychain(origin: PaletteConfiguration.origin)
+final class FewTransport {
+    private let origin = FewConfiguration.origin
+    private let baseURL = URL(string: FewConfiguration.origin)!
+    private let keychain = SessionKeychain(origin: FewConfiguration.origin)
     private var changingAccount = false
     private var generation = 0
     private let network: URLSession = {

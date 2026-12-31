@@ -1,10 +1,10 @@
 import XCTest
 @testable import PaletteNative
 
-final class PaletteTransportTests: XCTestCase {
+final class FewTransportTests: XCTestCase {
     func testAcceptsUnprefixedCookieForLocalHttp() {
         XCTAssertTrue(
-            PaletteTransport.acceptsSessionCookieName(
+            FewTransport.acceptsSessionCookieName(
                 "better-auth.session_token",
                 isHTTPOnly: true,
                 scheme: "http"
@@ -14,7 +14,7 @@ final class PaletteTransportTests: XCTestCase {
 
     func testAcceptsSecurePrefixedCookieForHttps() {
         XCTAssertTrue(
-            PaletteTransport.acceptsSessionCookieName(
+            FewTransport.acceptsSessionCookieName(
                 "__Secure-better-auth.session_token",
                 isHTTPOnly: true,
                 scheme: "https"
@@ -24,7 +24,7 @@ final class PaletteTransportTests: XCTestCase {
 
     func testRejectsSecurePrefixedCookieForHttp() {
         XCTAssertFalse(
-            PaletteTransport.acceptsSessionCookieName(
+            FewTransport.acceptsSessionCookieName(
                 "__Secure-better-auth.session_token",
                 isHTTPOnly: true,
                 scheme: "http"
@@ -34,7 +34,7 @@ final class PaletteTransportTests: XCTestCase {
 
     func testRejectsNonHttpOnlySessionCookie() {
         XCTAssertFalse(
-            PaletteTransport.acceptsSessionCookieName(
+            FewTransport.acceptsSessionCookieName(
                 "__Secure-better-auth.session_token",
                 isHTTPOnly: false,
                 scheme: "https"

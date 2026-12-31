@@ -510,7 +510,7 @@ test("shares creation and editing validation for optional item fields", () => {
     typeId: "top_shirt",
     colorName: "蓝色",
     colorHex: "#5F8DCB",
-    brand: "Palette",
+    brand: "Few",
     purchasedOn: "2024-02-29",
     price: "129.9",
     notes: "春季通勤",
@@ -518,7 +518,7 @@ test("shares creation and editing validation for optional item fields", () => {
   };
   assert.deepEqual(itemFieldErrors(fields), {});
   const parsed = parseItemFields(fields, [id]);
-  assert.equal(parsed.item?.brand, "Palette");
+  assert.equal(parsed.item?.brand, "Few");
   assert.equal(parsed.item?.priceFen, 12990);
   assert.equal(parsed.item?.purchasedOn, "2024-02-29");
   assert.deepEqual(

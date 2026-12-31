@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: palette-${{ github.workflow }}-${{ github.ref }}
+  group: few-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   quality:
@@ -25,7 +25,7 @@ jobs:
         run: |
           node -e 'require("node:fs").writeFileSync(".dev.vars", "BETTER_AUTH_SECRET=" + require("node:crypto").randomBytes(32).toString("hex") + "\n", {mode: 0o600})'
       - run: node scripts/run-toolchain.mjs pnpm check
-      - name: Test NSH client contracts
+      - name: Test Few NSH client contracts
         run: node --test apps/client/tests/client.unit.mjs
       - run: node scripts/run-toolchain.mjs pnpm audit --audit-level=high
       - run: node scripts/run-toolchain.mjs pnpm exec playwright install --with-deps chromium

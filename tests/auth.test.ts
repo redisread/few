@@ -118,7 +118,7 @@ describe("真实 Workers/D1 邮箱密码认证", () => {
   it("验证后才可登录；cookie可读取会话且退出后失效", async () => {
     const send = vi.spyOn(mailService, "sendEmail").mockResolvedValue({ id: "test-message" });
     const email = `${crypto.randomUUID()}@example.com`;
-    const password = "Palette-test-password-42";
+    const password = "Few-test-password-42";
     const signup = await authRequest("sign-up/email", { name: "测试衣橱", email, password });
     expect(signup.status).toBe(200);
     expect(send).toHaveBeenCalledOnce();

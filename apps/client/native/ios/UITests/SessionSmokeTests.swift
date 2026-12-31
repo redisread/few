@@ -122,7 +122,7 @@ final class SessionSmokeTests: XCTestCase {
         let name = app.textFields.firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 15))
         let previous = try XCTUnwrap(name.value as? String)
-        let updated = "Palette NSH QA " + String(UUID().uuidString.prefix(6))
+        let updated = "Few NSH QA " + String(UUID().uuidString.prefix(6))
         name.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count + 8))
         let clearedName = XCTNSPredicateExpectation(
@@ -173,7 +173,7 @@ final class SessionSmokeTests: XCTestCase {
         let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
         let app = launchSignedOut()
         try login(app, email: accounts.first, password: accounts.password)
-        let alternate = "Palette Edit QA"
+        let alternate = "Few Edit QA"
         let item = app.buttons.matching(NSPredicate(
             format: "label == %@ OR label == %@",
             accounts.editableItem,

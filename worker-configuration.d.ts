@@ -6,7 +6,7 @@ interface __BaseEnv_Env {
 	DB: D1Database;
 	APP_URL: "https://palette.jiahongw.com" | "http://localhost:5173";
 	EMAIL_TRANSPORT: "resend" | "local";
-	EMAIL_FROM: "Palette 衣谱 <noreply@palette.jiahongw.com>" | "Palette <noreply@example.com>";
+	EMAIL_FROM: "Few 极简衣橱 <noreply@palette.jiahongw.com>" | "Few <noreply@example.com>";
 	BETTER_AUTH_SECRET: string;
 	RESEND_API_KEY: string;
 }
@@ -19,7 +19,7 @@ declare namespace Cloudflare {
 		DB: D1Database;
 		APP_URL: "https://palette.jiahongw.com";
 		EMAIL_TRANSPORT: "resend";
-		EMAIL_FROM: "Palette 衣谱 <noreply@palette.jiahongw.com>";
+		EMAIL_FROM: "Few 极简衣橱 <noreply@palette.jiahongw.com>";
 		BETTER_AUTH_SECRET: string;
 		RESEND_API_KEY: string;
 	}

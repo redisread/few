@@ -12,7 +12,7 @@ test("安装配置与PNG图标可直接读取，身份和启动入口固定", as
     start_url: "/",
     scope: "/",
     display: "standalone",
-    name: "Palette 衣谱",
+    name: "Few 极简衣橱",
     short_name: "衣谱",
   });
   expect(manifest.icons).toEqual(

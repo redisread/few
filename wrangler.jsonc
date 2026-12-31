@@ -51,7 +51,7 @@
   "vars": {
     "APP_URL": "http://localhost:5173",
     "EMAIL_TRANSPORT": "local",
-    "EMAIL_FROM": "Palette <noreply@example.com>"
+    "EMAIL_FROM": "Few <noreply@example.com>"
   },
   "account_id": "e3afbb613458022947cd9dc9f5bd6334",
   "env": {
@@ -68,7 +68,7 @@
       "vars": {
         "APP_URL": "https://palette.jiahongw.com",
         "EMAIL_TRANSPORT": "resend",
-        "EMAIL_FROM": "Palette 衣谱 <noreply@palette.jiahongw.com>"
+        "EMAIL_FROM": "Few 极简衣橱 <noreply@palette.jiahongw.com>"
       },
       "d1_databases": [
         {

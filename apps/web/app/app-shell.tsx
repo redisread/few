@@ -13,7 +13,7 @@ export function AppShell() {
         <Link to="/" className="brand">
           <img className="brand-icon" src="/icon.svg?v=2" alt="" width="40" height="40" />
           <span>
-            Palette 衣谱<small>YOUR PERSONAL WARDROBE</small>
+            Few 极简衣橱<small>YOUR PERSONAL WARDROBE</small>
           </span>
         </Link>
         <PrimaryNavigation />
