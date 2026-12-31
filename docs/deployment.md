@@ -27,7 +27,7 @@ node scripts/run-toolchain.mjs deploy
 
 ## 自动部署
 
-GitHub Actions（`.github/workflows/ci.yml`）仅负责 PR/main 的质量检查：冻结锁文件安装、类型/格式/Worker 测试/生产构建、依赖审计与桌面/手机 E2E。临时测试密钥每次随机生成，只用于本地模拟；GitHub 不持有生产部署凭据。
+GitHub Actions（`.github/workflows/ci.yml`）仅负责 PR/main 的质量检查：先由 `scope` 做 fail-closed 路径判定（纯 `*.md` PR 且非 `.github/` 跳过重型作业，`push`/代码/配置/无法判定 diff 时全量执行）；全量时并行运行 `checks`（冻结锁文件安装、工具链/图标/架构/移动契约、类型、格式、依赖审计、生产构建与 deploy dry-run）、独立 `vitest` 作业和 9 分片 `e2e`（桌面/手机 Playwright，带 pnpm store 与 `chromium-headless-shell` 缓存），最后由 `quality` 汇聚核验所有上游结果并保留唯一 check 名。临时测试密钥每次随机生成，只用于本地模拟；GitHub 不持有生产部署凭据。
 
 Cloudflare Workers Builds 负责 main 自动部署，配置如下：
 

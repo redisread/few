@@ -10,9 +10,40 @@ concurrency:
   group: few-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  quality:
+  scope:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.classify.outputs.full || steps.non-pr.outputs.full }}
+      reason: ${{ steps.classify.outputs.reason || steps.non-pr.outputs.reason }}
+    steps:
+      - name: Classify non-PR events as full CI
+        id: non-pr
+        if: github.event_name != 'pull_request'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          echo "full=true" >> "$GITHUB_OUTPUT"
+          echo "reason=event:${EVENT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "full=true reason=event:${EVENT_NAME}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+      - name: Classify pull request scope (fail-closed)
+        id: classify
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/ci-scope.mjs
+
+  checks:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -20,19 +51,139 @@ jobs:
           node-version-file: .node-version
       - run: node scripts/run-toolchain.mjs check
       - run: node --test scripts/toolchain-download.test.mjs
-      - run: node scripts/run-toolchain.mjs pnpm install --frozen-lockfile
+      - name: Resolve pnpm store path
+        id: pnpm-store
+        run: echo "path=$(node scripts/run-toolchain.mjs pnpm store path --silent | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+      - run: node scripts/run-toolchain.mjs pnpm install --frozen-lockfile --prefer-offline
       - name: Generate isolated local test secret
         run: |
           node -e 'require("node:fs").writeFileSync(".dev.vars", "BETTER_AUTH_SECRET=" + require("node:crypto").randomBytes(32).toString("hex") + "\n", {mode: 0o600})'
-      - run: node scripts/run-toolchain.mjs pnpm check
-      - name: Test Few NSH client contracts
-        run: node --test apps/mobile/tests/client.unit.mjs
-      - run: node scripts/run-toolchain.mjs pnpm audit --audit-level=high
-      - run: node scripts/run-toolchain.mjs pnpm exec playwright install --with-deps chromium
-      - run: node scripts/run-toolchain.mjs pnpm test:e2e
+      - name: Run lightweight checks in parallel
+        run: node .github/scripts/ci-checks.mjs
+
+  vitest:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - run: node scripts/run-toolchain.mjs check
+      - name: Resolve pnpm store path
+        id: pnpm-store
+        run: echo "path=$(node scripts/run-toolchain.mjs pnpm store path --silent | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+      - run: node scripts/run-toolchain.mjs pnpm install --frozen-lockfile --prefer-offline
+      - name: Generate isolated local test secret
+        run: |
+          node -e 'require("node:fs").writeFileSync(".dev.vars", "BETTER_AUTH_SECRET=" + require("node:crypto").randomBytes(32).toString("hex") + "\n", {mode: 0o600})'
+      - name: Run Vitest suite
+        run: node scripts/run-toolchain.mjs pnpm test
+
+  e2e:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - run: node scripts/run-toolchain.mjs check
+      - name: Resolve pnpm store path
+        id: pnpm-store
+        run: echo "path=$(node scripts/run-toolchain.mjs pnpm store path --silent | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+      - run: node scripts/run-toolchain.mjs pnpm install --frozen-lockfile --prefer-offline
+      - name: Resolve installed Playwright version
+        id: pw-version
+        run: |
+          node -e 'const fs=require("node:fs"); const pkg=JSON.parse(fs.readFileSync("node_modules/@playwright/test/package.json","utf8")); if(!pkg.version) throw new Error("missing installed @playwright/test version"); fs.appendFileSync(process.env.GITHUB_OUTPUT, "version="+pkg.version+"\n"); console.log("Installed Playwright version:", pkg.version);'
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        id: pw-cache-restore
+        if: matrix.shard != 1
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-shell-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        id: pw-cache
+        if: matrix.shard == 1
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-shell-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+      - name: Install Playwright Chromium headless shell (cache miss)
+        if: steps.pw-cache.outputs.cache-hit != 'true' && steps.pw-cache-restore.outputs.cache-hit != 'true'
+        run: node scripts/run-toolchain.mjs pnpm exec playwright install --only-shell --with-deps chromium
+      - name: Generate isolated local test secret
+        run: |
+          node -e 'require("node:fs").writeFileSync(".dev.vars", "BETTER_AUTH_SECRET=" + require("node:crypto").randomBytes(32).toString("hex") + "\n", {mode: 0o600})'
+      - name: Run Playwright E2E shard
+        env:
+          SHARD: ${{ matrix.shard }}
+          TOTAL: ${{ strategy.job-total }}
+        run: node scripts/run-toolchain.mjs pnpm exec playwright test --shard="${SHARD}/${TOTAL}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: browser-failures
+          name: browser-failures-shard-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
+
+  quality:
+    needs: [scope, checks, vitest, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify CI scope and required job results
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          SCOPE_FULL: ${{ needs.scope.outputs.full }}
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          VITEST_RESULT: ${{ needs.vitest.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+        run: |
+          echo "scope=${SCOPE_RESULT} full=${SCOPE_FULL} checks=${CHECKS_RESULT} vitest=${VITEST_RESULT} e2e=${E2E_RESULT}"
+          if [ "${SCOPE_RESULT}" != "success" ]; then
+            echo "::error::scope job did not succeed (${SCOPE_RESULT})"
+            exit 1
+          fi
+          if [ "${SCOPE_FULL}" = "true" ]; then
+            if [ "${CHECKS_RESULT}" != "success" ] || [ "${VITEST_RESULT}" != "success" ] || [ "${E2E_RESULT}" != "success" ]; then
+              echo "::error::full CI required checks=success, vitest=success, and e2e=success (got checks=${CHECKS_RESULT}, vitest=${VITEST_RESULT}, e2e=${E2E_RESULT})"
+              exit 1
+            fi
+          elif [ "${SCOPE_FULL}" = "false" ]; then
+            if [ "${CHECKS_RESULT}" != "skipped" ] || [ "${VITEST_RESULT}" != "skipped" ] || [ "${E2E_RESULT}" != "skipped" ]; then
+              echo "::error::docs-only fast path expected checks=skipped, vitest=skipped, and e2e=skipped (got checks=${CHECKS_RESULT}, vitest=${VITEST_RESULT}, e2e=${E2E_RESULT})"
+              exit 1
+            fi
+          else
+            echo "::error::unexpected scope output full=${SCOPE_FULL}"
+            exit 1
+          fi
+          echo "quality gate passed"
