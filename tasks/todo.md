@@ -5,9 +5,9 @@
 归属：文档线；不修改 `apps/` 源码、package 配置、NSH 版本或 Cloudflare 资源。Few｜极简衣橱是当前品牌，`palette` 仅保留为仓库/包/资源兼容名。
 
 - [x] README、AGENTS、架构规则、技术方案和产品决策明确单 Worker 边界：静态资源与 Hono API 由同一 Worker 托管；浏览器走同源 HTTP；内部 adapter/binding/RPC 不暴露给浏览器。
-- [x] 明确当前移动端为 Expo，NSH 是独立代码线的迁移目标；Tauri 未实现/冻结；移动端通过公开 API 契约访问服务，tRPC 仅作为候选协议评估。
+- [x] 明确当前移动端为 NSH iOS/Android 原生宿主，Expo 已删除；Tauri 未实现/冻结；移动端通过公开 API 契约访问服务，tRPC 仍作为候选协议评估。
 - [x] 清理文档中把旧 Palette 品牌、旧部署目标或未实现能力写成当前事实的描述。
-- [ ] 等代码线完成 Few 品牌/NSH 变更后，按实际合并结果复核文档和验证记录。
+- [x] Expo 清理合并后复核文档与验证记录，当前架构状态与源码一致。
 
 ## 1 数据库连接（中）
 归属 packages/db；消费者 Web 产品提交和认证。抽取 SQL 编译/连接，产品 schema 以已迁移包为准，revision 守卫留应用。
