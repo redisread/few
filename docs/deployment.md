@@ -3,17 +3,17 @@
 ## 目标资源
 
 - 账户：`e3afbb613458022947cd9dc9f5bd6334`
-- Worker：目标为 `few`，域名候选为 `few.jiahongw.com`
-- D1：目标为 `few` / UUID 待独立资源创建后回填；当前 `wrangler.jsonc` 仍是回滚基线
-- R2：目标为 `few-images`，私有，应用鉴权后读取
-- 发信地址：目标为 `noreply@few.jiahongw.com`
+- Worker：`few`，域名：`few.jiahongw.com`
+- D1：`few` / `fe1189c9-a557-4f0c-9537-b011c9706b1a`
+- R2：`few-images`，私有，应用鉴权后读取
+- 发信地址：`noreply@few.jiahongw.com`
 
-目标配置模板为 `wrangler.few.example.jsonc`，必须先替换已批准的 D1 UUID 并完成资源读回；`wrangler.jsonc` 暂作为回滚基线。production 显式重复非继承的绑定与 secrets 声明。Vite 在构建时选择环境，不能用部署时切换环境来重定向旧产物。默认环境仅供本地模拟，线上仅部署已核验的 Few production 配置。
+`wrangler.jsonc` 是正式 Few 配置；production 显式重复非继承的绑定与 secrets 声明。Vite 在构建时选择环境，不能用部署时切换环境来重定向旧产物。默认环境仅供本地模拟，线上仅部署 Few production 配置。
 
 ## 首次开通
 
 1. 在 Resend 添加并验证 `few.jiahongw.com`；按供应商生成的记录配置两条发送 CNAME 与 DKIM TXT，关闭点击追踪，保留验证码链接原样。
-2. 创建仅限该子域 Sending access 的 `few-production` 密钥，通过受保护文件/stdin上传为 Worker `RESEND_API_KEY` Secret。无需开通Cloudflare Email Sending，也不因邮件升级Workers Paid。
+2. 在邮箱二次验证完成后，创建仅限该子域 Sending access 的 `few-production` 密钥，通过受保护文件/stdin上传为 Worker `RESEND_API_KEY` Secret。无需开通Cloudflare Email Sending，也不因邮件升级Workers Paid。
 3. 通过受保护文件/stdin 设置 production 的 `BETTER_AUTH_SECRET`（随机独立生成，不复用本地值）；不放入 GitHub 测试环境。
 4. 在 Worker 设置 → 构建连接 `redisread/few`，生产分支选 `main`，关闭预览构建。复用 Cloudflare 已有 Workers Builds 凭据，不向 GitHub 保存部署令牌；确认凭据有本应用部署及 D1 迁移所需权限。
 5. 运行专用 build 入口完成构建和 dry-run，检查绑定后运行 deploy（先迁移再部署）。
@@ -61,11 +61,11 @@ node scripts/run-toolchain.mjs pnpm exec wrangler d1 time-travel info DB --confi
 
 ## 多包工作区构建
 
-仍从仓库根执行 node scripts/run-toolchain.mjs pnpm 命令。Wrangler/Vite 配置根入口保持，Worker 入口为 `apps/worker/src/index.ts`，HTTP 路由位于 `apps/worker/src/routes/`。迁移历史为 apps/web/drizzle；Few 目标配置会更换 Worker、D1、R2、域名和邮件绑定，当前回滚基线的绑定不在目标发布中。
+仍从仓库根执行 node scripts/run-toolchain.mjs pnpm 命令。Wrangler/Vite 配置根入口保持，Worker 入口为 `apps/worker/src/index.ts`，HTTP 路由位于 `apps/worker/src/routes/`。迁移历史为 apps/web/drizzle；正式配置绑定 Few Worker、D1、R2、域名和邮件。
 
 安装使用 node scripts/run-toolchain.mjs pnpm install --frozen-lockfile，包含 apps/* 与 packages/*。默认环境 EMAIL_TRANSPORT=local；Few production 明确为 resend，仍须 RESEND_API_KEY。生产发布前检查构建产物的环境和 vars，生产邮件不得回退到本地。开发与测试持久化统一指向根 .wrangler/state。
 
-当前回滚基线的 deploy 入口读取 `dist/palette/wrangler.json`；目标 Few 配置切换后同步改为 `dist/few/wrangler.json`。Vite 根目录为 `apps/web`，插件的自动重定向文件也在该目录下，仓库根不能依赖它；本机旧的 `.wrangler/deploy/config.json` 可能掩盖此问题。`node scripts/run-toolchain.mjs pnpm check` 在生产构建后执行无上传的 deploy dry-run，验证实际 Worker 与静态资源装配。不要给已扁平化的产物配置追加 `--env`。
+正式 Few deploy 入口读取 `dist/few/wrangler.json`。Vite 根目录为 `apps/web`，插件的自动重定向文件也在该目录下，仓库根不能依赖它；本机旧的 `.wrangler/deploy/config.json` 可能掩盖此问题。`node scripts/run-toolchain.mjs pnpm check` 在生产构建后执行无上传的 deploy dry-run，验证实际 Worker 与静态资源装配。不要给已扁平化的产物配置追加 `--env`。
 
 ## Corepack 工具链
 

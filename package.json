@@ -22,7 +22,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --config wrangler.jsonc --env production --remote",
     "deploy": "corepack pnpm build && corepack pnpm deploy:artifact",
     "check:architecture": "node --test scripts/nsh-boundary.test.mjs scripts/worker-boundary.test.mjs scripts/native-cookie-contract.test.mjs && node scripts/check-architecture.mjs",
-    "deploy:artifact": "wrangler deploy --config dist/palette/wrangler.json",
+    "deploy:artifact": "wrangler deploy --config dist/few/wrangler.json",
     "check:deploy": "corepack pnpm deploy:artifact --dry-run",
     "check:toolchain": "node --test scripts/toolchain.test.mjs && node scripts/check-toolchain.mjs",
     "icons:generate": "node scripts/generate-brand-icons.mjs",
