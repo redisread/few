@@ -10,7 +10,7 @@ for (const [spec, error] of [
   ["@few/db/schema", /Server package reachable from client/],
 ]) {
   test(`NSH rejects a server import through a JavaScript dependency: ${spec}`, () => {
-    const root = mkdtempSync(path.join(tmpdir(), "palette-nsh-boundary-"));
+    const root = mkdtempSync(path.join(tmpdir(), "few-nsh-boundary-"));
     try {
       for (const dir of ["apps/client/src", "apps/web", "apps/worker/src", "packages/db/src"])
         mkdirSync(path.join(root, dir), { recursive: true });

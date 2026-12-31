@@ -103,7 +103,7 @@ try {
     try {
       const result = await response.json();
       observed.set(category, result.items);
-      ownerHeaders.push(response.request().headers()["x-palette-expected-owner"]);
+      ownerHeaders.push(response.request().headers()["x-few-expected-owner"]);
     } catch {
       // The category-switch regression intentionally aborts one response.
     }
@@ -179,7 +179,7 @@ try {
   await expect(page.getByRole("heading", { name: "最近衣物" })).toBeVisible();
   const image = await preview;
   assert.equal(image.status(), 200);
-  assert.ok(image.request().headers()["x-palette-expected-owner"]);
+  assert.ok(image.request().headers()["x-few-expected-owner"]);
   assert.deepEqual(await (await context.request.get(image.url())).body(), jpeg);
   await expect(
     page.getByRole("img", { name: `${choices.get("top")[11].name}缩略图` }),

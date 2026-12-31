@@ -11,7 +11,7 @@ import { resetDemoIfDue } from "./reset";
 
 export function demoAuthPlugin(env: Env) {
   return {
-    id: "palette-demo",
+    id: "few-demo",
     endpoints: {
       signInDemo: createAuthEndpoint("/sign-in/demo", { method: "POST" }, async (ctx) => {
         if (ctx.headers?.get("origin") !== new URL(env.APP_URL).origin)

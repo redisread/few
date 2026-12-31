@@ -187,10 +187,10 @@ try {
   );
   for (const asset of assets) {
     const nshCookies = await context.cookies(new URL(asset, origin).href);
-    assert.ok(nshCookies.some(({ name }) => name.startsWith("palette_nsh_")));
+    assert.ok(nshCookies.some(({ name }) => name.startsWith("few_nsh_")));
     for (const legacyHost of [legacyOrigin, overlap]) {
       const cookies = await context.cookies(new URL(asset, legacyHost).href);
-      assert.ok(cookies.every(({ name }) => !name.startsWith("palette_nsh_")));
+      assert.ok(cookies.every(({ name }) => !name.startsWith("few_nsh_")));
     }
     const legacyAsset = new URL(asset.slice(localApiPrefix.length), overlap);
     assert.notEqual((await legacy.request.get(legacyAsset.href)).status(), 200);
@@ -248,7 +248,7 @@ try {
   );
   // Simulate a sibling tab reporting an uncertain account change while the session is still valid.
   await page.evaluate(() => {
-    const channel = new BroadcastChannel("palette-account-v1");
+    const channel = new BroadcastChannel("few-session");
     channel.postMessage("changed");
     channel.close();
   });

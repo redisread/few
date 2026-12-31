@@ -68,7 +68,7 @@ export async function candidateWeb(dist) {
   }
   const html = index
     .replace('lang="en"', 'lang="zh-CN"')
-    .replace("<head>", '<head>\n<meta name="palette-web-api" content="same-origin">')
+    .replace("<head>", '<head>\n<meta name="few-web-api" content="same-origin">')
     .replace(manifest, 'href="/manifest.webmanifest"')
     .replace(
       "</head>",
@@ -90,7 +90,7 @@ export async function candidateWeb(dist) {
   ].join("; ");
 
   return {
-    name: "palette-nsh-https-candidate",
+    name: "few-nsh-https-candidate",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         async function handle() {

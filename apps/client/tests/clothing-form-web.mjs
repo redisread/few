@@ -105,7 +105,7 @@ try {
   await button("春").click();
   await selectDate("购入日期", "2026-10-24");
   await button("选择颜色").click();
-  const blue = page.getByTestId("palette-color-5F8DCB");
+  const blue = page.getByTestId("few-color-5F8DCB");
   await expect(blue).toBeVisible();
   const blueBox = await blue.boundingBox();
   assert.ok(blueBox && blueBox.width >= 44 && blueBox.height >= 44, "color dots are at least 44pt");

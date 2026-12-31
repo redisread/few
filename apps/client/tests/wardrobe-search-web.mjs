@@ -51,7 +51,7 @@ try {
       request.method() === "GET" &&
       /\/api\/(items|scenes)$/.test(new URL(request.url()).pathname)
     ) {
-      listOwnerHeaders.push(request.headers()["x-palette-expected-owner"]);
+      listOwnerHeaders.push(request.headers()["x-few-expected-owner"]);
     }
   });
   page.on("response", (response) => {

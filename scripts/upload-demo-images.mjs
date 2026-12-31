@@ -9,7 +9,7 @@ const images = JSON.parse(
 );
 const mode = process.argv[2];
 if (!["--local", "--remote", "--check"].includes(mode)) {
-  throw new Error("显式选择 --local、--remote 或 --check；远程目标为 palette-images。");
+  throw new Error("显式选择 --local、--remote 或 --check；远程目标为 few-images。");
 }
 if (images.length !== 24) throw new Error("演示清单必须包含24件衣物");
 for (const image of images) {
@@ -34,7 +34,7 @@ if (mode !== "--check") {
         "r2",
         "object",
         "put",
-        `palette-images/${image.objectKey}`,
+        `few-images/${image.objectKey}`,
         "--file",
         `design/demo-images/${image.itemKey}.jpg`,
         "--content-type",

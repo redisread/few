@@ -15,7 +15,7 @@ export function collectionSearch(search: string, outfit = false) {
 export function useCollectionHref() {
   const location = useLocation();
   return (path: string) => {
-    const url = new URL(path, "https://palette.invalid");
+    const url = new URL(path, "https://few.invalid");
     const outfitOrigin = location.pathname.match(/^(\/(?:clearances\/)?items\/[^/]+)\/outfits\//i);
     if (outfitOrigin && url.pathname.startsWith("/outfits")) {
       url.pathname =

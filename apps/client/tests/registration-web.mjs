@@ -29,11 +29,10 @@ try {
   const context = await browser.newContext({ viewport: { width: 320, height: 720 } });
   const page = await context.newPage();
   await page.addInitScript(() => {
-    window.paletteAccountBroadcasts = 0;
+    window.fewAccountBroadcasts = 0;
     const postMessage = BroadcastChannel.prototype.postMessage;
     BroadcastChannel.prototype.postMessage = function (value) {
-      if (this.name === "palette-account-v1" && value === "changed")
-        window.paletteAccountBroadcasts++;
+      if (this.name === "few-session" && value === "changed") window.fewAccountBroadcasts++;
       return postMessage.call(this, value);
     };
   });
@@ -145,7 +144,7 @@ try {
   await otherTab.getByRole("button", { name: "注册账号", exact: true }).click();
   const otherPassword = otherTab.locator('input[aria-label="密码"]');
   await otherPassword.fill(password);
-  const broadcastsBeforeFailure = await page.evaluate(() => window.paletteAccountBroadcasts);
+  const broadcastsBeforeFailure = await page.evaluate(() => window.fewAccountBroadcasts);
   await page.route(path("sign-in/email"), (route) =>
     route.fulfill({
       status: 503,
@@ -154,7 +153,7 @@ try {
   );
   await signIn(fresh, 503);
   await heading("验证邮箱").waitFor();
-  assert.equal(await page.evaluate(() => window.paletteAccountBroadcasts), broadcastsBeforeFailure);
+  assert.equal(await page.evaluate(() => window.fewAccountBroadcasts), broadcastsBeforeFailure);
   await expect(otherTab.getByRole("heading", { name: "注册 Few", exact: true })).toBeVisible();
   await expect(otherPassword).toHaveValue(password);
 

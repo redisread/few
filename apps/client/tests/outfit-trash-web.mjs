@@ -232,12 +232,12 @@ try {
   await expect(openPhoto).toHaveCount(0);
   assert.equal((await context.request.get(photoURL)).status(), 404);
   assert.equal((await context.request.get(sourceURL)).status(), 404);
-  const owner = posts[3].headers()["x-palette-expected-owner"];
+  const owner = posts[3].headers()["x-few-expected-owner"];
   assert.ok(owner);
   assert.equal(
     (
       await context.request.post(deleteURL, {
-        headers: { Origin: origin, "X-Palette-Expected-Owner": owner },
+        headers: { Origin: origin, "X-Few-Expected-Owner": owner },
         data: { revision: original.revision },
       })
     ).status(),

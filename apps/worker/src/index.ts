@@ -23,7 +23,7 @@ app.use("*", async (c, next) => {
   await next();
   c.header("X-Request-Id", c.get("requestId"));
 });
-app.get("/api/health", (c) => c.json({ status: "ok", service: "palette" }));
+app.get("/api/health", (c) => c.json({ status: "ok", service: "few" }));
 app.route("/api/auth", profileApi);
 app.all("/api/auth/*", async (c) => {
   const { auth, mailDelivery } = createAuth(c.env);

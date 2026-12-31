@@ -34,14 +34,14 @@ final class FewViewController: UIViewController, UIImagePickerControllerDelegate
             app.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         app.cacheOptions = .init(location: .off, images: .off)
-        app.handle("palette.config") { _ in
+        app.handle("few.config") { _ in
             FewConfiguration.origin
         }
-        app.handle("palette.http") { [weak self] input in
+        app.handle("few.http") { [weak self] input in
             guard let self else { throw BridgeError.unavailable }
             return try await self.transport.send(input)
         }
-        app.handle("palette.photo") { input in
+        app.handle("few.photo") { input in
             guard let args = input as? [String: Any], let encoded = args["data"] as? String,
                   encoded.utf8.count <= ((Self.photoInputBytes + 2) / 3) * 4,
                   let turns = args["turns"] as? Int,
@@ -60,7 +60,7 @@ final class FewViewController: UIViewController, UIImagePickerControllerDelegate
             }
             return jpeg
         }
-        app.handle("palette.camera") { [weak self] _ in
+        app.handle("few.camera") { [weak self] _ in
             guard let self else { throw BridgeError.unavailable }
             return try await self.takePhoto() as Any? ?? NSNull()
         }

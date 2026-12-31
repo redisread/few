@@ -3,7 +3,7 @@ import { setTimeout } from "node:timers/promises";
 import { origin } from "./local-accounts.mjs";
 
 export async function mailFor(email) {
-  const secret = process.env.PALETTE_REGISTRATION_TEST_SECRET;
+  const secret = process.env.FEW_REGISTRATION_TEST_SECRET;
   assert.ok(secret, "use the local registration test Worker");
   const response = await fetch(`${origin}/api/__nsh-registration-test/mail`, {
     method: "POST",

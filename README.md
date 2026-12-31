@@ -2,7 +2,7 @@
 
 Few 是一个面向个人的极简衣橱：记录衣物，组合穿搭，管理清理与回收历史，并查看衣橱统计。
 
-> Few 的中文产品名为“极简衣橱”。仓库历史、Cloudflare 资源名和包名中的 `palette` 暂时保留兼容性；这不代表对外产品仍使用 Few 品牌。
+> Few 的中文产品名为“极简衣橱”。运行时身份、协议、资源和客户端标识统一使用 Few；历史记录中的 Palette 文字仅用于说明迁移前状态。
 
 ## 当前架构
 
@@ -55,7 +55,7 @@ node scripts/run-toolchain.mjs pnpm audit --audit-level=high
 
 - **已实现**：单 Worker Web/API、Better Auth 邮箱认证、D1/R2、衣物/穿搭/清理/回收站核心流程、本地隔离测试。
 - **保留但未启用**：billing、AI、i18n 等能力仅作为未来包边界说明。
-- **冻结/兼容**：仓库名、npm 包名、Cloudflare Worker/D1/R2 资源名中的 `palette` 暂不改动，避免破坏部署和依赖。
+- **运行时迁移**：Few Worker、D1、R2、域名、协议、邮件和原生身份按 `tasks/few-runtime-identity-migration.md` 的阶段顺序迁移；资源创建与生产切换需独立验收。
 - **未实现或迁移中**：Tauri 桌面端不属于当前交付；移动端 NSH 运行状态以代码线和实测证据为准；tRPC 仍需独立评估。
 
 ## 协作与发布

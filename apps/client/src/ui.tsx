@@ -191,7 +191,7 @@ export function Field(props: {
         }}
         accessibilityLabel={props.label}
         accessibilityState={{ invalid: Boolean(props.error) }}
-        testID={props.testID ?? (props.kind ? `palette-input-${props.kind}` : undefined)}
+        testID={props.testID ?? (props.kind ? `few-input-${props.kind}` : undefined)}
         value={props.value}
         onChange={(e) => props.onChange(e.value)}
         onSubmit={props.onSubmit}

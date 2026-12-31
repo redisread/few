@@ -1,4 +1,4 @@
-package com.jiahongw.palette.dev;
+package com.jiahongw.few.dev;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -14,21 +14,14 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 final class SecureSession {
-    private static final String LOCAL_ORIGIN = "http://localhost:5191";
     private static final String ENTRY = "cookie";
-    private static final String LEGACY_ALIAS = "palette-local-session-v1";
-    private static final String LEGACY_ENTRY = "sealed-session";
     private final String alias;
     private final SharedPreferences preferences;
-    private final SharedPreferences legacyPreferences;
 
     SecureSession(Context context, String origin) {
         String namespace = namespace(origin);
-        alias = "palette-session-" + namespace;
-        preferences = context.getSharedPreferences("palette-private-" + namespace, Context.MODE_PRIVATE);
-        legacyPreferences = origin.equals(LOCAL_ORIGIN)
-            ? context.getSharedPreferences("palette-private", Context.MODE_PRIVATE)
-            : null;
+        alias = "few-session-" + namespace;
+        preferences = context.getSharedPreferences("few-private-" + namespace, Context.MODE_PRIVATE);
     }
 
     private static String namespace(String origin) {
@@ -56,19 +49,7 @@ final class SecureSession {
 
     String read() throws Exception {
         String stored = preferences.getString(ENTRY, null);
-        if (stored != null) return readSealed(stored, alias);
-        if (legacyPreferences == null) return null;
-        String legacyStored = legacyPreferences.getString(LEGACY_ENTRY, null);
-        if (legacyStored == null) return null;
-        String cookie = readSealed(legacyStored, LEGACY_ALIAS);
-        write(cookie);
-        if (!legacyPreferences.edit().remove(LEGACY_ENTRY).commit()) {
-            throw new IllegalStateException("无法迁移本地会话");
-        }
-        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
-        store.load(null);
-        if (store.containsAlias(LEGACY_ALIAS)) store.deleteEntry(LEGACY_ALIAS);
-        return cookie;
+        return stored == null ? null : readSealed(stored, alias);
     }
 
     private String readSealed(String stored, String keyAlias) throws Exception {
@@ -94,12 +75,6 @@ final class SecureSession {
     }
 
     void remove() throws Exception {
-        if (legacyPreferences != null) {
-            if (!legacyPreferences.edit().remove(LEGACY_ENTRY).commit()) {
-                throw new IllegalStateException("无法清除旧本地会话");
-            }
-            deleteKey(LEGACY_ALIAS);
-        }
         if (!preferences.edit().remove(ENTRY).commit()) throw new IllegalStateException("无法清除本地会话");
         deleteKey(alias);
     }

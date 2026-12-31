@@ -67,7 +67,7 @@ it("共享会话可编辑业务，但不能修改身份、重置密码或撤销�
     expect(
       (
         await post(`auth/${path}`, {
-          email: "PALETTE-TEST@palette.jiahongw.com",
+          email: "FEW-TEST@few.jiahongw.com",
           name: "占用",
           password: "password-12345",
         })

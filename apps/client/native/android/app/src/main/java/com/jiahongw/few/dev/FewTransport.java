@@ -1,4 +1,4 @@
-package com.jiahongw.palette.dev;
+package com.jiahongw.few.dev;
 
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
@@ -16,8 +16,8 @@ import org.json.JSONTokener;
 
 final class FewTransport {
     static final int MAX_BYTES = 8 * 1024 * 1024;
-    private static final String ORIGIN = BuildConfig.PALETTE_API_ORIGIN;
-    private static final String TARGET = BuildConfig.PALETTE_API_TARGET;
+    private static final String ORIGIN = BuildConfig.FEW_API_ORIGIN;
+    private static final String TARGET = BuildConfig.FEW_API_TARGET;
     private static final String COOKIE = "better-auth.session_token";
     private static final String UUID = "[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}";
     private final SecureSession session;
@@ -31,7 +31,7 @@ final class FewTransport {
         URI origin = URI.create(ORIGIN);
         URI target = URI.create(TARGET);
         boolean local = ORIGIN.equals("http://localhost:5191") && TARGET.equals("http://10.0.2.2:5191");
-        boolean production = ORIGIN.equals("https://palette.jiahongw.com") && TARGET.equals(ORIGIN);
+        boolean production = ORIGIN.equals("https://few.jiahongw.com") && TARGET.equals(ORIGIN);
         if ((!local && !production) || origin.getHost() == null || target.getHost() == null
             || !origin.getScheme().equals(target.getScheme())) {
             throw new IllegalStateException("应用连接配置无效");
@@ -73,7 +73,7 @@ final class FewTransport {
             connection.setRequestProperty("Cache-Control", "no-cache, no-store");
             if (fields.get("expectedOwner") instanceof String owner) {
                 if (!owner.matches("[a-zA-Z0-9_-]{1,128}")) throw new IllegalArgumentException("账号格式无效");
-                connection.setRequestProperty("X-Palette-Expected-Owner", owner);
+                connection.setRequestProperty("X-Few-Expected-Owner", owner);
             }
             String cookie = signIn || sessionlessAuth ? null : session.read();
             if (cookie != null) connection.setRequestProperty("Cookie", cookie);

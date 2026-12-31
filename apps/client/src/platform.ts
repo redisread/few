@@ -23,10 +23,10 @@ export function withAccountLock<T>(operation: () => Promise<T>) {
   return isWeb ? withWebAccountLock(operation) : operation();
 }
 export function announceAccountChange() {
-  if (isWeb) announceWebAccountChange(webPrefix() === "");
+  if (isWeb) announceWebAccountChange();
 }
 export function observeAccount(onChange: () => void, onFocus: () => void) {
-  return isWeb ? observeWebAccount(onChange, onFocus, webPrefix() === "") : () => {};
+  return isWeb ? observeWebAccount(onChange, onFocus) : () => {};
 }
 
 function webPrefix() {
@@ -38,14 +38,14 @@ export async function send(path: string, init: RequestInit): Promise<Response> {
     const prefix = webPrefix();
     if (prefix === null) throw new Error("当前网页没有配置衣橱连接");
     const headers = new Headers(init.headers);
-    if (!prefix) headers.set("X-Palette-Web-Client", "nsh");
+    if (!prefix) headers.set("X-Few-Web-Client", "nsh");
     return fetch(prefix + path, { ...init, headers, credentials: "same-origin" });
   }
   init.signal?.throwIfAborted();
   const content = init.body;
   const data = content instanceof Uint8Array ? byteString(content) : content;
   const result = await host.call(
-    "palette.http",
+    "few.http",
     {
       path,
       method: init.method,
@@ -80,7 +80,7 @@ export function photoRenderer(file: Blob) {
   if (file.size > 40 * 1024 * 1024) throw new Error("原图超过 40 MB");
   const data = file.arrayBuffer().then((array) => byteString(new Uint8Array(array)));
   return async (settings: CropSettings) => {
-    const result = await host.call("palette.photo", { data: await data, ...settings });
+    const result = await host.call("few.photo", { data: await data, ...settings });
     if (typeof result !== "string") throw new Error("原生图片处理不可用");
     return new Blob([fromBase64(result)], { type: "image/jpeg" });
   };
@@ -97,12 +97,12 @@ export function connectionAvailable() {
 
 export async function connectionOrigin() {
   if (isWeb) return originFromAddress(UrlScheme.url());
-  const result = await host.call("palette.config", null);
+  const result = await host.call("few.config", null);
   return typeof result === "string" ? result : null;
 }
 
 export async function capturePhoto(): Promise<Blob[]> {
-  const result = await host.call("palette.camera", null, { timeout: 0 });
+  const result = await host.call("few.camera", null, { timeout: 0 });
   if (result === null) return [];
   if (typeof result !== "string") throw new Error("相机不可用");
   return [new Blob([fromBase64(result)], { type: "image/jpeg" })];

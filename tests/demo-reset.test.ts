@@ -85,6 +85,21 @@ it("凌晨4点边界正确；原稿重建幂等、并发仅一次、隔离其他
   expect((await readStats(env.DB, DEMO_USER_ID, {})).current.count).toBe(22);
 });
 
+it("迁移已有演示保留行时，即使边界已处理也会对齐 Few 身份", async () => {
+  const now = Date.parse("2026-10-27T00:00:00Z");
+  await resetDemoIfDue(env.DB, now);
+  await env.DB.prepare("UPDATE user SET name=?,email=?,email_verified=0 WHERE id=?")
+    .bind("Palette 演示", "palette-test@palette.jiahongw.com", DEMO_USER_ID)
+    .run();
+
+  expect(await resetDemoIfDue(env.DB, now)).toBe(false);
+  expect(
+    await env.DB.prepare("SELECT name,email,email_verified FROM user WHERE id=?")
+      .bind(DEMO_USER_ID)
+      .first(),
+  ).toEqual({ name: "Few 演示", email: "few-test@few.jiahongw.com", email_verified: 1 });
+});
+
 it("演示24件衣物都有图片，移除后GC保留原图，次日重置恢复关联且禁止跨账号读取", async () => {
   const now = Date.parse("2026-11-08T00:00:00Z");
   await resetDemoIfDue(env.DB, now);

@@ -114,7 +114,7 @@ export function ItemFormFields(props: {
     <View class="gap-4">
       <Field
         label="衣物名称"
-        testID="palette-input-item-name"
+        testID="few-input-item-name"
         required
         error={errors().name}
         inputRef={inputRef("name")}
@@ -130,8 +130,8 @@ export function ItemFormFields(props: {
             typeCombobox = ref;
             fieldRefs.set("typeId", ref.node);
           }}
-          testID="palette-input-item-type"
-          inputTestID="palette-input-item-type-search"
+          testID="few-input-item-type"
+          inputTestID="few-input-item-type-search"
           accessibilityLabel="衣物类型"
           accessibilityState={{ invalid: Boolean(typeError()) }}
           items={typeItems}
@@ -215,7 +215,7 @@ export function ItemFormFields(props: {
                       color={entry()[1]}
                       accessibilityLabel={entry()[0]}
                       accessibilityState={{ selected: selected(), disabled: props.disabled }}
-                      testID={`palette-color-${entry()[1].slice(1)}`}
+                      testID={`few-color-${entry()[1].slice(1)}`}
                       disabled={props.disabled}
                       class="h-11 w-11 rounded-full"
                       onPress={() => {
@@ -248,7 +248,7 @@ export function ItemFormFields(props: {
         {customColorVisible() ? (
           <Field
             label="颜色代码（#RRGGBB）"
-            testID="palette-input-color-hex"
+            testID="few-input-color-hex"
             error={errors().colorHex}
             inputRef={inputRef("colorHex")}
             value={props.fields.colorHex}
@@ -266,7 +266,7 @@ export function ItemFormFields(props: {
         />
         <DateField
           label="购入日期"
-          testID="palette-input-purchased-on"
+          testID="few-input-purchased-on"
           error={errors().purchasedOn}
           inputRef={inputRef("purchasedOn")}
           value={props.fields.purchasedOn}
@@ -285,7 +285,7 @@ export function ItemFormFields(props: {
         />
         <Field
           label="备注"
-          testID="palette-input-item-notes"
+          testID="few-input-item-notes"
           value={props.fields.notes}
           limit={2000}
           disabled={props.disabled}

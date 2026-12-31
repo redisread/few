@@ -203,7 +203,7 @@ final class SessionSmokeTests: XCTestCase {
         )
         XCTAssertEqual(XCTWaiter.wait(for: [updatedName], timeout: 15), .completed)
         let purchaseDate = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier == %@", "palette-input-purchased-on")
+            NSPredicate(format: "identifier == %@", "few-input-purchased-on")
         ).firstMatch
         for _ in 0..<8 where !purchaseDate.exists || !purchaseDate.isHittable {
             app.swipeUp()
@@ -260,10 +260,10 @@ final class SessionSmokeTests: XCTestCase {
         keepScreenshot(app, named: "clothing-create-validation-errors-iphone-18-pro")
 
         app.staticTexts["我的衣橱"].tap()
-        let typeControl = app.descendants(matching: .any)["palette-input-item-type"].firstMatch
+        let typeControl = app.descendants(matching: .any)["few-input-item-type"].firstMatch
         XCTAssertTrue(typeControl.waitForExistence(timeout: 15))
         typeControl.tap()
-        let typeSearch = app.descendants(matching: .any)["palette-input-item-type-search"].firstMatch
+        let typeSearch = app.descendants(matching: .any)["few-input-item-type-search"].firstMatch
         XCTAssertTrue(typeSearch.waitForExistence(timeout: 15))
         typeSearch.tap()
         typeSearch.typeText("shirt")
@@ -282,7 +282,7 @@ final class SessionSmokeTests: XCTestCase {
         keepScreenshot(app, named: "clothing-color-selection-expanded-iphone-18-pro")
         blue.tap()
         tapButton("自定义颜色（十六进制）", in: app)
-        let customColor = app.descendants(matching: .any)["palette-input-color-hex"].firstMatch
+        let customColor = app.descendants(matching: .any)["few-input-color-hex"].firstMatch
         XCTAssertTrue(customColor.waitForExistence(timeout: 15))
         for _ in 0..<8 where !customColor.isHittable {
             app.swipeUp()
@@ -316,17 +316,17 @@ final class SessionSmokeTests: XCTestCase {
 
         func create(_ scene: String) {
             tapButton("新增场景", in: app)
-            enter("palette-input-scene-name", scene)
+            enter("few-input-scene-name", scene)
             XCTAssertTrue(app.buttons[scene].waitForExistence(timeout: 30))
             tapButton("保存衣物", in: app)
         }
 
         tapButton("录入衣物", in: app)
-        enter("palette-input-item-name", item)
-        let typeControl = app.descendants(matching: .any)["palette-input-item-type"].firstMatch
+        enter("few-input-item-name", item)
+        let typeControl = app.descendants(matching: .any)["few-input-item-type"].firstMatch
         XCTAssertTrue(typeControl.waitForExistence(timeout: 15))
         typeControl.tap()
-        let typeSearch = app.descendants(matching: .any)["palette-input-item-type-search"].firstMatch
+        let typeSearch = app.descendants(matching: .any)["few-input-item-type-search"].firstMatch
         XCTAssertTrue(typeSearch.waitForExistence(timeout: 15))
         typeSearch.tap()
         typeSearch.typeText("shirt")
@@ -370,7 +370,7 @@ final class SessionSmokeTests: XCTestCase {
         XCTAssertTrue(app.images[item + " · 图片 2"].waitForExistence(timeout: 15))
         tapButton("编辑衣物", in: app, scrollDown: false)
         tapButton("将图片 2 设为主图", in: app)
-        let notes = app.descendants(matching: .any)["palette-input-item-notes"].firstMatch
+        let notes = app.descendants(matching: .any)["few-input-item-notes"].firstMatch
         for _ in 0..<8 where !notes.exists || !notes.isHittable {
             app.swipeUp()
         }
@@ -414,7 +414,7 @@ final class SessionSmokeTests: XCTestCase {
         tapButton("清理历史", in: app)
         tapButton("查看 " + item, in: app)
         tapButton("编辑衣物", in: app)
-        let notes = app.descendants(matching: .any)["palette-input-item-notes"].firstMatch
+        let notes = app.descendants(matching: .any)["few-input-item-notes"].firstMatch
         for _ in 0..<8 where !notes.exists || !notes.isHittable {
             app.swipeUp()
         }
@@ -678,8 +678,8 @@ final class SessionSmokeTests: XCTestCase {
 
     @MainActor
     private func login(_ app: XCUIApplication, email: String, password: String) throws {
-        let emailField = app.descendants(matching: .any)["palette-input-email"].firstMatch
-        let passwordField = app.descendants(matching: .any)["palette-input-password"].firstMatch
+        let emailField = app.descendants(matching: .any)["few-input-email"].firstMatch
+        let passwordField = app.descendants(matching: .any)["few-input-password"].firstMatch
         XCTAssertTrue(emailField.waitForExistence(timeout: 15))
         XCTAssertTrue(passwordField.waitForExistence(timeout: 15))
         let nativeEmail = app.textFields.firstMatch

@@ -1,8 +1,7 @@
-export const localWebOrigin = "http://palette-nsh.localhost:5192";
-export const localApiPrefix = "/__palette_nsh_api";
+export const localWebOrigin = "http://few-nsh.localhost:5192";
+export const localApiPrefix = "/__few_nsh_api";
 
-const channelName = "palette-account-v1";
-const legacyChannelName = "palette-session";
+const channelName = "few-session";
 
 export function webApiPrefix(address, secure, candidate) {
   if (!address) return null;
@@ -12,7 +11,7 @@ export function webApiPrefix(address, secure, candidate) {
 }
 
 export function currentWebApiPrefix(address) {
-  const selector = 'meta[name="palette-web-api"]';
+  const selector = 'meta[name="few-web-api"]';
   let marker = document.querySelector(selector);
   if (!marker) {
     // Packaged NSH Web runs app code in a same-origin about:blank iframe.
@@ -29,8 +28,8 @@ export function withWebAccountLock(operation) {
   return navigator.locks.request(channelName, operation);
 }
 
-export function announceWebAccountChange(sameOrigin) {
-  const channel = new BroadcastChannel(sameOrigin ? legacyChannelName : channelName);
+export function announceWebAccountChange() {
+  const channel = new BroadcastChannel(channelName);
   try {
     channel.postMessage("changed");
   } finally {
@@ -38,8 +37,8 @@ export function announceWebAccountChange(sameOrigin) {
   }
 }
 
-export function observeWebAccount(onChange, onFocus, sameOrigin) {
-  const channel = new BroadcastChannel(sameOrigin ? legacyChannelName : channelName);
+export function observeWebAccount(onChange, onFocus) {
+  const channel = new BroadcastChannel(channelName);
   channel.addEventListener("message", onChange);
   window.addEventListener("focus", onFocus);
   return () => {
