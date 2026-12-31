@@ -544,7 +544,7 @@ final class SessionSmokeTests: XCTestCase {
         }
         tapButton("返回登录", in: app, scrollDown: false)
         try login(app, email: accounts.first, password: accounts.password)
-        XCTAssertTrue(app.staticTexts["请先验证邮箱，再返回衣谱登录。"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["请先验证邮箱，再返回Few登录。"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["我的衣橱"].exists)
         tapButton("重发验证邮件", in: app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "如果这个邮箱需要验证")).firstMatch.waitForExistence(timeout: 15))

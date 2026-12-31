@@ -13,7 +13,7 @@ test("安装配置与PNG图标可直接读取，身份和启动入口固定", as
     scope: "/",
     display: "standalone",
     name: "Few 极简衣橱",
-    short_name: "衣谱",
+    short_name: "Few",
   });
   expect(manifest.icons).toEqual(
     expect.arrayContaining([

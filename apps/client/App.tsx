@@ -35,7 +35,7 @@ const api = createClient(send);
 type AuthMode = "login" | "signup" | "verify" | "forgot";
 const authTitles = {
   login: "登录衣橱",
-  signup: "注册衣谱",
+  signup: "注册Few",
   verify: "验证邮箱",
   forgot: "找回密码",
 };
@@ -322,7 +322,7 @@ function App() {
         (cause.code === "EMAIL_NOT_VERIFIED" || cause.code === "MAIL_DELIVERY_FAILED")
       ) {
         showAuth("verify");
-        authMessage.set("请先验证邮箱，再返回衣谱登录。");
+        authMessage.set("请先验证邮箱，再返回Few登录。");
         if (cause.code === "MAIL_DELIVERY_FAILED") {
           error.set("验证邮件发送失败，请重试");
         }

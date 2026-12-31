@@ -60,7 +60,7 @@ public final class FewActivity extends Activity {
         setContentView(client);
         if (!client.loadAssetBundle("nsh")) {
             var label = new TextView(this);
-            label.setText("无法启动衣谱客户端");
+            label.setText("无法启动Few客户端");
             setContentView(label);
         }
     }

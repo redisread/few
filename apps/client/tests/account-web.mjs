@@ -58,13 +58,13 @@ try {
   await name.fill("   ");
   await button("保存名称").click();
   await expect(text("请填写显示名称")).toBeVisible();
-  await name.fill("  衣谱测试新名  ");
+  await name.fill("  Few测试新名  ");
   const failedSave = (route) =>
     route.fulfill({ status: 503, json: { message: "本地模拟保存失败" } });
   await page.route(saveEndpoint, failedSave);
   await button("保存名称").click();
   await expect(text("本地模拟保存失败")).toBeVisible();
-  await expect(name).toHaveValue("  衣谱测试新名  ");
+  await expect(name).toHaveValue("  Few测试新名  ");
   await page.unroute(saveEndpoint, failedSave);
 
   const release = Promise.withResolvers();
@@ -92,10 +92,10 @@ try {
     "profile save keeps the session cookie unchanged",
   );
   await expect(text("资料已保存")).toBeVisible();
-  await expect(name).toHaveValue("衣谱测试新名");
+  await expect(name).toHaveValue("Few测试新名");
   await page.unroute(saveEndpoint);
   await page.reload();
-  await expect(name).toHaveValue("衣谱测试新名");
+  await expect(name).toHaveValue("Few测试新名");
 
   await button("回收站").click();
   await expect(page).toHaveURL(/#trash$/);
@@ -113,7 +113,7 @@ try {
   await page.route(statsEndpoint, (route) => route.fulfill({ status: 503 }));
   await page.reload();
   await expect(button("重试统计")).toBeVisible();
-  await expect(name).toHaveValue("衣谱测试新名");
+  await expect(name).toHaveValue("Few测试新名");
   await page.unroute(statsEndpoint);
   await button("重试统计").click();
   await expect(text("在用衣物 0 件")).toBeVisible();

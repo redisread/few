@@ -1,7 +1,7 @@
 export type Mode = "login" | "signup" | "verify" | "forgot" | "reset";
 export const copy: Record<Mode, { title: string; description: string; button: string }> = {
   login: {
-    title: "欢迎回到衣谱",
+    title: "欢迎回到Few",
     description: "你的衣物与灵感，都在这里。",
     button: "进入我的衣橱",
   },

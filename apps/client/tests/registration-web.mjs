@@ -67,7 +67,7 @@ try {
   await page.goto(localWebOrigin);
   await heading("登录衣橱").waitFor();
   await button("注册账号").click();
-  await heading("注册衣谱").waitFor();
+  await heading("注册Few").waitFor();
   assert.equal(await field("密码").getAttribute("autocomplete"), "new-password");
   await field("邮箱地址").fill(fresh);
   await field("密码").fill("too-short");
@@ -155,7 +155,7 @@ try {
   await signIn(fresh, 503);
   await heading("验证邮箱").waitFor();
   assert.equal(await page.evaluate(() => window.paletteAccountBroadcasts), broadcastsBeforeFailure);
-  await expect(otherTab.getByRole("heading", { name: "注册衣谱", exact: true })).toBeVisible();
+  await expect(otherTab.getByRole("heading", { name: "注册Few", exact: true })).toBeVisible();
   await expect(otherPassword).toHaveValue(password);
 
   const wrongMethod = await context.request.get(path("sign-up/email"));

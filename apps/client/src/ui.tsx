@@ -40,7 +40,7 @@ export function Brand() {
           Few
         </Text>
         <Text class="text-xl font-bold text-[#1a1d1f]" style={{ fontFamily: displayFont }}>
-          衣谱
+          极简衣橱
         </Text>
       </View>
     </View>

@@ -32,7 +32,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         const response = await authClient.signUp.email({
           email,
           password,
-          name: "衣谱用户",
+          name: "Few用户",
           callbackURL: `${location.origin}/login?verified=1`,
         });
         if (response.error) {

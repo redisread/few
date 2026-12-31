@@ -8,7 +8,7 @@ test("访客进入登录页，错误保留输入，重置失效可重新申请",
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "欢迎回到衣谱" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "欢迎回到Few" })).toBeVisible();
   await page.getByLabel("邮箱地址").fill("not-registered@example.com");
   await page.getByLabel("密码", { exact: true }).fill("invalid-password-123");
   await page.getByRole("button", { name: "进入我的衣橱" }).click();

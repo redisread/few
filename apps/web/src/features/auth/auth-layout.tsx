@@ -17,7 +17,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </span>
       </header>
       <main className="auth-main">
-        <section className="auth-story" aria-label="衣谱介绍">
+        <section className="auth-story" aria-label="Few介绍">
           <span className="eyebrow">
             <span className="status-dot" /> YOUR WARDROBE, REIMAGINED
           </span>
