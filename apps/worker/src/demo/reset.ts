@@ -27,7 +27,7 @@ export async function resetDemoIfDue(db: D1Database, now = Date.now()) {
   const owner = DEMO_USER_ID;
   const guard = sql`EXISTS(SELECT 1 FROM demo_state WHERE user_id=${owner} AND reset_token=${token})`;
   const statements: SQL[] = [
-    sql`INSERT INTO user(id,name,email,email_verified,created_at,updated_at) VALUES(${owner},'Few演示',${DEMO_EMAIL},1,${now},${now}) ON CONFLICT(id) DO NOTHING`,
+    sql`INSERT INTO user(id,name,email,email_verified,created_at,updated_at) VALUES(${owner},'Few 演示',${DEMO_EMAIL},1,${now},${now}) ON CONFLICT(id) DO NOTHING`,
     sql`INSERT INTO wardrobe_revisions(user_id) VALUES(${owner}) ON CONFLICT(user_id) DO NOTHING`,
     sql`INSERT INTO demo_state(user_id) VALUES(${owner}) ON CONFLICT(user_id) DO NOTHING`,
     sql`UPDATE demo_state SET reset_boundary=${boundary},reset_token=${token} WHERE user_id=${owner} AND reset_boundary<${boundary}`,

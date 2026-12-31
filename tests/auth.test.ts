@@ -196,7 +196,7 @@ describe("原生邮箱会话边界", () => {
     };
     const callbackURL = `${origin}/login?verified=1`;
     expect(
-      (await nativeRequest("sign-up/email", { ...credentials, name: "Few用户", callbackURL }))
+      (await nativeRequest("sign-up/email", { ...credentials, name: "Few 用户", callbackURL }))
         .status,
     ).toBe(200);
     expect((await nativeRequest("sign-in/email", credentials)).status).toBe(403);

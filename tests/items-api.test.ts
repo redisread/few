@@ -185,13 +185,13 @@ it("账户显示名称校验并持久化，不能借资料接口修改邮箱", a
       )
     ).status,
   ).toBe(422);
-  expect((await request("/auth/update-user", "POST", { name: "  我的Few  " }, cookie)).status).toBe(
-    200,
-  );
+  expect(
+    (await request("/auth/update-user", "POST", { name: "  我的 Few  " }, cookie)).status,
+  ).toBe(200);
   const me = await (await request("/me", "GET", undefined, cookie)).json<{
     user: { name: string };
   }>();
-  expect(me.user.name).toBe("我的Few");
+  expect(me.user.name).toBe("我的 Few");
 });
 
 it("账号匹配条件只拒绝过时请求，不改变会话归属", async () => {

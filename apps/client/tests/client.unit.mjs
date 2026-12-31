@@ -156,14 +156,14 @@ test("reads profile and updates only the validated name for the current account"
     calls.push({ path, init });
     if (init.method === "GET") {
       return Response.json({
-        user: { id, name: "我的Few", email: "local@example.com", emailVerified: true },
+        user: { id, name: "我的 Few", email: "local@example.com", emailVerified: true },
         isDemo: false,
       });
     }
     return new Response(null, { status: 204 });
   }, id);
   assert.deepEqual(await api.profile(), {
-    user: { name: "我的Few", email: "local@example.com" },
+    user: { name: "我的 Few", email: "local@example.com" },
     isDemo: false,
   });
   await api.updateProfile("  新名称  ");
@@ -717,7 +717,7 @@ test("registers and resends verification without relying on a session response",
       body: {
         email: "local@example.com",
         password: "local-test-passphrase",
-        name: "Few用户",
+        name: "Few 用户",
         callbackURL: "/login?verified=1",
       },
     },

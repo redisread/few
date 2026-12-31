@@ -70,7 +70,7 @@ final class FewViewController: UIViewController, UIImagePickerControllerDelegate
             try app.loadBundle(at: bundle)
         } catch {
             let label = UILabel()
-            label.text = "无法启动Few客户端"
+            label.text = "无法启动 Few 客户端"
             label.textAlignment = .center
             label.backgroundColor = .systemBackground
             view = label
