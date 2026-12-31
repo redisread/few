@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "palette",
+  "name": "few",
   "main": "apps/worker/src/index.ts",
   "compatibility_date": "2026-10-25",
   "compatibility_flags": [
@@ -32,15 +32,15 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "palette",
-      "database_id": "f49b1de6-dd2f-49be-a31f-5bf05e37f59a",
+      "database_name": "few",
+      "database_id": "fe1189c9-a557-4f0c-9537-b011c9706b1a",
       "migrations_dir": "apps/web/drizzle"
     }
   ],
   "r2_buckets": [
     {
       "binding": "BUCKET",
-      "bucket_name": "palette-images"
+      "bucket_name": "few-images"
     }
   ],
   "triggers": {
@@ -56,32 +56,32 @@
   "account_id": "e3afbb613458022947cd9dc9f5bd6334",
   "env": {
     "production": {
-      "name": "palette",
+      "name": "few",
       "workers_dev": false,
       "preview_urls": false,
       "routes": [
         {
-          "pattern": "palette.jiahongw.com",
+          "pattern": "few.jiahongw.com",
           "custom_domain": true
         }
       ],
       "vars": {
-        "APP_URL": "https://palette.jiahongw.com",
+        "APP_URL": "https://few.jiahongw.com",
         "EMAIL_TRANSPORT": "resend",
-        "EMAIL_FROM": "Few 极简衣橱 <noreply@palette.jiahongw.com>"
+        "EMAIL_FROM": "Few 极简衣橱 <noreply@few.jiahongw.com>"
       },
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "palette",
-          "database_id": "f49b1de6-dd2f-49be-a31f-5bf05e37f59a",
+          "database_name": "few",
+          "database_id": "fe1189c9-a557-4f0c-9537-b011c9706b1a",
           "migrations_dir": "apps/web/drizzle"
         }
       ],
       "r2_buckets": [
         {
           "binding": "BUCKET",
-          "bucket_name": "palette-images"
+          "bucket_name": "few-images"
         }
       ],
       "secrets": {
