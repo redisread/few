@@ -20,7 +20,9 @@ export default defineConfig({
     command:
       process.env.FEW_E2E_DEV === "1"
         ? "corepack pnpm db:migrate:local && corepack pnpm dev --port 5173"
-        : "corepack pnpm db:migrate:local && corepack pnpm exec vite build && corepack pnpm exec vite preview --host 127.0.0.1 --port 5173",
+        : process.env.FEW_E2E_SKIP_BUILD === "1"
+          ? "corepack pnpm db:migrate:local && corepack pnpm exec vite preview --host 127.0.0.1 --port 5173"
+          : "corepack pnpm db:migrate:local && corepack pnpm exec vite build && corepack pnpm exec vite preview --host 127.0.0.1 --port 5173",
     url: "http://localhost:5173",
     reuseExistingServer: false,
   },
