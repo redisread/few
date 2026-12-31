@@ -97,7 +97,7 @@ function checkImports(entries, runtime) {
 }
 
 const nshEntry = "apps/client/App.tsx";
-const clientEntries = [...files("apps/web"), ...files("apps/mobile")];
+const clientEntries = [...files("apps/web")];
 if (isFile(nshEntry)) clientEntries.push(nshEntry);
 const clientCount = checkImports(clientEntries, "client");
 const workerCount = checkImports(files("apps/worker/src"), "worker");

@@ -40,13 +40,13 @@ test("Wrangler loads the Worker app and Web contains only client source", () => 
 
 const worker = "apps/worker/src/index.ts";
 const web = "apps/web/src/view.ts";
-const mobile = "apps/mobile/app/index.ts";
+const client = "apps/client/App.tsx";
 const rule = "packages/domain/src/outfit-rules.ts";
 const sharedImport = 'export { rule } from "@palette/domain/outfit-rules";';
 const fixtures = [
   [
     "Worker and clients share pure product rules",
-    { [worker]: sharedImport, [web]: sharedImport, [mobile]: sharedImport },
+    { [worker]: sharedImport, [web]: sharedImport, [client]: sharedImport },
     undefined,
   ],
   [
@@ -87,8 +87,8 @@ const fixtures = [
     /Server code reachable/,
   ],
   [
-    "mobile importing Worker by package name",
-    { [mobile]: 'import "@palette/worker/src/index";' },
+    "NSH client importing Worker by package name",
+    { [client]: 'import "@palette/worker/src/index";' },
     /Server code reachable/,
   ],
   [
@@ -105,7 +105,7 @@ for (const [name, overrides, error] of fixtures) {
     t.after(() => rmSync(root, { recursive: true, force: true }));
     for (const [file, source] of Object.entries({
       [worker]: "",
-      [mobile]: "",
+      [client]: "",
       [web]: "",
       [rule]: "export const rule = 1;",
       ...overrides,
