@@ -8,8 +8,8 @@ import web from "../../../vite.config.ts";
 import { candidateOrigin, candidateWeb } from "../scripts/https-candidate.mjs";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
-const dist = process.env.PALETTE_NSH_CANDIDATE_DIST;
-const tls = process.env.PALETTE_NSH_CANDIDATE_TLS;
+const dist = process.env.FEW_NSH_CANDIDATE_DIST;
+const tls = process.env.FEW_NSH_CANDIDATE_TLS;
 const https =
   dist && tls
     ? {
@@ -25,9 +25,9 @@ export default {
     react(),
     tailwindcss(),
     cloudflare({
-      configPath: process.env.PALETTE_REGISTRATION_TEST_CONFIG,
+      configPath: process.env.FEW_REGISTRATION_TEST_CONFIG,
       inspectorPort: false,
-      persistState: { path: process.env.PALETTE_REGISTRATION_TEST_STATE },
+      persistState: { path: process.env.FEW_REGISTRATION_TEST_STATE },
     }),
   ],
   server: {

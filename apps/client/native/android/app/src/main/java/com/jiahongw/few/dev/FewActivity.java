@@ -1,4 +1,4 @@
-package com.jiahongw.palette.dev;
+package com.jiahongw.few.dev;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -26,12 +26,12 @@ public final class FewActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         CameraFile.file(this).delete();
-        var origin = BuildConfig.PALETTE_API_ORIGIN;
+        var origin = BuildConfig.FEW_API_ORIGIN;
         var transport = new FewTransport(new SecureSession(this, origin));
         client = new NshView(this);
-        client.handle("palette.config", (input, reply) -> reply.resolve(origin));
+        client.handle("few.config", (input, reply) -> reply.resolve(origin));
         client.setCacheOptions(NshCacheOptions.builder().noDiskCache().imagesOff().build());
-        client.handle("palette.http", (input, reply) -> worker.execute(() -> {
+        client.handle("few.http", (input, reply) -> worker.execute(() -> {
             try {
                 if (!(input instanceof Map<?, ?> fields)) throw new IllegalArgumentException();
                 reply.resolve(transport.send(fields));
@@ -39,7 +39,7 @@ public final class FewActivity extends Activity {
                 reply.reject("本地请求未完成，请检查连接");
             }
         }));
-        client.handle("palette.photo", (input, reply) -> worker.execute(() -> {
+        client.handle("few.photo", (input, reply) -> worker.execute(() -> {
             try {
                 if (!(input instanceof Map<?, ?> args) || !(args.get("data") instanceof String data)
                     || !(args.get("turns") instanceof Number turns) || turns.intValue() != turns.doubleValue()
@@ -56,7 +56,7 @@ public final class FewActivity extends Activity {
                 reply.reject("无法处理图片");
             }
         }));
-        client.handle("palette.camera", (input, reply) -> takePhoto(reply));
+        client.handle("few.camera", (input, reply) -> takePhoto(reply));
         setContentView(client);
         if (!client.loadAssetBundle("nsh")) {
             var label = new TextView(this);

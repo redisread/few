@@ -53,7 +53,7 @@ export function Component() {
             </Button>
           ))}
         </nav>
-        <Button asChild className="palette-button">
+        <Button asChild className="few-button">
           <Link to={href("/outfits/new")}>
             <Plus />
             新建穿搭

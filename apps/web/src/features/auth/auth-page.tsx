@@ -166,7 +166,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               {message}
             </p>
           )}
-          <Button type="submit" className="w-full palette-button" disabled={pending}>
+          <Button type="submit" className="w-full few-button" disabled={pending}>
             {pending ? (
               <LoaderCircle className="animate-spin" aria-hidden="true" />
             ) : (
@@ -181,7 +181,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
           <Button
             type="button"
             variant="outline"
-            className="w-full palette-control"
+            className="w-full few-control"
             disabled={pending}
             onClick={async () => {
               setPending(true);

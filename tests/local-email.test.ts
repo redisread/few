@@ -13,7 +13,7 @@ it("本地邮件可确定性模拟失败并且不记录未发送内容", async (
 it("生产地址缺少邮件模式时拒绝而不是吞掉邮件", () => {
   expect(() =>
     sendEmail(
-      { RESEND_API_KEY: "unused", APP_URL: "https://palette.jiahongw.com" },
+      { RESEND_API_KEY: "unused", APP_URL: "https://few.jiahongw.com" },
       {
         from: "local@example.com",
         to: "recipient@example.com",

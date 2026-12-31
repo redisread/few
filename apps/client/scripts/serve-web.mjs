@@ -16,7 +16,7 @@ const mime = {
   ".html": "text/html",
   ".png": "image/png",
 };
-const cookiePrefix = "palette_nsh_";
+const cookiePrefix = "few_nsh_";
 const betterAuthName = /^better-auth\.[\w.-]+$/;
 const apiPath =
   /^\/api\/(?:auth\/(?:get-session|sign-in\/email|sign-out)|bootstrap|items(?:\/[0-9a-f-]{36})?|assets(?:\/[0-9a-f-]{36}\/content)?)$/i;
@@ -91,8 +91,8 @@ export async function serveWeb(dist) {
       }
       const headers = new Headers({ Origin: backend });
       if (req.headers["content-type"]) headers.set("Content-Type", req.headers["content-type"]);
-      const expectedOwner = req.headers["x-palette-expected-owner"];
-      if (typeof expectedOwner === "string") headers.set("X-Palette-Expected-Owner", expectedOwner);
+      const expectedOwner = req.headers["x-few-expected-owner"];
+      if (typeof expectedOwner === "string") headers.set("X-Few-Expected-Owner", expectedOwner);
       const cookiesFromBrowser = (req.headers.cookie ?? "").split(";").flatMap((segment) => {
         const cookie = segment.trim();
         if (!cookie.startsWith(cookiePrefix)) return [];

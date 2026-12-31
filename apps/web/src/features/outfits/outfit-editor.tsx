@@ -130,7 +130,7 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
             取消
           </Button>
           <Button
-            className="palette-button"
+            className="few-button"
             disabled={busy || imageBusy || inspection.conflicts.length > 0}
             onClick={conflict ? refresh : save}
           >

@@ -7,9 +7,5 @@ export function webApiPrefix(
   candidate: boolean,
 ): string | null;
 export function currentWebApiPrefix(address: string | null): string | null;
-export function announceWebAccountChange(sameOrigin: boolean): void;
-export function observeWebAccount(
-  onChange: () => void,
-  onFocus: () => void,
-  sameOrigin: boolean,
-): () => void;
+export function announceWebAccountChange(): void;
+export function observeWebAccount(onChange: () => void, onFocus: () => void): () => void;

@@ -1,4 +1,4 @@
-package com.jiahongw.palette.dev;
+package com.jiahongw.few.dev;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;

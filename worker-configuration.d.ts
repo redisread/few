@@ -4,9 +4,9 @@
 interface __BaseEnv_Env {
 	BUCKET: R2Bucket;
 	DB: D1Database;
-	APP_URL: "https://palette.jiahongw.com" | "http://localhost:5173";
+	APP_URL: "https://few.jiahongw.com" | "http://localhost:5173";
 	EMAIL_TRANSPORT: "resend" | "local";
-	EMAIL_FROM: "Few 极简衣橱 <noreply@palette.jiahongw.com>" | "Few <noreply@example.com>";
+	EMAIL_FROM: "Few 极简衣橱 <noreply@few.jiahongw.com>" | "Few <noreply@example.com>";
 	BETTER_AUTH_SECRET: string;
 	RESEND_API_KEY: string;
 }
@@ -17,9 +17,9 @@ declare namespace Cloudflare {
 	interface ProductionEnv {
 		BUCKET: R2Bucket;
 		DB: D1Database;
-		APP_URL: "https://palette.jiahongw.com";
+		APP_URL: "https://few.jiahongw.com";
 		EMAIL_TRANSPORT: "resend";
-		EMAIL_FROM: "Few 极简衣橱 <noreply@palette.jiahongw.com>";
+		EMAIL_FROM: "Few 极简衣橱 <noreply@few.jiahongw.com>";
 		BETTER_AUTH_SECRET: string;
 		RESEND_API_KEY: string;
 	}

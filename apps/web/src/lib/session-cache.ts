@@ -4,7 +4,7 @@ let owner: string | null = null;
 let checking = false;
 const channel =
   typeof window !== "undefined" && typeof BroadcastChannel !== "undefined"
-    ? new BroadcastChannel("palette-session")
+    ? new BroadcastChannel("few-session")
     : null;
 export function setCacheOwner(id: string) {
   if (owner !== null && owner !== id) clearApiCache();

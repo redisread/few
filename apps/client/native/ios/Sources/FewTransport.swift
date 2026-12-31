@@ -28,27 +28,17 @@ private final class RejectRedirect: NSObject, URLSessionTaskDelegate {
 
 private struct SessionKeychain {
     private let key: [String: Any]
-    private let legacyKey: [String: Any]?
 
     init(origin: String) {
         key = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "com.jiahongw.palette.nsh.session.\(FewConfiguration.namespace)",
+            kSecAttrService as String: "com.jiahongw.few.nsh.session.\(FewConfiguration.namespace)",
             kSecAttrAccount as String: "cookie.\(origin)",
         ]
-        legacyKey = origin == "http://localhost:5191" ? [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "com.jiahongw.palette.nsh.session",
-            kSecAttrAccount as String: origin,
-        ] : nil
     }
 
     func read() throws -> String? {
-        if let cookie = try readValue(for: key) { return cookie }
-        guard let legacyKey, let cookie = try readValue(for: legacyKey) else { return nil }
-        try write(cookie)
-        try remove(legacyKey)
-        return cookie
+        try readValue(for: key)
     }
 
     private func readValue(for key: [String: Any]) throws -> String? {
@@ -75,7 +65,6 @@ private struct SessionKeychain {
     }
 
     func remove() throws {
-        if let legacyKey { try remove(legacyKey) }
         try remove(key)
     }
 
@@ -134,7 +123,7 @@ final class FewTransport {
             guard owner.range(of: "^[a-zA-Z0-9_-]{1,128}$", options: .regularExpression) != nil else {
                 throw BridgeError.invalidRequest
             }
-            request.setValue(owner, forHTTPHeaderField: "X-Palette-Expected-Owner")
+            request.setValue(owner, forHTTPHeaderField: "X-Few-Expected-Owner")
         }
         if !signingIn, !sessionlessAuth, let cookie = try keychain.read() {
             request.setValue(cookie, forHTTPHeaderField: "Cookie")

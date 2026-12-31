@@ -14,7 +14,7 @@ corepack pnpm db:migrate:local
 corepack pnpm dev --port 5191
 ```
 
-Web Worker 在 `http://localhost:5191`，NSH Web 通过下方命令绑定 `http://palette-nsh.localhost:5192`。NSH 登录 Cookie 使用单独的名称和代理路径，Web Worker 即使用回环 IP 打开也不会收到 NSH 会话。NSH 会拒绝从其他地址启动，Web Worker 与 NSH 不支持同一主机名并行登录，仅修改端口也不支持。NSH 开发服务把同源 API 请求转给本地 Worker，限制为本切片所用的路由并拒绝跨站请求。iOS 模拟器连接本机 5191，Android 模拟器经 `10.0.2.2:5191` 转到本机。两个移动宿主只允许固定测试地址和所列 API 路径，拒绝跳转。浏览器沿用 HttpOnly Cookie，iOS 用设备专属 Keychain 项，Android 用 Keystore 密钥加密会话。NSH 的 Web 代理和原生桥接都不会在响应正文提供会话 token。私图从鉴权请求读取，无本地磁盘图片缓存。退出时销毁当前衣橱或穿搭视图和临时图片 URL。穿搭读取与写入携带可选的 `X-Palette-Expected-Owner`，由 Worker 比对实际会话。账号不符时返回 401，资源归属始终取实际会话。Web 与 NSH 均通过当前 Worker API 契约请求。
+Web Worker 在 `http://localhost:5191`，NSH Web 通过下方命令绑定 `http://few-nsh.localhost:5192`。NSH 登录 Cookie 使用单独的名称和代理路径，Web Worker 即使用回环 IP 打开也不会收到 NSH 会话。NSH 会拒绝从其他地址启动，Web Worker 与 NSH 不支持同一主机名并行登录，仅修改端口也不支持。NSH 开发服务把同源 API 请求转给本地 Worker，限制为本切片所用的路由并拒绝跨站请求。iOS 模拟器连接本机 5191，Android 模拟器经 `10.0.2.2:5191` 转到本机。两个移动宿主只允许固定测试地址和所列 API 路径，拒绝跳转。浏览器沿用 HttpOnly Cookie，iOS 用设备专属 Keychain 项，Android 用 Keystore 密钥加密会话。NSH 的 Web 代理和原生桥接都不会在响应正文提供会话 token。私图从鉴权请求读取，无本地磁盘图片缓存。退出时销毁当前衣橱或穿搭视图和临时图片 URL。穿搭读取与写入携带可选的 `X-Few-Expected-Owner`，由 Worker 比对实际会话。账号不符时返回 401，资源归属始终取实际会话。Web 与 NSH 均通过当前 Worker API 契约请求。
 
 ## HTTPS Web 候选验收
 
@@ -24,7 +24,7 @@ Web Worker 在 `http://localhost:5191`，NSH Web 通过下方命令绑定 `http:
 corepack pnpm install --frozen-lockfile
 corepack pnpm exec playwright install chromium
 candidate_dir="$(mktemp -d)"
-export PALETTE_REGISTRATION_TEST_SECRET="$(openssl rand -hex 32)"
+export FEW_REGISTRATION_TEST_SECRET="$(openssl rand -hex 32)"
 openssl req -x509 -newkey rsa:2048 -noenc -days 2 \
   -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 \
   -keyout "$candidate_dir/key.pem" -out "$candidate_dir/cert.pem"
@@ -55,7 +55,7 @@ NODE_EXTRA_CA_CERTS="$candidate_dir/cert.pem" \
 
 从登录页选择「忘记密码？」，输入注册邮箱并申请重置。打开邮件中的链接，在 Few Web 页面设置新密码，再回到 Few 登录。
 
-本地回归使用测试专用 Worker、内存收件箱与隔离 D1/R2。停止已有 5191 后端，在两个终端中设置同一个临时的 `PALETTE_REGISTRATION_TEST_SECRET`，值由 `openssl rand -hex 32` 生成。先在第一个终端运行：
+本地回归使用测试专用 Worker、内存收件箱与隔离 D1/R2。停止已有 5191 后端，在两个终端中设置同一个临时的 `FEW_REGISTRATION_TEST_SECRET`，值由 `openssl rand -hex 32` 生成。先在第一个终端运行：
 
 ```sh
 node apps/client/tests/run-registration-worker.mjs
@@ -64,8 +64,8 @@ node apps/client/tests/run-registration-worker.mjs
 第二个终端使用 NSH Web 包运行：
 
 ```sh
-node apps/client/tests/registration-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
-node apps/client/tests/password-reset-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/tests/registration-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/client/tests/password-reset-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 请为两项回归分别启动隔离后端。重置测试使用合成衣物和内存收件箱，检查无效与已用链接、旧密码失效，以及用新密码重新打开原衣物和私图。
@@ -81,14 +81,14 @@ corepack pnpm exec playwright install chromium
 nsh check apps/client
 nsh test apps/client
 node --test apps/client/tests/client.unit.mjs
-nsh package apps/client --target web --out /tmp/palette-nsh-web
-node apps/client/tests/web-smoke.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+nsh package apps/client --target web --out /tmp/few-nsh-web
+node apps/client/tests/web-smoke.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
-手动运行时，使用打包后的目录启动 NSH 本地服务，然后打开 `http://palette-nsh.localhost:5192`。自动回归自行启动和关闭该服务。Web 与移动端回归共用同一个本地 D1 时，请串行运行，两轮之间间隔 60 秒，避免触发既有会话请求限流。
+手动运行时，使用打包后的目录启动 NSH 本地服务，然后打开 `http://few-nsh.localhost:5192`。自动回归自行启动和关闭该服务。Web 与移动端回归共用同一个本地 D1 时，请串行运行，两轮之间间隔 60 秒，避免触发既有会话请求限流。
 
 ```sh
-node apps/client/scripts/serve-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/scripts/serve-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 回归创建两名本地测试账号，使用程序生成的图片。第一张上传成功后，测试使第二张的上传槽失效并模拟断线。重试仅为缺失的第二张申请新槽，回归同时检查裁剪与旋转后的 JPEG 尺寸。保存后验证详情可后退、前进和刷新，两张私图均可重新打开。在另一个标签页退出后，即使复查会话时断网，原标签页也会清除旧图。换账号后，两张图的直接请求均返回 404。Web 登录不同账号时，NSH 仍保存到自己当前的衣橱。Web 退出时，NSH 保留正在编辑的草稿。
@@ -96,14 +96,14 @@ node apps/client/scripts/serve-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
 衣橱搜索与筛选回归也使用同一份 Web 包。测试使用本地合成衣物，核对搜索、独立场景筛选、季节多选、组合分页、列表版本变化、详情返回、请求失败重试及换号。
 
 ```sh
-node apps/client/tests/wardrobe-search-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/tests/wardrobe-search-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 穿搭回归复用同一份 Web 包。上一轮结束至少 60 秒后运行。
 
 ```sh
-node apps/client/tests/outfits-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
-node apps/client/tests/outfit-recent-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/tests/outfits-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/client/tests/outfit-recent-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 最近衣物回归为每个部位创建 13 件衣物，核对最近 12 件的顺序、单选部位替换和重开后的成员 ID、上装叠穿，以及读取失败和换号。换号部分会等本地认证限流窗口结束，再模拟迟到响应。
@@ -113,7 +113,7 @@ node apps/client/tests/outfit-recent-web.mjs "/tmp/palette-nsh-web/Few 极简衣
 已有上身效果图可在编辑穿搭时通过「调整图片」裁剪和旋转。应用调整只更新草稿，保存穿搭时才上传新图。同一份 Web 包可验证取消、放弃、重新调整、保存重开和私图读回。
 
 ```sh
-node apps/client/tests/outfit-crop-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/tests/outfit-crop-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 穿搭列表和详情都可收藏、取消收藏和复制。收藏更新后会重新读取当前筛选。副本保留成员顺序和效果图，以新编号打开，需单独收藏。若复制结果未确认，客户端返回「全部」穿搭读取列表。核对是否已出现副本后，选择「已核对副本」恢复复制操作。切换应用内栏目时保留核对提示。重载页面或重启应用后，请先在「全部」穿搭核对副本。
@@ -121,13 +121,13 @@ node apps/client/tests/outfit-crop-web.mjs "/tmp/palette-nsh-web/Few 极简衣�
 以下回归使用合成账号验证收藏变化、并发版本冲突、复制后新旧详情和私图、重复点击、回执丢失与换号。请用独立本地后端，或等上一轮认证测试结束至少 60 秒再运行。
 
 ```sh
-node apps/client/tests/outfit-actions-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/tests/outfit-actions-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 穿搭列表和详情都可将单套穿搭移入回收站。确认前读取当前版本。若版本已更新，重新读取后再确认。若未收到结果，可重新读取穿搭，或在「我的」里打开回收站核对并恢复。成员衣物留在衣橱。
 
 ```sh
-node apps/client/tests/outfit-trash-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/tests/outfit-trash-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 ## 衣物清理与回收站
@@ -137,7 +137,7 @@ node apps/client/tests/outfit-trash-web.mjs "/tmp/palette-nsh-web/Few 极简衣�
 同一份 Web 包可运行以下回归。使用独立的本地 D1/R2，或等上一轮认证测试结束至少 60 秒后再运行。
 
 ```sh
-node apps/client/tests/lifecycle-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/tests/lifecycle-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 ## 我的
@@ -145,7 +145,7 @@ node apps/client/tests/lifecycle-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
 从主导航进入「我的」可查看登录邮箱、个人资料和数据一览，也可打开回收站或退出登录。显示名称保存后与 Few Web 共用，演示资料只读。浏览器回归验证失败重试、读回、换号和历史导航。
 
 ```sh
-node apps/client/tests/account-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/tests/account-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 ## 编辑衣物
@@ -159,9 +159,9 @@ node apps/client/tests/account-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
 在「清理历史」打开当前已清理的衣物，可用同一个编辑器修改并返回原历史详情。保存衣物会保留清理日期和状态。另一端恢复、重新清理或移入回收站后，页面会保留当前输入、停止保存，并提示返回核对。
 
 ```sh
-node apps/client/tests/item-edit-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
-node apps/client/tests/inline-scenes-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
-node apps/client/tests/cleared-item-edit-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/tests/item-edit-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/client/tests/inline-scenes-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/client/tests/cleared-item-edit-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 ## 裁剪衣物照片
@@ -169,7 +169,7 @@ node apps/client/tests/cleared-item-edit-web.mjs "/tmp/palette-nsh-web/Few 极�
 录入或编辑衣物时，从照片旁的「裁剪图片」进入调整。可选原比例、1:1、3:4 或 4:3，可旋转 90°、放大 1 至 3 倍，并在旋转后的画面上调整水平及垂直位置。应用时使用预览的 JPEG，随衣物保存才会上传。取消裁剪保留当前草稿照片，放弃衣物编辑保留已保存的私图和顺序。
 
 ```sh
-node apps/client/tests/photo-crop-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/tests/photo-crop-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 浏览器回归使用有颜色分区和偏心标记的合成图，在 320px 下核对预览、鉴权读回的尺寸和标记、取消与换账号。iOS 可用 `node apps/client/tests/local-accounts.mjs --crop` 生成夹具，再运行 `testCropsPrivatePhotoAndReopensDetail`。两种模拟器完成裁剪后，可用下列命令鉴权读回合成私图。
@@ -185,7 +185,7 @@ node apps/client/tests/photo-crop-native-readback.mjs apps/client/native/ios/.lo
 统计包括在用衣物的分类、类型、季节、场景、价格填写覆盖率，及穿搭状态和清理回顾。清理日期支持全部、近 30 天、近 90 天和 `YYYY-MM-DD` 自选范围。日期只影响清理回顾。浏览器回归使用独立合成账号和本地 Worker，并覆盖桌面、窄屏、换号和恢复历史筛选。
 
 ```sh
-node apps/client/tests/stats-web.mjs "/tmp/palette-nsh-web/Few 极简衣橱"
+node apps/client/tests/stats-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 ## iOS 模拟器

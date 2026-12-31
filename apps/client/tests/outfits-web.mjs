@@ -114,7 +114,7 @@ try {
     const path = new URL(request.url()).pathname;
     if (path.endsWith("/api/auth/get-session")) sessionReads += 1;
     if (path.endsWith("/api/outfits")) {
-      initialOwner ??= request.headers()["x-palette-expected-owner"];
+      initialOwner ??= request.headers()["x-few-expected-owner"];
     }
   });
   page.on("response", (response) => {
@@ -382,7 +382,7 @@ try {
   assert.equal(await privateImage.count(), 0);
   const stale = await page.evaluate(
     async ({ prefix, owner }) => {
-      const headers = { "x-palette-expected-owner": owner, "Content-Type": "application/json" };
+      const headers = { "x-few-expected-owner": owner, "Content-Type": "application/json" };
       const fresh = await fetch(`${prefix}/api/outfits`).then((response) => response.json());
       const read = await fetch(`${prefix}/api/outfits`, { headers });
       const write = await fetch(`${prefix}/api/outfits`, {

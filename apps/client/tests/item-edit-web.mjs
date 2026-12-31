@@ -220,7 +220,7 @@ try {
   await button("保存衣物").click();
   const saved = await savedResponse;
   assert.equal(saved.status(), 200);
-  const owner = await saved.request().headerValue("x-palette-expected-owner");
+  const owner = await saved.request().headerValue("x-few-expected-owner");
   assert.match(owner, /^[a-z0-9_-]{1,128}$/i);
   await expect(heading("已编辑的衬衫")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`#item=${top.id}$`));
@@ -617,7 +617,7 @@ try {
   const oldWrite = await other.request.patch(
     `${localWebOrigin}${localApiPrefix}/api/items/${top.id}`,
     {
-      headers: { Origin: localWebOrigin, "X-Palette-Expected-Owner": owner },
+      headers: { Origin: localWebOrigin, "X-Few-Expected-Owner": owner },
       data: {
         revision: revisedOutfit.revision,
         item: { name: "被隔离的写入", typeId: "bottom_trousers" },

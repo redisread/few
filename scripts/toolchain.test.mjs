@@ -7,7 +7,7 @@ import test from "node:test";
 
 const source = new URL("../", import.meta.url);
 function fixture(t, { corepack = "0.36.0", engine, baseline, fallbackVersion = "0.35.0" } = {}) {
-  const root = mkdtempSync(join(tmpdir(), "palette-toolchain-"));
+  const root = mkdtempSync(join(tmpdir(), "few-toolchain-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   cpSync(new URL("scripts/", source), join(root, "scripts"), { recursive: true });
   const manifest = JSON.parse(readFileSync(new URL("package.json", source), "utf8"));

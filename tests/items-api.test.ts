@@ -200,7 +200,7 @@ it("账号匹配条件只拒绝过时请求，不改变会话归属", async () =
   const session = await (await request("/auth/get-session", "GET", undefined, first)).json<{
     user: { id: string };
   }>();
-  const expected = { "x-palette-expected-owner": session.user.id };
+  const expected = { "x-few-expected-owner": session.user.id };
   const readProfile = (cookie: string) =>
     app.request(`${origin}/api/me`, { headers: { cookie, ...expected } }, env);
   expect((await readProfile(first)).status).toBe(200);

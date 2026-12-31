@@ -36,7 +36,7 @@ export default {
       url.protocol !== "https:" ||
       !testOrigins.has(url.origin) ||
       String(env.APP_URL) !== url.origin ||
-      request.headers.get("X-Palette-Web-Client") !== "nsh" ||
+      request.headers.get("X-Few-Web-Client") !== "nsh" ||
       !response.ok
     ) {
       return response;

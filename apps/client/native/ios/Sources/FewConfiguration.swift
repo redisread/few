@@ -2,8 +2,8 @@ import Foundation
 import CryptoKit
 
 enum FewConfiguration {
-    #if PALETTE_PRODUCTION
-    static let origin = "https://palette.jiahongw.com"
+    #if FEW_PRODUCTION
+    static let origin = "https://few.jiahongw.com"
     #else
     static let origin = "http://localhost:5191"
     #endif

@@ -41,8 +41,8 @@ test("formats epoch timestamps with local timezone getters and padded minutes", 
 
 test("reports the origin without leaking path or query details", () => {
   assert.equal(
-    originFromAddress("https://palette.jiahongw.com/login?mode=sign-in"),
-    "https://palette.jiahongw.com",
+    originFromAddress("https://few.jiahongw.com/login?mode=sign-in"),
+    "https://few.jiahongw.com",
   );
   assert.equal(originFromAddress(null), null);
 });
@@ -72,7 +72,7 @@ test("caches private images per owner and clears them explicitly", async () => {
   clearImageCache();
   const calls = [];
   const send = async (path, init) => {
-    calls.push([path, init.headers.get("X-Palette-Expected-Owner")]);
+    calls.push([path, init.headers.get("X-Few-Expected-Owner")]);
     return new Response(new Blob(["jpeg"], { type: "image/jpeg" }));
   };
   const first = createClient(send, id);
@@ -172,7 +172,7 @@ test("reads profile and updates only the validated name for the current account"
     calls.map(({ path, init }) => [
       path,
       init.method,
-      init.headers.get("X-Palette-Expected-Owner"),
+      init.headers.get("X-Few-Expected-Owner"),
       init.body,
     ]),
     [
@@ -378,14 +378,13 @@ test("uses the preview revision and pins the owner for lifecycle mutations", asy
       [`/api/trash/batch/${secondId}/restore`, "POST", { revision: 10 }],
     ],
   );
-  for (const request of requests)
-    assert.equal(request[3].get("X-Palette-Expected-Owner"), "owner-one");
+  for (const request of requests) assert.equal(request[3].get("X-Few-Expected-Owner"), "owner-one");
 });
 
 test("filters only clearance statistics with validated dates for the current account", async () => {
   const calls = [];
   const api = createClient(async (path, init) => {
-    calls.push([path, init.headers.get("X-Palette-Expected-Owner")]);
+    calls.push([path, init.headers.get("X-Few-Expected-Owner")]);
     return Response.json({
       trash: { items: 0, outfits: 0 },
       totalClearances: 1,
@@ -417,7 +416,7 @@ test("filters only clearance statistics with validated dates for the current acc
 test("edits items with a pinned owner, validated type plan and opening revision", async () => {
   const calls = [];
   const api = createClient(async (path, init) => {
-    calls.push([path, init.method, init.headers.get("X-Palette-Expected-Owner"), init.body]);
+    calls.push([path, init.method, init.headers.get("X-Few-Expected-Owner"), init.body]);
     if (path === "/api/scenes") return Response.json({ revision: 9, scenes: [] });
     if (path.includes("/type-change?")) {
       return Response.json({ revision: 9, itemId: id, typeId: "bottom_trousers", outfits: [] });
@@ -621,7 +620,7 @@ test("creates a scene with the current owner and the observed wardrobe version",
     calls.push({
       path,
       method: init.method,
-      owner: init.headers.get("X-Palette-Expected-Owner"),
+      owner: init.headers.get("X-Few-Expected-Owner"),
       input: JSON.parse(init.body),
     });
     return Response.json({ id, revision: 8 });
@@ -642,7 +641,7 @@ test("advances the item revision only for the sole confirmed scene change", () =
 test("checks the current clearance for only the requested item and owner", async () => {
   const calls = [];
   const api = createClient(async (path, init) => {
-    calls.push([path, init.method, init.headers.get("X-Palette-Expected-Owner")]);
+    calls.push([path, init.method, init.headers.get("X-Few-Expected-Owner")]);
     return Response.json({ entries: [], revision: 9, nextCursor: null });
   }, secondId);
   assert.deepEqual(await api.currentClearance(id), { entries: [], revision: 9, nextCursor: null });
@@ -762,7 +761,7 @@ test("favorites and copies an outfit with the shown revision and account conditi
       path,
       init.method,
       JSON.parse(init.body),
-      init.headers.get("x-palette-expected-owner"),
+      init.headers.get("x-few-expected-owner"),
     ]);
     return Response.json({ id: path.endsWith("/copy") ? secondId : id, revision: 8 });
   }, id);
@@ -783,7 +782,7 @@ test("moves an outfit to trash with the preview revision and account condition",
       path,
       init.method,
       JSON.parse(init.body),
-      init.headers.get("x-palette-expected-owner"),
+      init.headers.get("x-few-expected-owner"),
     ]);
     return Response.json({ revision: 8, batchId: secondId });
   }, id);
@@ -795,10 +794,7 @@ test("moves an outfit to trash with the preview revision and account condition",
 
 test("only the fixed local proxy or an explicit secure same-origin page can start NSH Web", async () => {
   const { webApiPrefix } = await import("../src/web-account.js");
-  assert.equal(
-    webApiPrefix("http://palette-nsh.localhost:5192", false, false),
-    "/__palette_nsh_api",
-  );
+  assert.equal(webApiPrefix("http://few-nsh.localhost:5192", false, false), "/__few_nsh_api");
   assert.equal(webApiPrefix("https://example.test", true, true), "");
   assert.equal(webApiPrefix("https://example.test", true, false), null);
   assert.equal(webApiPrefix("http://example.test", true, true), null);
@@ -829,7 +825,7 @@ test("HTTPS candidate maps known bookmarks and leaves old filters and reset link
   assert.equal(route(`/items/${id}/edit`), null);
 });
 
-test("disposing an NSH web account observer closes every subscribed channel", async () => {
+test("disposing an NSH web account observer closes its channel", async () => {
   const { observeWebAccount } = await import("../src/web-account.js");
   const originalBroadcast = globalThis.BroadcastChannel;
   const originalWindow = globalThis.window;
@@ -849,22 +845,19 @@ test("disposing an NSH web account observer closes every subscribed channel", as
     }
   };
   try {
-    for (const candidate of [false, true]) {
-      const dispose = observeWebAccount(
-        () => {},
-        () => focusCount++,
-        candidate,
-      );
-      eventWindow.dispatchEvent(new Event("focus"));
-      dispose();
-      eventWindow.dispatchEvent(new Event("focus"));
-    }
+    const dispose = observeWebAccount(
+      () => {},
+      () => focusCount++,
+    );
+    eventWindow.dispatchEvent(new Event("focus"));
+    dispose();
+    eventWindow.dispatchEvent(new Event("focus"));
     assert.deepEqual(
       opened.map(({ name }) => name),
-      ["palette-account-v1", "palette-session"],
+      ["few-account-v1"],
     );
     assert.ok(opened.every(({ closed }) => closed));
-    assert.equal(focusCount, 2);
+    assert.equal(focusCount, 1);
   } finally {
     globalThis.BroadcastChannel = originalBroadcast;
     if (originalWindow === undefined) delete globalThis.window;

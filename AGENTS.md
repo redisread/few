@@ -2,7 +2,7 @@
 
 ## 产品与架构边界
 
-Few 是个人极简衣橱。统一品牌为 **Few｜极简衣橱**；`palette` 仅是仓库、包和 Cloudflare 资源的历史兼容名，未获批准不得在代码/配置线擅自改名。
+Few 是个人极简衣橱。统一品牌与运行时身份为 **Few｜极简衣橱**；迁移完成后代码、配置、协议、资源和客户端标识均使用 Few，历史 Palette 文字只能用于迁移证据。
 
 - 一个 Cloudflare Worker 同时托管 Web 静态资源和 Hono API。
 - 浏览器只调用公开同源 HTTP URL；不直接调用 Worker 内部 RPC。

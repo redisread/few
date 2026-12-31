@@ -18,8 +18,8 @@ if not (
     and accounts["password"] == "local-nsh-smoke-password"
 ):
     raise ValueError("Use a synthetic registration fixture")
-package = "com.jiahongw.palette.nsh.dev"
-dump = "/sdcard/palette-registration-test.xml"
+package = "com.jiahongw.few.nsh.dev"
+dump = "/sdcard/few-registration-test.xml"
 
 
 def shell(*args):
@@ -63,7 +63,7 @@ def fill_credentials(address):
 fixture_helper = str(Path(__file__).with_name("registration-native.mjs"))
 subprocess.run(["node", fixture_helper, "check", fixture], check=True)
 shell("am", "force-stop", package)
-shell("am", "start", "-n", f"{package}/com.jiahongw.palette.dev.FewActivity")
+shell("am", "start", "-n", f"{package}/com.jiahongw.few.dev.FewActivity")
 deadline = time.monotonic() + 25
 while time.monotonic() < deadline:
     screen = nodes()

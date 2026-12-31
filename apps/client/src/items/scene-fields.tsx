@@ -51,7 +51,7 @@ export function ItemSceneFields(props: {
         <View class="gap-2">
           <Field
             label="场景名称"
-            testID="palette-input-scene-name"
+            testID="few-input-scene-name"
             limit={MAX_SCENE_NAME_LENGTH}
             value={draft.name()}
             onChange={draft.name.set}

@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace "com.jiahongw.palette.dev"
+    namespace "com.jiahongw.few.dev"
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.jiahongw.palette.nsh.dev"
+        applicationId "com.jiahongw.few.nsh.dev"
         minSdk 26
         targetSdk 35
         versionCode 1
@@ -20,13 +20,13 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField "String", "PALETTE_API_ORIGIN", '"http://localhost:5191"'
-            buildConfigField "String", "PALETTE_API_TARGET", '"http://10.0.2.2:5191"'
+            buildConfigField "String", "FEW_API_ORIGIN", '"http://localhost:5191"'
+            buildConfigField "String", "FEW_API_TARGET", '"http://10.0.2.2:5191"'
         }
         release {
             minifyEnabled false
-            buildConfigField "String", "PALETTE_API_ORIGIN", '"https://palette.jiahongw.com"'
-            buildConfigField "String", "PALETTE_API_TARGET", '"https://palette.jiahongw.com"'
+            buildConfigField "String", "FEW_API_ORIGIN", '"https://few.jiahongw.com"'
+            buildConfigField "String", "FEW_API_TARGET", '"https://few.jiahongw.com"'
         }
     }
 

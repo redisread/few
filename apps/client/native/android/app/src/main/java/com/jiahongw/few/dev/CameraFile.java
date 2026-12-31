@@ -1,4 +1,4 @@
-package com.jiahongw.palette.dev;
+package com.jiahongw.few.dev;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -11,7 +11,7 @@ import java.io.FileNotFoundException;
 
 public final class CameraFile extends ContentProvider {
     static File file(Context context) {
-        return new File(context.getCacheDir(), "palette-camera.jpg");
+        return new File(context.getCacheDir(), "few-camera.jpg");
     }
 
     static Uri uri(Context context) {

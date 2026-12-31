@@ -233,7 +233,7 @@ textarea {
   border-radius: 10px;
   background: #fafbf9;
 }
-.palette-button {
+.few-button {
   min-height: 48px;
   border: 2px solid var(--foreground);
   border-radius: 999px;
@@ -241,7 +241,7 @@ textarea {
   font-weight: 700;
   transition: transform 150ms;
 }
-.palette-button:hover {
+.few-button:hover {
   transform: translate(-1px, -1px);
 }
 .text-link {

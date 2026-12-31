@@ -1,11 +1,11 @@
 {
   "name": "Few 极简衣橱",
-  "id": "com.jiahongw.palette.nsh",
+  "id": "com.jiahongw.few.nsh",
   "version": "0.1.0",
   "build": 1,
   "capabilities": {
     "picker": true,
-    "host": ["palette.config", "palette.http", "palette.photo", "palette.camera"],
+    "host": ["few.config", "few.http", "few.photo", "few.camera"],
     "network": {
       "http": [{ "host": "localhost", "port": 5191, "scheme": "http", "pathPrefix": "/api" }]
     }

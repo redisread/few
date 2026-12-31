@@ -4,7 +4,7 @@ import test from "node:test";
 
 const iosPath = new URL("../apps/client/native/ios/Sources/FewTransport.swift", import.meta.url);
 const androidPath = new URL(
-  "../apps/client/native/android/app/src/main/java/com/jiahongw/palette/dev/FewTransport.java",
+  "../apps/client/native/android/app/src/main/java/com/jiahongw/few/dev/FewTransport.java",
   import.meta.url,
 );
 

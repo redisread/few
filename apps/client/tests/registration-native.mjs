@@ -32,7 +32,7 @@ if (action === "seed") {
     second,
     password,
     registration: true,
-    ...(isIos ? { mailboxKey: process.env.PALETTE_REGISTRATION_TEST_SECRET } : {}),
+    ...(isIos ? { mailboxKey: process.env.FEW_REGISTRATION_TEST_SECRET } : {}),
   };
   const output = await open(
     file,

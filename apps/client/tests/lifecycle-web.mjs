@@ -185,7 +185,7 @@ try {
     headers: r.headers(),
     body: r.postData(),
   }));
-  assert.ok(headers["x-palette-expected-owner"]);
+  assert.ok(headers["x-few-expected-owner"]);
   await text("恢复完成").waitFor();
   await button("完成").click();
   await text("回收站为空").waitFor();
@@ -254,16 +254,16 @@ try {
     async ({ url, owner, body, prefix }) => {
       const list = `${prefix}/api/trash/batches`;
       const before = await fetch(list).then((response) => response.json());
-      const staleRead = await fetch(list, { headers: { "x-palette-expected-owner": owner } });
+      const staleRead = await fetch(list, { headers: { "x-few-expected-owner": owner } });
       const staleWrite = await fetch(url, {
         method: "POST",
         body,
-        headers: { "x-palette-expected-owner": owner, "Content-Type": "application/json" },
+        headers: { "x-few-expected-owner": owner, "Content-Type": "application/json" },
       });
       const after = await fetch(list).then((response) => response.json());
       return { read: staleRead.status, write: staleWrite.status, before, after };
     },
-    { url, owner: headers["x-palette-expected-owner"], body, prefix: localApiPrefix },
+    { url, owner: headers["x-few-expected-owner"], body, prefix: localApiPrefix },
   );
   assert.equal(stale.read, 401);
   assert.equal(stale.write, 401);

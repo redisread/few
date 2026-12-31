@@ -9,7 +9,7 @@ import { supportedCorepackVersions } from "./toolchain.mjs";
 
 for (const version of supportedCorepackVersions) {
   test(`Corepack ${version}：首次下载、缓存离线使用、错误哈希拒绝`, { timeout: 180_000 }, (t) => {
-    const root = mkdtempSync(join(tmpdir(), "palette-corepack-download-"));
+    const root = mkdtempSync(join(tmpdir(), "few-corepack-download-"));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const source = new URL("../", import.meta.url);
     cpSync(new URL("scripts/", source), join(root, "scripts"), { recursive: true });

@@ -15,9 +15,9 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
   configs:
     Debug-Local:
-      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PALETTE_LOCAL"
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FEW_LOCAL"
     Release-Production:
-      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PALETTE_PRODUCTION"
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FEW_PRODUCTION"
 targets:
   FewNative:
     type: application
@@ -51,14 +51,14 @@ targets:
                 UISceneDelegateClassName: "$(PRODUCT_MODULE_NAME).FewScene"
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.palette.nsh.dev
+        PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.few.nsh.dev
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         "CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]": YES
         "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-"
         "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Simulator.entitlements
       configs:
         Release-Production:
-          PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.palette.nsh
+          PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.few.nsh
   FewNativeUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -71,7 +71,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.palette.nsh.dev.uitest
+        PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.few.nsh.dev.uitest
   FewNativeTests:
     type: bundle.unit-test
     platform: iOS
@@ -82,4 +82,4 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.palette.nsh.dev.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.few.nsh.dev.tests

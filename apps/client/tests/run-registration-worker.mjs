@@ -11,11 +11,11 @@ if (mode && (mode !== "--https-candidate" || !candidateDist || !candidateTls)) {
   throw new Error("usage: run-registration-worker.mjs [--https-candidate BUNDLE TLS_DIRECTORY]");
 }
 const candidate = mode === "--https-candidate";
-const secret = process.env.PALETTE_REGISTRATION_TEST_SECRET;
+const secret = process.env.FEW_REGISTRATION_TEST_SECRET;
 if (!secret || !/^[0-9a-f]{64}$/.test(secret)) {
-  throw new Error("PALETTE_REGISTRATION_TEST_SECRET must be a random 32-byte hex value");
+  throw new Error("FEW_REGISTRATION_TEST_SECRET must be a random 32-byte hex value");
 }
-const tmp = await mkdtemp(join(tmpdir(), "palette-registration-worker-"));
+const tmp = await mkdtemp(join(tmpdir(), "few-registration-worker-"));
 let child;
 let stopping = false;
 function run(args, env = process.env) {
@@ -52,19 +52,19 @@ try {
   await writeFile(
     config,
     JSON.stringify({
-      name: "palette-nsh-registration-test",
+      name: "few-nsh-registration-test",
       main: join(root, "tests/fixtures/nsh-registration-worker.ts"),
       compatibility_date: bindings.compatibility_date,
       compatibility_flags: bindings.compatibility_flags,
       d1_databases: bindings.d1_databases.map((database) => ({
         binding: database.binding,
-        database_name: "palette-nsh-test",
+        database_name: "few-nsh-test",
         database_id: crypto.randomUUID(),
         migrations_dir: join(root, database.migrations_dir),
       })),
       r2_buckets: bindings.r2_buckets.map(({ binding }) => ({
         binding,
-        bucket_name: "palette-nsh-test-images",
+        bucket_name: "few-nsh-test-images",
       })),
       assets: bindings.assets,
       vars: {
@@ -97,10 +97,10 @@ try {
     ],
     {
       ...process.env,
-      PALETTE_REGISTRATION_TEST_CONFIG: config,
-      PALETTE_REGISTRATION_TEST_STATE: state,
-      PALETTE_NSH_CANDIDATE_DIST: candidate ? resolve(candidateDist) : "",
-      PALETTE_NSH_CANDIDATE_TLS: candidate ? resolve(candidateTls) : "",
+      FEW_REGISTRATION_TEST_CONFIG: config,
+      FEW_REGISTRATION_TEST_STATE: state,
+      FEW_NSH_CANDIDATE_DIST: candidate ? resolve(candidateDist) : "",
+      FEW_NSH_CANDIDATE_TLS: candidate ? resolve(candidateTls) : "",
     },
   );
 } finally {

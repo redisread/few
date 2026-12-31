@@ -101,7 +101,7 @@ export function WardrobePage() {
               清理历史
             </Link>
           </Button>
-          <Button asChild className="palette-button">
+          <Button asChild className="few-button">
             <Link to={href("/items/new")}>
               <Plus />
               添加衣物
