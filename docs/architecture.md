@@ -4,7 +4,7 @@ Few 使用一个代码仓库、一个 Cloudflare Worker。本文说明当前实�
 
 ## 1. 运行边界
 
-同一个 Cloudflare Worker 托管 React SPA 静态资源与 Hono API，并绑定 D1、私有 R2、定时任务和认证配置。`wrangler.jsonc` 的 `main` 指向 Worker 入口 `apps/worker/src/index.ts`；静态资源由 Workers Static Assets 提供，`run_worker_first` 把 `/api/*` 交给 Worker，其余路径按单页应用回退。
+同一个 Cloudflare Worker 托管 React SPA 静态资源与 Hono API，并绑定 D1、私有 R2、定时任务和认证配置。`wrangler.jsonc` 的 `main` 指向 Worker 入口 `apps/server/src/index.ts`；静态资源由 Workers Static Assets 提供，`run_worker_first` 把 `/api/*` 交给 Worker，其余路径按单页应用回退。
 
 ```text
 Browser / PWA
@@ -29,20 +29,18 @@ Browser / PWA
 ```text
 apps/
   web/       React SPA：页面、组件、样式、PWA 静态资源；Vite 根目录
-  worker/    Cloudflare Worker：Hono 入口、认证装配、HTTP 路由、服务端用例、演示模式、定时任务
-  client/    NSH iOS/Android 原生宿主与 TSX 页面
-  desktop/   Tauri 外壳预留目录，尚无实现
+  server/    Cloudflare Worker：Hono 入口、认证装配、HTTP 路由、服务端用例、演示模式、定时任务
+  mobile/    NSH iOS/Android 原生宿主与 TSX 页面
 packages/
   api/       共享 Zod 请求/响应契约、字典与 HTTP 协议常量
   domain/    纯业务规则（穿搭部位、完整性、状态；场景名称规范化）
-  db/        Drizzle 表定义、D1 连接与 SQL 编译
+  db/        Drizzle 表定义、D1 连接、SQL 编译与有序迁移（migrations/）
   auth/      Better Auth 与 D1 的认证装配
   email/     事务邮件契约、Resend adapter 与本地内存收件箱
   config/    邮件/提供商装配模式校验
   storage/   对象存储契约、R2 adapter 与内存 adapter
   jobs/      顺序任务执行与失败后继续补偿
   observability/ 结构化日志出口
-  ai/ billing/ i18n/ 保留边界，尚未启用
 scripts/     工具链、架构边界、图标生成和演示图上传脚本
 tests/       Worker 集成测试与 Playwright 浏览器回归
 design/      品牌源、演示图片与视觉原型
@@ -50,7 +48,7 @@ docs/        架构、产品设计与开发/部署文档
 ```
 
 - Web 页面与产品交互逻辑归 `apps/web`，按功能目录组织（`wardrobe`、`outfits`、`stats`、`trash`、`account`、`auth`、`media`、`pwa`）；通用 UI 不访问业务 API。
-- Hono 路由、认证上下文、服务端用例与定时任务归 `apps/worker`；D1 迁移文件位于 `apps/web/drizzle`。
+- Hono 路由、认证上下文、服务端用例与定时任务归 `apps/server`；D1 迁移文件位于 `packages/db/migrations`。
 - 表定义和可跨客户端消费的契约放 `packages/`；纯业务判定放 `packages/domain`，服务端始终重新校验。
 - 移动端只通过 `@few/api` 契约消费服务，不携带服务器秘密，不复制数据库逻辑。
 - 依赖方向：浏览器与原生端只导入运行环境兼容的代码；前端禁止导入 Worker 服务端代码。`scripts/nsh-boundary.test.mjs`、`scripts/worker-boundary.test.mjs`、`scripts/native-cookie-contract.test.mjs` 与 `scripts/check-architecture.mjs` 在质量检查中强制这些边界。
@@ -81,7 +79,7 @@ docs/        架构、产品设计与开发/部署文档
 
 ## 4. 数据模型
 
-D1 保存关系数据，共 21 张表；迁移文件按序位于 `apps/web/drizzle`，由 Drizzle 生成并通过 Wrangler 应用。
+D1 保存关系数据，共 21 张表；迁移文件按序位于 `packages/db/migrations`，由 Drizzle 生成并通过 Wrangler 应用。
 
 | 分组 | 表 | 职责 |
 | --- | --- | --- |
@@ -105,7 +103,7 @@ D1 保存关系数据，共 21 张表；迁移文件按序位于 `apps/web/drizz
 
 ### 4.1 乐观并发与 D1 批写
 
-衣橱的业务写入（衣物、穿搭、清理、删除/恢复、场景、图片关联）都经过 `apps/worker/src/db/commit.ts` 的 `commitWardrobeChange`：
+衣橱的业务写入（衣物、穿搭、清理、删除/恢复、场景、图片关联）都经过 `apps/server/src/db/commit.ts` 的 `commitWardrobeChange`：
 
 1. 客户端在确认或提交时携带读取到的 `revision`。
 2. 服务端生成一次性 token，D1 `batch()` 第一条语句仅在 `user_id` 与期望 `revision` 匹配时递增版本并写入该 token。
@@ -146,7 +144,7 @@ D1 保存关系数据，共 21 张表；迁移文件按序位于 `apps/web/drizz
 
 - 登录页提供「进入演示」，所有访客共享同一份演示衣橱（固定 `DEMO_USER_ID`，身份不信任客户端传入的邮箱或 ID）。演示会话由 Better Auth 自定义插件创建，沿用 Cookie 签名、来源校验、有效期和数据库限流；账号只设置邮箱已验证，没有密码或通用认证绕过。
 - 已登录个人账号时进入演示会返回冲突，不会静默替换当前会话。演示会话可读取自身、退出并调用业务接口；账号资料、密码、邮箱修改及其他认证操作被拒绝，普通注册也不接受该演示邮箱。
-- 演示数据由 `apps/worker/src/demo/fixture.ts` 定义：24 件衣物、6 套穿搭、4 个预设场景、2 套收藏与清理记录；24 张演示样例图作为不可变种子资产登记在 `apps/worker/src/demo/images.json`，由 `scripts/upload-demo-images.mjs` 校验并上传。
+- 演示数据由 `apps/server/src/demo/fixture.ts` 定义：24 件衣物、6 套穿搭、4 个预设场景、2 套收藏与清理记录；24 张演示样例图作为不可变种子资产登记在 `apps/server/src/demo/images.json`，由 `scripts/upload-demo-images.mjs` 校验并上传。
 - `demo_state` 记录已处理的日界线与重置 token。每 5 分钟运行的 Cron 在北京时间 04:00 到达新日界线时重建一次（漏触发时下一轮补偿；首次演示登录也可触发）。重置在单个 D1 batch 中重建演示 owner 的业务数据并更新对象 UUID、递增业务版本；保留账号与会话，保留种子图片资产，访客上传的图片标记为 `deleting` 交给现有 GC 回收并保留墓碑。
 - 演示数据是共享的，访客仍遵守现有 revision 冲突规则；界面明示共享与每日重置，并提示不要上传私人信息。演示账号与普通用户的数据完全隔离，普通用户仍需验证邮箱。
 
@@ -169,4 +167,4 @@ D1 保存关系数据，共 21 张表；迁移文件按序位于 `apps/web/drizz
 - 本地开发、测试与提交：[docs/development.md](development.md)
 - 部署、运维、回滚与 D1 恢复：[docs/deployment.md](deployment.md)
 - PWA 安装与图标：[docs/pwa.md](pwa.md)
-- 移动端 NSH 客户端：[apps/client/README.md](../apps/client/README.md)
+- 移动端 NSH 客户端：[apps/mobile/README.md](../apps/mobile/README.md)

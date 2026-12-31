@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
 import { itemInputSchema } from "@few/api/item-input";
 import { expect, it } from "vitest";
-import { initializeRevision } from "../apps/worker/src/db/commit";
-import { clearItem, restoreClearance } from "../apps/worker/src/services/clearances";
-import { deleteItem, deleteOutfit } from "../apps/worker/src/services/deletions";
-import { createItem, getItem } from "../apps/worker/src/services/items";
-import { getOutfit } from "../apps/worker/src/services/outfit-read";
-import { saveOutfit } from "../apps/worker/src/services/outfits";
-import { previewRestoration, restoreDeleted } from "../apps/worker/src/services/restorations";
+import { initializeRevision } from "../apps/server/src/db/commit";
+import { clearItem, restoreClearance } from "../apps/server/src/services/clearances";
+import { deleteItem, deleteOutfit } from "../apps/server/src/services/deletions";
+import { createItem, getItem } from "../apps/server/src/services/items";
+import { getOutfit } from "../apps/server/src/services/outfit-read";
+import { saveOutfit } from "../apps/server/src/services/outfits";
+import { previewRestoration, restoreDeleted } from "../apps/server/src/services/restorations";
 
 async function owner() {
   const id = crypto.randomUUID();

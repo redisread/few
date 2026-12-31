@@ -6,19 +6,19 @@ import path from "node:path";
 import test from "node:test";
 
 for (const [spec, error] of [
-  ["../../worker/src/auth.js", /Server code reachable from client/],
+  ["../../server/src/auth.js", /Server code reachable from client/],
   ["@few/db/schema", /Server package reachable from client/],
 ]) {
   test(`NSH rejects a server import through a JavaScript dependency: ${spec}`, () => {
     const root = mkdtempSync(path.join(tmpdir(), "few-nsh-boundary-"));
     try {
-      for (const dir of ["apps/client/src", "apps/web", "apps/worker/src", "packages/db/src"])
+      for (const dir of ["apps/mobile/src", "apps/web", "apps/server/src", "packages/db/src"])
         mkdirSync(path.join(root, dir), { recursive: true });
       copyFileSync("scripts/check-architecture.mjs", path.join(root, "check.mjs"));
-      writeFileSync(path.join(root, "apps/client/App.tsx"), 'import "./src/bridge.js";');
-      writeFileSync(path.join(root, "apps/client/src/bridge.d.ts"), "export {};");
-      writeFileSync(path.join(root, "apps/client/src/bridge.js"), `import "${spec}";`);
-      writeFileSync(path.join(root, "apps/worker/src/auth.ts"), "export {};");
+      writeFileSync(path.join(root, "apps/mobile/App.tsx"), 'import "./src/bridge.js";');
+      writeFileSync(path.join(root, "apps/mobile/src/bridge.d.ts"), "export {};");
+      writeFileSync(path.join(root, "apps/mobile/src/bridge.js"), `import "${spec}";`);
+      writeFileSync(path.join(root, "apps/server/src/auth.ts"), "export {};");
       writeFileSync(path.join(root, "packages/db/src/schema.ts"), "export {};");
       const result = spawnSync(process.execPath, ["check.mjs"], { cwd: root, encoding: "utf8" });
       assert.notEqual(result.status, 0);

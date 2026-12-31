@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterEach, expect, it, vi } from "vitest";
-import { allocateAsset, readAsset, uploadAsset } from "../apps/worker/src/services/assets";
+import { allocateAsset, readAsset, uploadAsset } from "../apps/server/src/services/assets";
 import { imageBytes } from "./fixtures/image";
 
 afterEach(() => vi.restoreAllMocks());
@@ -56,8 +56,8 @@ it("过期槽位和他人的槽位不读取上传内容", async () => {
 });
 
 it("未就绪图片触发整个保存回滚；同一图片可供副本共享", async () => {
-  const { initializeRevision } = await import("../apps/worker/src/db/commit");
-  const { createItem, getItem } = await import("../apps/worker/src/services/items");
+  const { initializeRevision } = await import("../apps/server/src/db/commit");
+  const { createItem, getItem } = await import("../apps/server/src/services/items");
   const { itemInputSchema } = await import("@few/api/item-input");
   const userId = await owner();
   await initializeRevision(env.DB, userId);

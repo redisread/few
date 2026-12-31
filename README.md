@@ -30,15 +30,6 @@ Mobile (NSH iOS / Android) ── public API contract ── Few Cloudflare Work
                                                         └─ private R2
 ```
 
-## 目录
-
-- `apps/web/`：Few Web 页面、组件、样式与 PWA 静态资源；D1 SQL 迁移位于 `apps/web/drizzle/`。
-- `apps/worker/`：Cloudflare Worker 入口、Hono API、认证装配、服务端用例、公开演示模式与定时任务。
-- `apps/client/`：NSH iOS/Android 客户端与回归测试；开发入口见 [apps/client/README.md](apps/client/README.md)。
-- `packages/`：共享契约、领域规则、数据库、认证、邮件、存储、任务与可观测性等包。
-- `docs/`：架构、产品与设计、开发、部署和 PWA 文档。
-- `design/`：品牌源、演示图片与视觉原型；`scripts/`：工具链与校验脚本。
-
 ## 本地开发
 
 环境要求、初始化、常用命令与 NSH 客户端开发见 [开发指引](docs/development.md)。

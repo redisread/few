@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "few",
-  "main": "apps/worker/src/index.ts",
+  "main": "apps/server/src/index.ts",
   "compatibility_date": "2026-10-25",
   "compatibility_flags": [
     "nodejs_compat"
@@ -34,7 +34,7 @@
       "binding": "DB",
       "database_name": "few",
       "database_id": "fe1189c9-a557-4f0c-9537-b011c9706b1a",
-      "migrations_dir": "apps/web/drizzle"
+      "migrations_dir": "packages/db/migrations"
     }
   ],
   "r2_buckets": [
@@ -75,7 +75,7 @@
           "binding": "DB",
           "database_name": "few",
           "database_id": "fe1189c9-a557-4f0c-9537-b011c9706b1a",
-          "migrations_dir": "apps/web/drizzle"
+          "migrations_dir": "packages/db/migrations"
         }
       ],
       "r2_buckets": [

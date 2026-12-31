@@ -1,5 +1,5 @@
-import worker from "../../apps/worker/src/index";
-import { localMailbox } from "../../apps/worker/src/services/email";
+import worker from "../../apps/server/src/index";
+import { localMailbox } from "../../apps/server/src/services/email";
 
 const testOrigins = new Set(["http://localhost:5191", "https://127.0.0.1:5193"]);
 const emptyAuthResponses = new Set([

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
-import { bootstrap } from "../apps/worker/src/services/bootstrap";
-import { createScene } from "../apps/worker/src/services/scenes";
+import { bootstrap } from "../apps/server/src/services/bootstrap";
+import { createScene } from "../apps/server/src/services/scenes";
 
 it("场景最后一个名额并发只写一次，超限回滚版本，初始化仍幂等", async () => {
   const userId = crypto.randomUUID();

@@ -61,7 +61,7 @@ node scripts/run-toolchain.mjs pnpm exec wrangler d1 time-travel info DB --confi
 
 ## 多包工作区构建
 
-仍从仓库根执行 node scripts/run-toolchain.mjs pnpm 命令。Wrangler/Vite 配置根入口保持，Worker 入口为 `apps/worker/src/index.ts`，HTTP 路由位于 `apps/worker/src/routes/`。D1 迁移位于 `apps/web/drizzle`；正式配置绑定 Few Worker、D1、R2、域名和邮件。
+仍从仓库根执行 node scripts/run-toolchain.mjs pnpm 命令。Wrangler/Vite 配置根入口保持，Worker 入口为 `apps/server/src/index.ts`，HTTP 路由位于 `apps/server/src/routes/`。D1 迁移位于 `packages/db/migrations`；正式配置绑定 Few Worker、D1、R2、域名和邮件。
 
 安装使用 node scripts/run-toolchain.mjs pnpm install --frozen-lockfile，包含 apps/* 与 packages/*。默认环境 EMAIL_TRANSPORT=local；Few production 明确为 resend，仍须 RESEND_API_KEY。生产发布前检查构建产物的环境和 vars，生产邮件不得回退到本地。开发与测试持久化统一指向根 .wrangler/state。
 

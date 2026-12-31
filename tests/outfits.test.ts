@@ -2,11 +2,11 @@ import { env } from "cloudflare:workers";
 import { itemInputSchema } from "@few/api/item-input";
 import { outfitInputSchema } from "@few/api/outfit-contracts";
 import { expect, it } from "vitest";
-import { initializeRevision } from "../apps/worker/src/db/commit";
-import { updateItem } from "../apps/worker/src/services/item-edit";
-import { createItem } from "../apps/worker/src/services/items";
-import { getOutfit, listOutfits } from "../apps/worker/src/services/outfit-read";
-import { copyOutfit, saveOutfit, setOutfitFavorite } from "../apps/worker/src/services/outfits";
+import { initializeRevision } from "../apps/server/src/db/commit";
+import { updateItem } from "../apps/server/src/services/item-edit";
+import { createItem } from "../apps/server/src/services/items";
+import { getOutfit, listOutfits } from "../apps/server/src/services/outfit-read";
+import { copyOutfit, saveOutfit, setOutfitFavorite } from "../apps/server/src/services/outfits";
 
 async function owner() {
   const id = crypto.randomUUID();
@@ -104,7 +104,7 @@ it("超量上装和跨用户选衣不能写入，不消耗版本", async () => {
 });
 
 it("穿搭副本换效果图不影响原图，外部账户图片不能关联", async () => {
-  const { allocateAsset, uploadAsset } = await import("../apps/worker/src/services/assets");
+  const { allocateAsset, uploadAsset } = await import("../apps/server/src/services/assets");
   const { imageBytes } = await import("./fixtures/image");
   const userId = await owner();
   const first = await allocateAsset(env.DB, userId);

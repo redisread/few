@@ -33,11 +33,11 @@
       "!**/.wrangler/**",
       "!**/node_modules/**",
       "!**/dist/**",
-      "!apps/web/drizzle/**",
-      "!apps/client/.nsh",
-      "!apps/client/native/ios/.local",
-      "!apps/client/native/android/app/src/main/assets/nsh",
-      "!apps/client/native/android/app/build"
+      "!packages/db/migrations/**",
+      "!apps/mobile/.nsh",
+      "!apps/mobile/native/ios/.local",
+      "!apps/mobile/native/android/app/src/main/assets/nsh",
+      "!apps/mobile/native/android/app/build"
     ]
   }
 }

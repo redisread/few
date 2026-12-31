@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const iosPath = new URL("../apps/client/native/ios/Sources/FewTransport.swift", import.meta.url);
+const iosPath = new URL("../apps/mobile/native/ios/Sources/FewTransport.swift", import.meta.url);
 const androidPath = new URL(
-  "../apps/client/native/android/app/src/main/java/com/jiahongw/few/dev/FewTransport.java",
+  "../apps/mobile/native/android/app/src/main/java/com/jiahongw/few/dev/FewTransport.java",
   import.meta.url,
 );
 
