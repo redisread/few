@@ -1,12 +1,31 @@
-# Palette 衣谱
+# Few｜极简衣橱
 
-个人胶囊衣橱：管理衣物、组合穿搭、记录清理历史、批量恢复与查看统计。
+Few 是一个面向个人的极简衣橱：记录衣物，组合穿搭，管理清理与回收历史，并查看衣橱统计。
 
-一个仓库、一个 Cloudflare Worker，同时托管 React SPA 与 Hono API；D1 保存业务数据，私有 R2 保存图片。登录采用 Better Auth 邮箱密码，验证邮箱后才能访问业务功能。
+> Few 的中文产品名为“极简衣橱”。仓库历史、Cloudflare 资源名和包名中的 `palette` 暂时保留兼容性；这不代表对外产品仍使用 Palette 品牌。
+
+## 当前架构
+
+- **一个 Cloudflare Worker**：同一个 Worker 托管 Web 静态资源（React SPA）与 Hono API；D1 保存关系数据，私有 R2 保存图片。
+- **浏览器 Web**：浏览器只访问产品公开的同源 HTTP URL（页面资源与 `/api/*`）。浏览器不会直接调用 Worker 内部 RPC。
+- **Worker 内部边界**：Worker 入口把静态资源请求与 API 请求分发给同一 Worker 内的 Hono/API 装配层；如部署适配需要使用 binding/RPC，调用只发生在 Worker 内部，不能把内部对象或 RPC 暴露给浏览器。
+- **认证**：Web 使用 Better Auth 的 HttpOnly Cookie；API 在服务端按请求会话校验用户和邮箱验证状态。
+- **移动端**：iOS/Android 通过公开 API 契约访问同一个 Worker，不复制后端、不直连 D1/R2。NSH 是当前 iOS/Android 原生宿主；Expo 已从仓库清理，历史任务仍保留为迁移记录。
+- **tRPC 评估**：移动端保留公开 HTTP API 契约作为稳定边界。tRPC 可以作为内部/共享客户端的候选协议，但只有在移动端能稳定使用、错误与版本兼容策略明确、并完成独立回归后才迁移；不能因为 Web 使用内部适配就要求移动端直连内部 RPC。
+
+```text
+Browser ── same-origin HTTP ──┐
+                              │
+Mobile (NSH iOS / Android) ── public API contract ── Few Cloudflare Worker
+                                                          ├─ Static Assets / React SPA
+                                                          ├─ Hono API / Better Auth
+                                                          ├─ D1
+                                                          └─ private R2
+```
 
 ## 本地开发
 
-本地 Node 遵循 `package.json#engines.node`，CI/生产构建固定 `.node-version`。统一入口选择已验证的 Corepack；缺失或未验证时，通过 npm 临时引导 `.corepack-version` 指定的备用版，不覆盖全局 pnpm。pnpm 继续按 `packageManager` 固定版本与哈希。首次使用需要联网下载工具。
+项目使用 Corepack 选择已验证的 pnpm 版本；Node 版本遵循 `.node-version`。
 
 ```sh
 node scripts/run-toolchain.mjs check
@@ -16,37 +35,42 @@ node scripts/run-toolchain.mjs pnpm db:migrate:local
 node scripts/run-toolchain.mjs pnpm dev
 ```
 
-本地地址 http://localhost:5173。D1/R2 使用本地模拟；本地邮件不证明真实投递。浏览器测试为隔离测试账户写入本地邮箱验证夹具，不提供生产绕过接口。
+默认地址是 `http://localhost:5173`，本地使用隔离的 D1/R2 模拟和本地邮件收件箱，不需要生产凭据。
 
 ```sh
 node scripts/run-toolchain.mjs pnpm check
-node scripts/run-toolchain.mjs pnpm exec playwright install chromium
 node scripts/run-toolchain.mjs pnpm test:e2e
 node scripts/run-toolchain.mjs pnpm audit --audit-level=high
 ```
 
 ## 目录
 
-- `apps/web/app/`：路由、应用布局与会话入口。
-- `apps/web/src/features/`：按认证、衣橱、穿搭、图片、清理、回收站、统计、账户组织界面与交互。
-- `apps/web/src/components/`：跨功能组件和 shadcn/ui 基础组件。
-- `packages/api/`：Zod 输入/响应契约与分类字典。
-- `packages/domain/`：Web 与 Worker 共享的纯搭配判定规则。
-- `apps/worker/src/routes/`：HTTP 校验、会话与服务调用。
-- `apps/worker/src/services/`：业务操作、快照读取、图片上传与回收。
-- `packages/db/`：Drizzle 表定义、连接与 SQL 编译；版本守卫留在 Worker 产品代码。
-- `apps/web/drizzle/`：有序迁移；`tests/`：Worker 集成测试与 Playwright 用例。
+- `apps/web/`：Few Web 页面、Hono API 装配、服务端用例和数据库迁移。
+- NSH iOS/Android 宿主由移动端代码线维护；Expo 应用已删除。
+- `packages/api/`：共享 Zod 请求/响应契约与字典。
+- `packages/db/`：数据库表定义、连接和 SQL 编译。
+- `tasks/`：任务与验收记录；`docs/`：架构、部署和 ADR。
 
-## 共享能力与运行环境
+## 范围状态
 
-已实施 auth、db、api、email、storage、jobs、observability、config 八个工作区包。billing、ai、i18n 保留未启用说明，移动/桌面保留未来应用说明。包清单和归属见 [架构规则](docs/architecture.md)。
+- **已实现**：单 Worker Web/API、Better Auth 邮箱认证、D1/R2、衣物/穿搭/清理/回收站核心流程、本地隔离测试。
+- **保留但未启用**：billing、AI、i18n 等能力仅作为未来包边界说明。
+- **冻结/兼容**：仓库名、npm 包名、Cloudflare Worker/D1/R2 资源名中的 `palette` 暂不改动，避免破坏部署和依赖。
+- **未实现或迁移中**：Tauri 桌面端不属于当前交付；移动端 NSH 运行状态以代码线和实测证据为准；tRPC 仍需独立评估。
 
-默认开发与测试均使用本地 D1/R2、真实本地认证及内存邮件收件箱，无需 Resend 密钥。收件箱仅进程内可供调试读取，不向浏览器开放或持久化；本地完整认证验证由集成测试覆盖。测试默认阻断 fetch 外网，生产 adapter 用拦截响应验证。生产环境显式 EMAIL_TRANSPORT=resend，缺配置失败。
+## 协作与发布
 
-根 Vite/Wrangler/测试配置与命令入口保留，便于继续使用现有 CI 和 Workers Builds；运行时代码与 SQL 历史归应用。node scripts/run-toolchain.mjs pnpm check 包含静态依赖检查、独立契约/Worker 包类型检查及原有质量检查。
+本仓库的 Agent 通过 [Stamp](https://stamp.build/gh/redisread/few) 编写、评审和合并变更。仓库改名为 `redisread/few` 后，以下协作卡片链接会直接生效：
 
-## 文档与发布
+[![Stamp](https://stamp.build/github/redisread/few/badge.svg)](https://stamp.build/gh/redisread/few)
+[![Relay](https://stamp.build/github/redisread/few/cards/relay.svg?lang=zh-CN)](https://stamp.build/gh/redisread/few)
+[![Hours](https://stamp.build/github/redisread/few/cards/hours.svg?lang=zh-CN&tz=Asia%2FShanghai)](https://stamp.build/gh/redisread/few)
+[![Team](https://stamp.build/github/redisread/few/cards/team.svg?lang=zh-CN)](https://stamp.build/gh/redisread/few)
 
-[技术方案](技术方案.md)、[产品决策](产品决策.md)、[任务与验收](tasks/todo.md)、[验证记录](tasks/evidence.md)、[部署说明](docs/deployment.md)。
 
-`node scripts/run-toolchain.mjs pnpm build` 显式选择 Cloudflare production 环境，`node scripts/run-toolchain.mjs pnpm dev` 使用本地默认环境。生产域名为 https://palette.jiahongw.com；当前实际发布和邮件验证状态以验证记录为准。
+- [架构规则](docs/architecture.md)
+- [技术方案](技术方案.md)
+- [产品决策](产品决策.md)
+- [任务与验收](tasks/todo.md)
+- [验证记录](tasks/evidence.md)
+- [部署说明](docs/deployment.md)
