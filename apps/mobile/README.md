@@ -28,8 +28,8 @@ export FEW_REGISTRATION_TEST_SECRET="$(openssl rand -hex 32)"
 openssl req -x509 -newkey rsa:2048 -noenc -days 2 \
   -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 \
   -keyout "$candidate_dir/key.pem" -out "$candidate_dir/cert.pem"
-nsh package apps/client --target web --out "$candidate_dir/web"
-node apps/client/tests/run-registration-worker.mjs --https-candidate \
+nsh package apps/mobile --target web --out "$candidate_dir/web"
+node apps/mobile/tests/run-registration-worker.mjs --https-candidate \
   "$candidate_dir/web/Few 极简衣橱" "$candidate_dir"
 ```
 
@@ -37,10 +37,10 @@ node apps/client/tests/run-registration-worker.mjs --https-candidate \
 
 ```sh
 NODE_EXTRA_CA_CERTS="$candidate_dir/cert.pem" \
-  node --experimental-vm-modules apps/client/tests/https-candidate-assets.mjs \
+  node --experimental-vm-modules apps/mobile/tests/https-candidate-assets.mjs \
   "$candidate_dir/web/Few 极简衣橱"
 NODE_EXTRA_CA_CERTS="$candidate_dir/cert.pem" \
-  node apps/client/tests/https-candidate-web.mjs "$candidate_dir"
+  node apps/mobile/tests/https-candidate-web.mjs "$candidate_dir"
 ```
 
 若需要另一个终端共享临时设置，可在启动前用 `umask 077` 把临时值写入候选目录内文件，在两个终端读取后导出。资源回归读取实际打包的运行文件，逐一核对 HTTPS 响应的类型、原字节和 JavaScript 的本地导入，避免把回退页误认成模块。Chromium 使用本次证书的公钥指纹及临时浏览器资料目录。重新运行整套回归前请停止并重启候选 Worker，避免前一轮触发既有登录限流。停止 Worker 时自动释放临时数据，证书目录由启动者清理。
@@ -58,19 +58,19 @@ NODE_EXTRA_CA_CERTS="$candidate_dir/cert.pem" \
 本地回归使用测试专用 Worker、内存收件箱与隔离 D1/R2。停止已有 5191 后端，在两个终端中设置同一个临时的 `FEW_REGISTRATION_TEST_SECRET`，值由 `openssl rand -hex 32` 生成。先在第一个终端运行：
 
 ```sh
-node apps/client/tests/run-registration-worker.mjs
+node apps/mobile/tests/run-registration-worker.mjs
 ```
 
 第二个终端使用 NSH Web 包运行：
 
 ```sh
-node apps/client/tests/registration-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
-node apps/client/tests/password-reset-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/registration-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/password-reset-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 请为两项回归分别启动隔离后端。重置测试使用合成衣物和内存收件箱，检查无效与已用链接、旧密码失效，以及用新密码重新打开原衣物和私图。
 
-原生使用同一测试后端，串行运行以免触发共享认证限流。iOS 先运行 `node apps/client/tests/registration-native.mjs seed apps/client/native/ios/.local/Accounts.json`，再运行 `testRegistersAndVerifiesEmail`。Android 用同一 seed 命令在临时目录保存一份独立的 Accounts.json，再运行 `python3 apps/client/tests/registration-android.py /path/to/adb emulator-5554 /path/to/Accounts.json`。测试在重发后打开本地邮件中的真实链接，等验证完成才继续登录。
+原生使用同一测试后端，串行运行以免触发共享认证限流。iOS 先运行 `node apps/mobile/tests/registration-native.mjs seed apps/mobile/native/ios/.local/Accounts.json`，再运行 `testRegistersAndVerifiesEmail`。Android 用同一 seed 命令在临时目录保存一份独立的 Accounts.json，再运行 `python3 apps/mobile/tests/registration-android.py /path/to/adb emulator-5554 /path/to/Accounts.json`。测试在重发后打开本地邮件中的真实链接，等验证完成才继续登录。
 
 ## Web 回归
 
@@ -78,17 +78,17 @@ node apps/client/tests/password-reset-web.mjs "/tmp/few-nsh-web/Few 极简衣橱
 
 ```sh
 corepack pnpm exec playwright install chromium
-nsh check apps/client
-nsh test apps/client
-node --test apps/client/tests/client.unit.mjs
-nsh package apps/client --target web --out /tmp/few-nsh-web
-node apps/client/tests/web-smoke.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+nsh check apps/mobile
+nsh test apps/mobile
+node --test apps/mobile/tests/client.unit.mjs
+nsh package apps/mobile --target web --out /tmp/few-nsh-web
+node apps/mobile/tests/web-smoke.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 手动运行时，使用打包后的目录启动 NSH 本地服务，然后打开 `http://few-nsh.localhost:5192`。自动回归自行启动和关闭该服务。Web 与移动端回归共用同一个本地 D1 时，请串行运行，两轮之间间隔 60 秒，避免触发既有会话请求限流。
 
 ```sh
-node apps/client/scripts/serve-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/scripts/serve-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 回归创建两名本地测试账号，使用程序生成的图片。第一张上传成功后，测试使第二张的上传槽失效并模拟断线。重试仅为缺失的第二张申请新槽，回归同时检查裁剪与旋转后的 JPEG 尺寸。保存后验证详情可后退、前进和刷新，两张私图均可重新打开。在另一个标签页退出后，即使复查会话时断网，原标签页也会清除旧图。换账号后，两张图的直接请求均返回 404。Web 登录不同账号时，NSH 仍保存到自己当前的衣橱。Web 退出时，NSH 保留正在编辑的草稿。
@@ -96,14 +96,14 @@ node apps/client/scripts/serve-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 衣橱搜索与筛选回归也使用同一份 Web 包。测试使用本地合成衣物，核对搜索、独立场景筛选、季节多选、组合分页、列表版本变化、详情返回、请求失败重试及换号。
 
 ```sh
-node apps/client/tests/wardrobe-search-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/wardrobe-search-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 穿搭回归复用同一份 Web 包。上一轮结束至少 60 秒后运行。
 
 ```sh
-node apps/client/tests/outfits-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
-node apps/client/tests/outfit-recent-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/outfits-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/outfit-recent-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 最近衣物回归为每个部位创建 13 件衣物，核对最近 12 件的顺序、单选部位替换和重开后的成员 ID、上装叠穿，以及读取失败和换号。换号部分会等本地认证限流窗口结束，再模拟迟到响应。
@@ -113,7 +113,7 @@ node apps/client/tests/outfit-recent-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 已有上身效果图可在编辑穿搭时通过「调整图片」裁剪和旋转。应用调整只更新草稿，保存穿搭时才上传新图。同一份 Web 包可验证取消、放弃、重新调整、保存重开和私图读回。
 
 ```sh
-node apps/client/tests/outfit-crop-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/outfit-crop-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 穿搭列表和详情都可收藏、取消收藏和复制。收藏更新后会重新读取当前筛选。副本保留成员顺序和效果图，以新编号打开，需单独收藏。若复制结果未确认，客户端返回「全部」穿搭读取列表。核对是否已出现副本后，选择「已核对副本」恢复复制操作。切换应用内栏目时保留核对提示。重载页面或重启应用后，请先在「全部」穿搭核对副本。
@@ -121,13 +121,13 @@ node apps/client/tests/outfit-crop-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 以下回归使用合成账号验证收藏变化、并发版本冲突、复制后新旧详情和私图、重复点击、回执丢失与换号。请用独立本地后端，或等上一轮认证测试结束至少 60 秒再运行。
 
 ```sh
-node apps/client/tests/outfit-actions-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/outfit-actions-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 穿搭列表和详情都可将单套穿搭移入回收站。确认前读取当前版本。若版本已更新，重新读取后再确认。若未收到结果，可重新读取穿搭，或在「我的」里打开回收站核对并恢复。成员衣物留在衣橱。
 
 ```sh
-node apps/client/tests/outfit-trash-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/outfit-trash-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 ## 衣物清理与回收站
@@ -137,7 +137,7 @@ node apps/client/tests/outfit-trash-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 同一份 Web 包可运行以下回归。使用独立的本地 D1/R2，或等上一轮认证测试结束至少 60 秒后再运行。
 
 ```sh
-node apps/client/tests/lifecycle-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/lifecycle-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 ## 我的
@@ -145,7 +145,7 @@ node apps/client/tests/lifecycle-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 从主导航进入「我的」可查看登录邮箱、个人资料和数据一览，也可打开回收站或退出登录。显示名称保存后与 Few Web 共用，演示资料只读。浏览器回归验证失败重试、读回、换号和历史导航。
 
 ```sh
-node apps/client/tests/account-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/account-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 ## 编辑衣物
@@ -159,9 +159,9 @@ node apps/client/tests/account-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 在「清理历史」打开当前已清理的衣物，可用同一个编辑器修改并返回原历史详情。保存衣物会保留清理日期和状态。另一端恢复、重新清理或移入回收站后，页面会保留当前输入、停止保存，并提示返回核对。
 
 ```sh
-node apps/client/tests/item-edit-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
-node apps/client/tests/inline-scenes-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
-node apps/client/tests/cleared-item-edit-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/item-edit-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/inline-scenes-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/cleared-item-edit-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 ## 裁剪衣物照片
@@ -169,13 +169,13 @@ node apps/client/tests/cleared-item-edit-web.mjs "/tmp/few-nsh-web/Few 极简衣
 录入或编辑衣物时，从照片旁的「裁剪图片」进入调整。可选原比例、1:1、3:4 或 4:3，可旋转 90°、放大 1 至 3 倍，并在旋转后的画面上调整水平及垂直位置。应用时使用预览的 JPEG，随衣物保存才会上传。取消裁剪保留当前草稿照片，放弃衣物编辑保留已保存的私图和顺序。
 
 ```sh
-node apps/client/tests/photo-crop-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/photo-crop-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
-浏览器回归使用有颜色分区和偏心标记的合成图，在 320px 下核对预览、鉴权读回的尺寸和标记、取消与换账号。iOS 可用 `node apps/client/tests/local-accounts.mjs --crop` 生成夹具，再运行 `testCropsPrivatePhotoAndReopensDetail`。两种模拟器完成裁剪后，可用下列命令鉴权读回合成私图。
+浏览器回归使用有颜色分区和偏心标记的合成图，在 320px 下核对预览、鉴权读回的尺寸和标记、取消与换账号。iOS 可用 `node apps/mobile/tests/local-accounts.mjs --crop` 生成夹具，再运行 `testCropsPrivatePhotoAndReopensDetail`。两种模拟器完成裁剪后，可用下列命令鉴权读回合成私图。
 
 ```sh
-node apps/client/tests/photo-crop-native-readback.mjs apps/client/native/ios/.local/Accounts.json
+node apps/mobile/tests/photo-crop-native-readback.mjs apps/mobile/native/ios/.local/Accounts.json
 ```
 
 ## 主导航与统计
@@ -185,7 +185,7 @@ node apps/client/tests/photo-crop-native-readback.mjs apps/client/native/ios/.lo
 统计包括在用衣物的分类、类型、季节、场景、价格填写覆盖率，及穿搭状态和清理回顾。清理日期支持全部、近 30 天、近 90 天和 `YYYY-MM-DD` 自选范围。日期只影响清理回顾。浏览器回归使用独立合成账号和本地 Worker，并覆盖桌面、窄屏、换号和恢复历史筛选。
 
 ```sh
-node apps/client/tests/stats-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
+node apps/mobile/tests/stats-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 ```
 
 ## iOS 模拟器
@@ -193,32 +193,32 @@ node apps/client/tests/stats-web.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 安装 Xcode、Apple silicon iOS 模拟器和 XcodeGen。从 NSH 0.12.0 的 `nsh-embed-ios.zip` 解压 `NativeShell.xcframework`。
 
 ```sh
-mkdir -p apps/client/native/ios/.local
-ln -s /absolute/path/NativeShell.xcframework apps/client/native/ios/.local/NativeShell.xcframework
-(cd apps/client && nsh build --out native/ios/.local/ClientBundle)
-node apps/client/tests/local-accounts.mjs
-cd apps/client/native/ios
+mkdir -p apps/mobile/native/ios/.local
+ln -s /absolute/path/NativeShell.xcframework apps/mobile/native/ios/.local/NativeShell.xcframework
+(cd apps/mobile && nsh build --out native/ios/.local/ClientBundle)
+node apps/mobile/tests/local-accounts.mjs
+cd apps/mobile/native/ios
 xcodegen generate
 xcodebuild -project FewNative.xcodeproj -scheme FewNative \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
   -parallel-testing-enabled NO test
 ```
 
-本地测试生成两名测试账号和一张合成私图，覆盖终止进程再启动、会话恢复、重新读取私图、换账号、新建穿搭草稿与编辑保存、清理与恢复，以及资料修改、回收站返回和在用衣物改名后读回私图。清理历史编辑使用独立夹具，运行 `node apps/client/tests/local-accounts.mjs --history` 后单独执行 `testEditsClearedItemAndReopensHistoryDetail`。模拟器的签名使用本仓库的模拟器专用标识，不需要开发者证书。相机取景与系统相册权限仍需真机验收。
+本地测试生成两名测试账号和一张合成私图，覆盖终止进程再启动、会话恢复、重新读取私图、换账号、新建穿搭草稿与编辑保存、清理与恢复，以及资料修改、回收站返回和在用衣物改名后读回私图。清理历史编辑使用独立夹具，运行 `node apps/mobile/tests/local-accounts.mjs --history` 后单独执行 `testEditsClearedItemAndReopensHistoryDetail`。模拟器的签名使用本仓库的模拟器专用标识，不需要开发者证书。相机取景与系统相册权限仍需真机验收。
 
 ## Android 本地构建
 
-使用 JDK 17、Gradle 8.11.1、Android SDK 35。将 NSH 0.12.0 的 `nsh-embed-android.zip` 内的 `nsh.aar` 放到 `apps/client/native/android/app/libs/nsh.aar`，并设置 `ANDROID_HOME`。
+使用 JDK 17、Gradle 8.11.1、Android SDK 35。将 NSH 0.12.0 的 `nsh-embed-android.zip` 内的 `nsh.aar` 放到 `apps/mobile/native/android/app/libs/nsh.aar`，并设置 `ANDROID_HOME`。
 
 ```sh
-cd apps/client
+cd apps/mobile
 nsh build --out native/android/app/src/main/assets/nsh
 cd native/android
 gradle :app:assembleDebug
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-使用 API 35 模拟器时，从仓库根目录运行 `mkdir -p apps/client/native/ios/.local && node apps/client/tests/local-accounts.mjs` 生成两名本地测试账号和一张合成私图。以第一个账号登录并打开测试衣物，强制停止应用后重开，确认衣物私图仍能读取。退出后切到第二个账号，确认衣橱为空且旧图不再显示。
+使用 API 35 模拟器时，从仓库根目录运行 `mkdir -p apps/mobile/native/ios/.local && node apps/mobile/tests/local-accounts.mjs` 生成两名本地测试账号和一张合成私图。以第一个账号登录并打开测试衣物，强制停止应用后重开，确认衣物私图仍能读取。退出后切到第二个账号，确认衣橱为空且旧图不再显示。
 
 ## 边界
 

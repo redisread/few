@@ -63,7 +63,7 @@ function* resolvedSources(base) {
 }
 
 for (const legacy of ["apps/web/src/server", "apps/web/app/api"]) {
-  if (fs.existsSync(legacy)) throw new Error(`Backend belongs in apps/worker: ${legacy}`);
+  if (fs.existsSync(legacy)) throw new Error(`Backend belongs in apps/server: ${legacy}`);
 }
 for (const file of files("packages")) {
   for (const spec of imports(file)) {
@@ -83,9 +83,9 @@ function checkImports(entries, runtime) {
       const base = localPath(file, spec);
       if (!base) continue;
       const [area, owner] = path.relative(root, base).split(path.sep);
-      if (runtime === "worker" && area === "apps" && owner !== "worker")
+      if (runtime === "worker" && area === "apps" && owner !== "server")
         throw new Error(`Worker imports client application: ${file} -> ${spec}`);
-      if (runtime === "client" && area === "apps" && owner === "worker")
+      if (runtime === "client" && area === "apps" && owner === "server")
         throw new Error(`Server code reachable from client: ${file} -> ${spec}`);
       if (runtime === "client" && area === "packages" && !clientPackages.has(owner))
         throw new Error(`Server package reachable from client: ${file} -> ${spec}`);
@@ -96,9 +96,9 @@ function checkImports(entries, runtime) {
   return seen.size;
 }
 
-const nshEntry = "apps/client/App.tsx";
+const nshEntry = "apps/mobile/App.tsx";
 const clientEntries = [...files("apps/web")];
 if (isFile(nshEntry)) clientEntries.push(nshEntry);
 const clientCount = checkImports(clientEntries, "client");
-const workerCount = checkImports(files("apps/worker/src"), "worker");
+const workerCount = checkImports(files("apps/server/src"), "worker");
 console.log(`Architecture checked: ${clientCount} client modules, ${workerCount} Worker modules.`);

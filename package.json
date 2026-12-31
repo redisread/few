@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "CLOUDFLARE_ENV=production vite build",
-    "typecheck": "tsc --noEmit && tsc -p apps/worker/tsconfig.json && tsc -p packages/api/tsconfig.json && tsc -p tsconfig.packages.json",
+    "typecheck": "tsc --noEmit && tsc -p apps/server/tsconfig.json && tsc -p packages/api/tsconfig.json && tsc -p tsconfig.packages.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "biome check apps packages scripts tests *.ts",
@@ -30,23 +30,8 @@
     "check:icons": "node --test scripts/brand-icons.test.mjs && node scripts/generate-brand-icons.mjs --check"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "1.7.16",
-    "@cf-wasm/photon": "0.4.0",
     "better-auth": "1.7.16",
-    "class-variance-authority": "0.7.1",
-    "clsx": "2.1.1",
-    "cn": "^0.5.0",
-    "drizzle-orm": "0.45.4",
-    "hono": "4.13.13",
-    "image-size": "2.0.4",
-    "lucide-react": "1.61.0",
-    "motion": "14.6.0",
-    "radix-ui": "1.8.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "react-router": "8.5.1",
-    "tailwind-merge": "3.7.0",
-    "zod": "4.6.7"
+    "drizzle-orm": "0.45.4"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.2",

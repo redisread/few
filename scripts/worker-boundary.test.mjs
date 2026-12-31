@@ -9,8 +9,8 @@ function assertWorkerEntry(root) {
   const { rawConfig } = experimental_readRawConfig({ config: path.join(root, "wrangler.jsonc") });
   const main = path.resolve(root, rawConfig.main);
   assert.ok(
-    main.startsWith(path.join(root, "apps/worker") + path.sep),
-    "Worker entry must be under apps/worker",
+    main.startsWith(path.join(root, "apps/server") + path.sep),
+    "Worker entry must be under apps/server",
   );
   assert.ok(statSync(main).isFile());
 }
@@ -18,7 +18,7 @@ function assertWorkerEntry(root) {
 test("Wrangler accepts JSONC and rejects an entry outside the Worker", (t) => {
   const root = mkdtempSync(path.resolve(".worker-boundary-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const app of ["worker", "web"]) {
+  for (const app of ["server", "web"]) {
     const dir = path.join(root, "apps", app);
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, "entry.ts"), "");
@@ -26,8 +26,8 @@ test("Wrangler accepts JSONC and rejects an entry outside the Worker", (t) => {
       path.join(root, "wrangler.jsonc"),
       `{\n// Runtime entry\n"main": "apps/${app}/entry.ts",\n}`,
     );
-    if (app === "worker") assertWorkerEntry(root);
-    else assert.throws(() => assertWorkerEntry(root), /Worker entry must be under apps\/worker/);
+    if (app === "server") assertWorkerEntry(root);
+    else assert.throws(() => assertWorkerEntry(root), /Worker entry must be under apps\/server/);
   }
 });
 
@@ -38,9 +38,9 @@ test("Wrangler loads the Worker app and Web contains only client source", () => 
   }
 });
 
-const worker = "apps/worker/src/index.ts";
+const worker = "apps/server/src/index.ts";
 const web = "apps/web/src/view.ts";
-const client = "apps/client/App.tsx";
+const client = "apps/mobile/App.tsx";
 const rule = "packages/domain/src/outfit-rules.ts";
 const sharedImport = 'export { rule } from "@few/domain/outfit-rules";';
 const fixtures = [
@@ -83,12 +83,12 @@ const fixtures = [
   ],
   [
     "Web dynamically importing Worker",
-    { [web]: 'import("../../worker/src/index");' },
+    { [web]: 'import("../../server/src/index");' },
     /Server code reachable/,
   ],
   [
     "NSH client importing Worker by package name",
-    { [client]: 'import "@few/worker/src/index";' },
+    { [client]: 'import "@few/server/src/index";' },
     /Server code reachable/,
   ],
   [

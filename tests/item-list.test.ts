@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
 import { itemInputSchema } from "@few/api/item-input";
 import { expect, it } from "vitest";
-import { bootstrap } from "../apps/worker/src/services/bootstrap";
-import { listItems } from "../apps/worker/src/services/item-list";
-import { createItem } from "../apps/worker/src/services/items";
-import { createScene } from "../apps/worker/src/services/scenes";
+import { bootstrap } from "../apps/server/src/services/bootstrap";
+import { listItems } from "../apps/server/src/services/item-list";
+import { createItem } from "../apps/server/src/services/items";
+import { createScene } from "../apps/server/src/services/scenes";
 
 it("游标列表无重复，组合属性不放大条数，通配符当文字查询", async () => {
   const userId = crypto.randomUUID();

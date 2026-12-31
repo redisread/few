@@ -1,6 +1,6 @@
 import { createLocalMailbox } from "@few/email/local";
 import { afterEach, expect, it, vi } from "vitest";
-import { sendEmail } from "../apps/worker/src/services/email";
+import { sendEmail } from "../apps/server/src/services/email";
 
 afterEach(() => vi.restoreAllMocks());
 it("本地邮件可确定性模拟失败并且不记录未发送内容", async () => {

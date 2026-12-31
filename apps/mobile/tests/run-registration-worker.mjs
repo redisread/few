@@ -92,7 +92,7 @@ try {
     [
       "vite",
       "--config",
-      "apps/client/tests/registration-vite.config.mjs",
+      "apps/mobile/tests/registration-vite.config.mjs",
       ...(candidate ? ["--mode", "nsh-candidate"] : []),
     ],
     {
