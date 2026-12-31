@@ -1,7 +1,7 @@
 export const localWebOrigin = "http://few-nsh.localhost:5192";
 export const localApiPrefix = "/__few_nsh_api";
 
-const channelName = "few-account-v1";
+const channelName = "few-session";
 
 export function webApiPrefix(address, secure, candidate) {
   if (!address) return null;

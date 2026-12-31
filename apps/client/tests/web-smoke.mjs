@@ -248,7 +248,7 @@ try {
   );
   // Simulate a sibling tab reporting an uncertain account change while the session is still valid.
   await page.evaluate(() => {
-    const channel = new BroadcastChannel("few-account-v1");
+    const channel = new BroadcastChannel("few-session");
     channel.postMessage("changed");
     channel.close();
   });

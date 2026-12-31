@@ -32,7 +32,7 @@ try {
     window.fewAccountBroadcasts = 0;
     const postMessage = BroadcastChannel.prototype.postMessage;
     BroadcastChannel.prototype.postMessage = function (value) {
-      if (this.name === "few-account-v1" && value === "changed") window.fewAccountBroadcasts++;
+      if (this.name === "few-session" && value === "changed") window.fewAccountBroadcasts++;
       return postMessage.call(this, value);
     };
   });

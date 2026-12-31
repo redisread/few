@@ -854,7 +854,7 @@ test("disposing an NSH web account observer closes its channel", async () => {
     eventWindow.dispatchEvent(new Event("focus"));
     assert.deepEqual(
       opened.map(({ name }) => name),
-      ["few-account-v1"],
+      ["few-session"],
     );
     assert.ok(opened.every(({ closed }) => closed));
     assert.equal(focusCount, 1);
