@@ -41,7 +41,7 @@ node scripts/run-toolchain.mjs pnpm dev
 | `node scripts/run-toolchain.mjs pnpm cf-typegen` | 由 `wrangler.jsonc` 重新生成 `worker-configuration.d.ts` |
 | `node scripts/run-toolchain.mjs pnpm icons:generate` / `check:icons` | 生成/校验品牌图标（`design/brand/hanger.svg` → Web 图标） |
 
-浏览器回归首次运行前需安装 Chromium：`node scripts/run-toolchain.mjs pnpm exec playwright install --only-shell chromium`（若本机缺系统依赖可加 `--with-deps`）。`tests/e2e` 通过 `playwright.config.ts` 启动本地服务并串行执行，避免多个进程争用本地 D1；若已有最新 `dist/` 构建产物，可传 `FEW_E2E_SKIP_BUILD=1` 跳过重复构建。CI 通过 6 分片矩阵并发运行（每片独立 runner 与本地 D1）。
+浏览器回归首次运行前需安装 Chromium：`node scripts/run-toolchain.mjs pnpm exec playwright install --only-shell chromium`（若本机缺系统依赖可加 `--with-deps`）。`tests/e2e` 通过 `playwright.config.ts` 启动本地服务并串行执行，避免多个进程争用本地 D1；若已有最新 `dist/` 构建产物，可传 `FEW_E2E_SKIP_BUILD=1` 跳过重复构建。CI 通过 9 分片矩阵并发运行（每片独立 runner 与本地 D1）。
 
 ## 4. 目录与代码约定
 

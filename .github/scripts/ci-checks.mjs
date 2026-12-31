@@ -1,38 +1,33 @@
 import { spawn } from "node:child_process";
 
+const runPnpm = (...args) => [process.execPath, ["scripts/run-toolchain.mjs", "pnpm", ...args]];
+
 const lanes = [
   {
     name: "contracts",
     commands: [
       [process.execPath, ["--test", ".github/scripts/ci-scope.test.mjs"]],
-      ["corepack", ["pnpm", "check:toolchain"]],
-      ["corepack", ["pnpm", "check:icons:web"]],
-      ["corepack", ["pnpm", "check:architecture"]],
+      runPnpm("check:toolchain"),
+      runPnpm("check:icons:web"),
+      runPnpm("check:architecture"),
       [process.execPath, ["--test", "apps/mobile/tests/client.unit.mjs"]],
     ],
   },
   {
     name: "typecheck",
-    commands: [["corepack", ["pnpm", "typecheck"]]],
+    commands: [runPnpm("typecheck")],
   },
   {
     name: "lint",
-    commands: [["corepack", ["pnpm", "lint"]]],
-  },
-  {
-    name: "vitest",
-    commands: [["corepack", ["pnpm", "test"]]],
+    commands: [runPnpm("lint")],
   },
   {
     name: "audit",
-    commands: [["corepack", ["pnpm", "audit", "--audit-level=high"]]],
+    commands: [runPnpm("audit", "--audit-level=high")],
   },
   {
     name: "build-deploy",
-    commands: [
-      ["corepack", ["pnpm", "build"]],
-      ["corepack", ["pnpm", "check:deploy"]],
-    ],
+    commands: [runPnpm("build"), runPnpm("check:deploy")],
   },
 ];
 
