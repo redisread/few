@@ -58,7 +58,15 @@ node scripts/run-toolchain.mjs pnpm audit --audit-level=high
 - **冻结/兼容**：仓库名、npm 包名、Cloudflare Worker/D1/R2 资源名中的 `palette` 暂不改动，避免破坏部署和依赖。
 - **未实现或迁移中**：Tauri 桌面端不属于当前交付；移动端 NSH 运行状态以代码线和实测证据为准；tRPC 仍需独立评估。
 
-## 文档入口
+## 协作与发布
+
+本仓库的 Agent 通过 [Stamp](https://stamp.build/gh/redisread/few) 编写、评审和合并变更。仓库改名为 `redisread/few` 后，以下协作卡片链接会直接生效：
+
+[![Stamp](https://stamp.build/github/redisread/few/badge.svg)](https://stamp.build/gh/redisread/few)
+[![Relay](https://stamp.build/github/redisread/few/cards/relay.svg?lang=zh-CN)](https://stamp.build/gh/redisread/few)
+[![Hours](https://stamp.build/github/redisread/few/cards/hours.svg?lang=zh-CN&tz=Asia%2FShanghai)](https://stamp.build/gh/redisread/few)
+[![Team](https://stamp.build/github/redisread/few/cards/team.svg?lang=zh-CN)](https://stamp.build/gh/redisread/few)
+
 
 - [架构规则](docs/architecture.md)
 - [技术方案](技术方案.md)
