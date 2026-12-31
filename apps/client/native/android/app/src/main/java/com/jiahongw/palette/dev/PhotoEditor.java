@@ -103,7 +103,7 @@ final class PhotoEditor {
             float halfHeight = photo.getHeight() / 2f;
             canvas.drawBitmap(photo, null, new RectF(-halfWidth, -halfHeight, halfWidth, halfHeight),
                 new Paint(Paint.FILTER_BITMAP_FLAG));
-            if (!output.compress(Bitmap.CompressFormat.JPEG, 88, jpeg) || jpeg.size() > PaletteTransport.MAX_BYTES) {
+            if (!output.compress(Bitmap.CompressFormat.JPEG, 88, jpeg) || jpeg.size() > FewTransport.MAX_BYTES) {
                 throw new IllegalStateException("处理后的图片过大");
             }
             return Base64.encodeToString(jpeg.toByteArray(), Base64.NO_WRAP);

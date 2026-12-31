@@ -9,7 +9,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <Link to="/" className="brand">
           <img className="brand-icon" src="/icon.svg?v=2" alt="" width="44" height="44" />
           <span>
-            Palette <span className="brand-cn">衣谱</span>
+            Few <span className="brand-cn">极简衣橱</span>
           </span>
         </Link>
         <span className="hidden sm:block text-sm text-muted-foreground">
@@ -17,7 +17,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </span>
       </header>
       <main className="auth-main">
-        <section className="auth-story" aria-label="衣谱介绍">
+        <section className="auth-story" aria-label="Few 极简衣橱介绍">
           <span className="eyebrow">
             <span className="status-dot" /> YOUR WARDROBE, REIMAGINED
           </span>

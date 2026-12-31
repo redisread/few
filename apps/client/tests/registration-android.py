@@ -63,7 +63,7 @@ def fill_credentials(address):
 fixture_helper = str(Path(__file__).with_name("registration-native.mjs"))
 subprocess.run(["node", fixture_helper, "check", fixture], check=True)
 shell("am", "force-stop", package)
-shell("am", "start", "-n", f"{package}/com.jiahongw.palette.dev.PaletteActivity")
+shell("am", "start", "-n", f"{package}/com.jiahongw.palette.dev.FewActivity")
 deadline = time.monotonic() + 25
 while time.monotonic() < deadline:
     screen = nodes()
@@ -75,12 +75,12 @@ while time.monotonic() < deadline:
         break
 find("登录衣橱")
 press("注册账号")
-find("注册衣谱")
+find("注册 Few")
 fill_credentials(accounts["first"])
 find("验证邮箱")
 press("返回登录")
 fill_credentials(accounts["first"])
-find("请先验证邮箱，再返回衣谱登录。")
+find("请先验证邮箱，再返回 Few 登录。")
 press("重发验证邮件")
 find("如果这个邮箱需要验证，邮件已发送。请查看收件箱或垃圾邮件。")
 subprocess.run(

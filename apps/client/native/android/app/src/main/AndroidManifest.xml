@@ -7,11 +7,11 @@
     </queries>
     <application
         android:allowBackup="false"
-        android:label="Palette 衣谱"
+        android:label="Few 极简衣橱"
         android:networkSecurityConfig="@xml/network_security"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
-            android:name=".PaletteActivity"
+            android:name=".FewActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true">
             <intent-filter>

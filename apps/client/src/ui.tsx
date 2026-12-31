@@ -18,7 +18,7 @@ type TextActionProps = {
 export function BrandMark() {
   return (
     <View
-      accessibilityLabel="Palette 衣谱"
+      accessibilityLabel="Few 极简衣橱"
       class="h-11 w-11 rotate-[-6deg] items-center justify-center rounded-[14px] border-2 border-[#1a1d1f] bg-[#bfe9dc]"
     >
       <Text class="text-xl font-bold text-[#0c6d5d]" style={{ fontFamily: displayFont }}>
@@ -37,10 +37,10 @@ export function Brand() {
           class="text-[25px] font-extrabold tracking-[-0.04em] text-[#1a1d1f]"
           style={{ fontFamily: displayFont }}
         >
-          Palette
+          Few
         </Text>
         <Text class="text-xl font-bold text-[#1a1d1f]" style={{ fontFamily: displayFont }}>
-          衣谱
+          极简衣橱
         </Text>
       </View>
     </View>

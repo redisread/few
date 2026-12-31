@@ -130,7 +130,7 @@ export function createClient(send: Send, expectedOwner?: string) {
       const reply = await response(
         "/api/auth/sign-up/email",
         post(
-          { email: email.trim(), password, name: "衣谱用户", callbackURL: verificationCallback },
+          { email: email.trim(), password, name: "Few 用户", callbackURL: verificationCallback },
           signal,
         ),
       );

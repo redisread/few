@@ -14,7 +14,7 @@ import java.util.Map;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
-final class PaletteTransport {
+final class FewTransport {
     static final int MAX_BYTES = 8 * 1024 * 1024;
     private static final String ORIGIN = BuildConfig.PALETTE_API_ORIGIN;
     private static final String TARGET = BuildConfig.PALETTE_API_TARGET;
@@ -22,7 +22,7 @@ final class PaletteTransport {
     private static final String UUID = "[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}";
     private final SecureSession session;
 
-    PaletteTransport(SecureSession session) {
+    FewTransport(SecureSession session) {
         validateConfiguration();
         this.session = session;
     }

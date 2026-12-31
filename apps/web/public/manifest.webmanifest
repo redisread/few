@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Palette 衣谱",
-  "short_name": "衣谱",
+  "name": "Few 极简衣橱",
+  "short_name": "Few",
   "description": "整理已有衣物，保存自己的穿搭，让每一件都被看见。",
   "lang": "zh-CN",
   "start_url": "/",

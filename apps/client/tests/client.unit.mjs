@@ -156,14 +156,14 @@ test("reads profile and updates only the validated name for the current account"
     calls.push({ path, init });
     if (init.method === "GET") {
       return Response.json({
-        user: { id, name: "我的衣谱", email: "local@example.com", emailVerified: true },
+        user: { id, name: "我的 Few", email: "local@example.com", emailVerified: true },
         isDemo: false,
       });
     }
     return new Response(null, { status: 204 });
   }, id);
   assert.deepEqual(await api.profile(), {
-    user: { name: "我的衣谱", email: "local@example.com" },
+    user: { name: "我的 Few", email: "local@example.com" },
     isDemo: false,
   });
   await api.updateProfile("  新名称  ");
@@ -510,7 +510,7 @@ test("shares creation and editing validation for optional item fields", () => {
     typeId: "top_shirt",
     colorName: "蓝色",
     colorHex: "#5F8DCB",
-    brand: "Palette",
+    brand: "Few",
     purchasedOn: "2024-02-29",
     price: "129.9",
     notes: "春季通勤",
@@ -518,7 +518,7 @@ test("shares creation and editing validation for optional item fields", () => {
   };
   assert.deepEqual(itemFieldErrors(fields), {});
   const parsed = parseItemFields(fields, [id]);
-  assert.equal(parsed.item?.brand, "Palette");
+  assert.equal(parsed.item?.brand, "Few");
   assert.equal(parsed.item?.priceFen, 12990);
   assert.equal(parsed.item?.purchasedOn, "2024-02-29");
   assert.deepEqual(
@@ -717,7 +717,7 @@ test("registers and resends verification without relying on a session response",
       body: {
         email: "local@example.com",
         password: "local-test-passphrase",
-        name: "衣谱用户",
+        name: "Few 用户",
         callbackURL: "/login?verified=1",
       },
     },

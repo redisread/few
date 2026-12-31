@@ -2,24 +2,24 @@ import NativeShell
 import UIKit
 
 @main
-final class PaletteApp: UIResponder, UIApplicationDelegate {}
+final class FewApp: UIResponder, UIApplicationDelegate {}
 
 @MainActor
-final class PaletteScene: UIResponder, UIWindowSceneDelegate {
+final class FewScene: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = PaletteViewController()
+        window.rootViewController = FewViewController()
         self.window = window
         window.makeKeyAndVisible()
     }
 }
 
 @MainActor
-final class PaletteViewController: UIViewController, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
-    private let transport = PaletteTransport()
+final class FewViewController: UIViewController, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+    private let transport = FewTransport()
     private var capture: CheckedContinuation<String?, Error>?
 
     override func viewDidLoad() {
@@ -35,7 +35,7 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
         ])
         app.cacheOptions = .init(location: .off, images: .off)
         app.handle("palette.config") { _ in
-            PaletteConfiguration.origin
+            FewConfiguration.origin
         }
         app.handle("palette.http") { [weak self] input in
             guard let self else { throw BridgeError.unavailable }
@@ -70,7 +70,7 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
             try app.loadBundle(at: bundle)
         } catch {
             let label = UILabel()
-            label.text = "无法启动衣谱客户端"
+            label.text = "无法启动 Few 客户端"
             label.textAlignment = .center
             label.backgroundColor = .systemBackground
             view = label
@@ -112,7 +112,7 @@ final class PaletteViewController: UIViewController, UIImagePickerControllerDele
         }
     }
 
-    nonisolated private static let photoQueue = DispatchQueue(label: "Palette.photo", qos: .userInitiated)
+    nonisolated private static let photoQueue = DispatchQueue(label: "Few.photo", qos: .userInitiated)
     nonisolated private static let photoInputBytes = 40 * 1024 * 1024
 
     nonisolated private static func pixelLength(_ length: CGFloat) -> CGFloat {

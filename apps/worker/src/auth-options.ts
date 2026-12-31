@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 
 export const authOptions = {
-  appName: "Palette 衣谱",
+  appName: "Few 极简衣橱",
   advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
   emailAndPassword: {
     enabled: true,

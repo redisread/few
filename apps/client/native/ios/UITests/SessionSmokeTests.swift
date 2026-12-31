@@ -122,7 +122,7 @@ final class SessionSmokeTests: XCTestCase {
         let name = app.textFields.firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 15))
         let previous = try XCTUnwrap(name.value as? String)
-        let updated = "Palette NSH QA " + String(UUID().uuidString.prefix(6))
+        let updated = "Few NSH QA " + String(UUID().uuidString.prefix(6))
         name.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count + 8))
         let clearedName = XCTNSPredicateExpectation(
@@ -173,7 +173,7 @@ final class SessionSmokeTests: XCTestCase {
         let accounts = try JSONDecoder().decode(Accounts.self, from: Data(contentsOf: fixture))
         let app = launchSignedOut()
         try login(app, email: accounts.first, password: accounts.password)
-        let alternate = "Palette Edit QA"
+        let alternate = "Few Edit QA"
         let item = app.buttons.matching(NSPredicate(
             format: "label == %@ OR label == %@",
             accounts.editableItem,
@@ -544,7 +544,7 @@ final class SessionSmokeTests: XCTestCase {
         }
         tapButton("返回登录", in: app, scrollDown: false)
         try login(app, email: accounts.first, password: accounts.password)
-        XCTAssertTrue(app.staticTexts["请先验证邮箱，再返回衣谱登录。"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["请先验证邮箱，再返回 Few 登录。"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["我的衣橱"].exists)
         tapButton("重发验证邮件", in: app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "如果这个邮箱需要验证")).firstMatch.waitForExistence(timeout: 15))
