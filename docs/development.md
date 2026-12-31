@@ -107,5 +107,6 @@ node apps/mobile/tests/web-smoke.mjs "/tmp/few-nsh-web/Few 极简衣橱"
 - 提交前至少运行 `node scripts/run-toolchain.mjs pnpm check`；涉及用户可见行为时补充 `pnpm test:e2e` 或 `node --test apps/mobile/tests/client.unit.mjs`。若完整检查受环境或并行工作影响，明确记录实际阻塞，不能声称全套通过。
 - 测试覆盖权限、并发、失败回滚和用户可观察行为，不只是复述实现断言；浏览器测试覆盖实际 API 的完整流程。新增关键规则时做一次可恢复的条件变异实验，确认测试能抓到错误。
 - 按可验证切片提交，提交说明描述具体行为；PR 同时列出验证证据与尚未验证事项。
+- 凡涉及 Web（`apps/web`）或移动端（`apps/mobile`）UI、样式、布局或动效的改动，提交 PR 前须按 [.agents/skills/few-visual-testing/SKILL.md](../.agents/skills/few-visual-testing/SKILL.md) 执行视觉测试闭环，并按 `.github/PULL_REQUEST_TEMPLATE.md` 在 PR 描述中附验收矩阵与前后对比测试截图（禁止提交临时验证 PNG 到仓库）。
 - 构建产物、测试账户秘密、令牌、数据库和私人图片不提交。
 - 本仓库通过 [Stamp](https://stamp.build/gh/redisread/few) 创建、评审和合并 PR；等待独立审查与 CI 通过后再合并。
