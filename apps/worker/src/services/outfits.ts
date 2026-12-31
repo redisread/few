@@ -1,6 +1,6 @@
-import type { Category } from "@palette/api/garment-types";
-import type { OutfitInput } from "@palette/api/outfit-contracts";
-import { inspectOutfit } from "@palette/domain/outfit-rules";
+import type { Category } from "@few/api/garment-types";
+import type { OutfitInput } from "@few/api/outfit-contracts";
+import { inspectOutfit } from "@few/domain/outfit-rules";
 import { type SQL, sql } from "drizzle-orm";
 import { commitWardrobeChange, prepared, RevisionConflict } from "../db/commit";
 import { HttpError } from "../http";

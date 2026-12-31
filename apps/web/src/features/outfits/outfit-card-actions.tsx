@@ -1,4 +1,4 @@
-import type { OutfitDetail } from "@palette/api/outfit-contracts";
+import type { OutfitDetail } from "@few/api/outfit-contracts";
 import { Copy, Heart, Pencil } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useRevalidator } from "react-router";

@@ -1,4 +1,4 @@
-import { mutationConflictCodes } from "@palette/api/http";
+import { mutationConflictCodes } from "@few/api/http";
 import { effect, signal, Text, untracked, View } from "nsh";
 import { observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client, type OutfitFilter } from "../api.ts";

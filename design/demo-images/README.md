@@ -6,7 +6,7 @@
 
 提示词规范（product-mockup）
 
-One square minimalist product catalog photograph. [subject and color]. Complete centered item with generous margin, warm ivory plain background #F7F5EF, subtle soft shadow, realistic material texture, diffuse studio light. No people, body parts, mannequins, hangers, logos, text, borders or props. Palette wardrobe demo item [key].
+One square minimalist product catalog photograph. [subject and color]. Complete centered item with generous margin, warm ivory plain background #F7F5EF, subtle soft shadow, realistic material texture, diffuse studio light. No people, body parts, mannequins, hangers, logos, text, borders or props. Few wardrobe demo item [key].
 
 服装采用laid flat front view，鞋履采用one pair arranged neatly viewed from above at slight angle。i17展示三件平角内裤，i19展示五双叠放袜子。i18是普通无钢圈内衣商品静物。i24明确要求轻微起球。主体名称与颜色以fixture为逐图提示词清单。
 

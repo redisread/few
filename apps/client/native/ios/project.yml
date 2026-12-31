@@ -1,4 +1,4 @@
-name: PaletteNative
+name: FewNative
 configs:
   Debug-Local: debug
   Release-Production: release
@@ -19,7 +19,7 @@ settings:
     Release-Production:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PALETTE_PRODUCTION"
 targets:
-  PaletteNative:
+  FewNative:
     type: application
     platform: iOS
     sources:
@@ -47,7 +47,7 @@ targets:
           UIApplicationSupportsMultipleScenes: false
           UISceneConfigurations:
             UIWindowSceneSessionRoleApplication:
-              - UISceneConfigurationName: Palette
+              - UISceneConfigurationName: Few
                 UISceneDelegateClassName: "$(PRODUCT_MODULE_NAME).FewScene"
     settings:
       base:
@@ -59,7 +59,7 @@ targets:
       configs:
         Release-Production:
           PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.palette.nsh
-  PaletteNativeUITests:
+  FewNativeUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
@@ -67,18 +67,18 @@ targets:
       - path: .local/Accounts.json
         optional: true
     dependencies:
-      - target: PaletteNative
+      - target: FewNative
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.jiahongw.palette.nsh.dev.uitest
-  PaletteNativeTests:
+  FewNativeTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - Tests
     dependencies:
-      - target: PaletteNative
+      - target: FewNative
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

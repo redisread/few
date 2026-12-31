@@ -1,5 +1,5 @@
-import { profileSchema } from "@palette/api/profile";
-import type { WardrobeStats } from "@palette/api/stats";
+import { profileSchema } from "@few/api/profile";
+import type { WardrobeStats } from "@few/api/stats";
 import { Inbox, LogOut } from "lucide-react";
 import { useState } from "react";
 import { Link, useLoaderData, useNavigate, useRevalidator } from "react-router";

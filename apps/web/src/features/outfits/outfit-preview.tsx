@@ -1,4 +1,4 @@
-import type { OutfitItem } from "@palette/api/outfit-contracts";
+import type { OutfitItem } from "@few/api/outfit-contracts";
 import { assetUrl } from "../media/upload-image";
 import { GarmentPlaceholder } from "../wardrobe/garment-placeholder";
 export function OutfitPreview({

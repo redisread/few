@@ -1,10 +1,10 @@
 {
-  "name": "@palette/nsh-client",
+  "name": "@few/nsh-client",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@palette/api": "workspace:*",
-    "@palette/domain": "workspace:*",
+    "@few/api": "workspace:*",
+    "@few/domain": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {

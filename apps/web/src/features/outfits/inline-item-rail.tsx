@@ -1,6 +1,6 @@
-import type { Category } from "@palette/api/garment-types";
-import type { ItemList, ItemSummary } from "@palette/api/item-contracts";
-import type { OutfitItem } from "@palette/api/outfit-contracts";
+import type { Category } from "@few/api/garment-types";
+import type { ItemList, ItemSummary } from "@few/api/item-contracts";
+import type { OutfitItem } from "@few/api/outfit-contracts";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/http";
 import { assetUrl } from "../media/upload-image";

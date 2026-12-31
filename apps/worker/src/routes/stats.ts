@@ -1,4 +1,4 @@
-import { statsQuerySchema } from "@palette/api/stats";
+import { statsQuerySchema } from "@few/api/stats";
 import { Hono } from "hono";
 import { type AppEnv, HttpError } from "../http";
 import { requireUser } from "../middleware/require-user";

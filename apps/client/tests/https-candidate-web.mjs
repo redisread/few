@@ -29,7 +29,7 @@ const password = "synthetic-candidate-password-1!";
 const newPassword = "synthetic-candidate-password-2!";
 const itemName = "候选私图衬衫";
 const outfitName = "候选书签穿搭";
-const actionHeaders = { Origin: origin, "X-Palette-Web-Client": "nsh" };
+const actionHeaders = { Origin: origin, "X-Few-Web-Client": "nsh" };
 
 let apiRetryAt = 0;
 context.on("response", (response) => {
@@ -316,7 +316,7 @@ try {
   assert.equal((await context.request.get(photoURL)).status(), 404);
   assert.equal((await context.request.get(`${origin}/api/items/${item.id}`)).status(), 404);
   const pinned = await context.request.get(`${origin}/api/items`, {
-    headers: { ...actionHeaders, "X-Palette-Expected-Owner": identity.user.id },
+    headers: { ...actionHeaders, "X-Few-Expected-Owner": identity.user.id },
   });
   assert.equal(pinned.status(), 401);
   console.log(

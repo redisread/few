@@ -1,4 +1,4 @@
-import { expectedOwnerHeader, wardrobeJsonLimit } from "@palette/api/http";
+import { expectedOwnerHeader, wardrobeJsonLimit } from "@few/api/http";
 import {
   bootstrapSchema,
   createItemSchema,
@@ -7,14 +7,14 @@ import {
   outfitCandidateResponseSchema,
   revisionInputSchema,
   sceneInputSchema,
-} from "@palette/api/item-contracts";
-import { type ClearanceInput, clearanceSchema, deleteItemSchema } from "@palette/api/lifecycle";
+} from "@few/api/item-contracts";
+import { type ClearanceInput, clearanceSchema, deleteItemSchema } from "@few/api/lifecycle";
 import {
   favoriteSchema,
   type outfitQuerySchema,
   saveOutfitSchema,
-} from "@palette/api/outfit-contracts";
-import { profileSchema } from "@palette/api/profile";
+} from "@few/api/outfit-contracts";
+import { profileSchema } from "@few/api/profile";
 import {
   assetSchema,
   clearancePageSchema,
@@ -26,14 +26,14 @@ import {
   restoreSchema,
   statsSchema,
   trashBatchesSchema,
-} from "@palette/api/responses";
-import { type StatsQuery, statsQuerySchema } from "@palette/api/stats";
+} from "@few/api/responses";
+import { type StatsQuery, statsQuerySchema } from "@few/api/stats";
 import {
   type TypeResolution,
   typeChangePlanSchema,
   typeChangeQuerySchema,
   updateItemSchema,
-} from "@palette/api/type-changes";
+} from "@few/api/type-changes";
 import { z } from "zod";
 import { loadCachedImage } from "./image-cache.ts";
 

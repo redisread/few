@@ -1,4 +1,4 @@
-import type { Bootstrap } from "@palette/api/item-contracts";
+import type { Bootstrap } from "@few/api/item-contracts";
 import { redirect } from "react-router";
 import { ApiError, api } from "../lib/http";
 import { setCacheOwner } from "../lib/session-cache";

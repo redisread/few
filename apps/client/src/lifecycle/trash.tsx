@@ -1,4 +1,4 @@
-import type { TrashBatches } from "@palette/api/lifecycle";
+import type { TrashBatches } from "@few/api/lifecycle";
 import { signal, Text, View } from "nsh";
 import { formatDateTime } from "../date-format.ts";
 import { mergeCursorItems } from "../pagination.ts";

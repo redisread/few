@@ -4,7 +4,7 @@ import {
   garmentTypes,
   seasonLabels,
   seasons,
-} from "@palette/api/garment-types";
+} from "@few/api/garment-types";
 import { effect, signal, Text, View, type ViewRef } from "nsh";
 import { ColorSwatch, Combobox, type ComboboxRef } from "nsh/base";
 import { DateField } from "../date-field.tsx";

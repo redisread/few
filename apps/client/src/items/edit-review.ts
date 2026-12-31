@@ -1,4 +1,4 @@
-import { garmentTypes, seasonLabels } from "@palette/api/garment-types";
+import { garmentTypes, seasonLabels } from "@few/api/garment-types";
 import { formatCalendarDate } from "../date-format.ts";
 import type { ItemEditFields } from "./edit-input.ts";
 import type { ItemScene } from "./scenes.ts";

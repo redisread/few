@@ -1,6 +1,6 @@
-import type { GarmentTypeId } from "@palette/api/garment-types";
-import type { ItemDetail } from "@palette/api/item-contracts";
-import { type ItemInput, itemInputSchema } from "@palette/api/item-input";
+import type { GarmentTypeId } from "@few/api/garment-types";
+import type { ItemDetail } from "@few/api/item-contracts";
+import { type ItemInput, itemInputSchema } from "@few/api/item-input";
 
 export type ItemEditFields = {
   name: string;

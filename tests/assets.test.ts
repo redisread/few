@@ -58,7 +58,7 @@ it("过期槽位和他人的槽位不读取上传内容", async () => {
 it("未就绪图片触发整个保存回滚；同一图片可供副本共享", async () => {
   const { initializeRevision } = await import("../apps/worker/src/db/commit");
   const { createItem, getItem } = await import("../apps/worker/src/services/items");
-  const { itemInputSchema } = await import("@palette/api/item-input");
+  const { itemInputSchema } = await import("@few/api/item-input");
   const userId = await owner();
   await initializeRevision(env.DB, userId);
   const slot = await allocateAsset(env.DB, userId);

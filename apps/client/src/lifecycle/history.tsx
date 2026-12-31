@@ -1,4 +1,4 @@
-import { type ClearanceEntry, dispositionLabels, type HistoryPage } from "@palette/api/lifecycle";
+import { type ClearanceEntry, dispositionLabels, type HistoryPage } from "@few/api/lifecycle";
 import { effect, keymap, signal, Text, View } from "nsh";
 import { formatCalendarDate, formatDateTime } from "../date-format.ts";
 import { mergeCursorItems } from "../pagination.ts";

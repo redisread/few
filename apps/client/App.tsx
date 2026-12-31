@@ -1,4 +1,4 @@
-import type { StatsQuery } from "@palette/api/stats";
+import type { StatsQuery } from "@few/api/stats";
 import { effect, Keyboard, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
 import { z } from "zod";
 import { Account } from "./src/account.tsx";

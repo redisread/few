@@ -1,4 +1,4 @@
-import { expectedOwnerHeader } from "@palette/api/http";
+import { expectedOwnerHeader } from "@few/api/http";
 import { createMiddleware } from "hono/factory";
 import { createAuth } from "../auth";
 import { type AppEnv, HttpError } from "../http";

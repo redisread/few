@@ -134,7 +134,7 @@ final class FewTransport {
             guard owner.range(of: "^[a-zA-Z0-9_-]{1,128}$", options: .regularExpression) != nil else {
                 throw BridgeError.invalidRequest
             }
-            request.setValue(owner, forHTTPHeaderField: "X-Palette-Expected-Owner")
+            request.setValue(owner, forHTTPHeaderField: "X-Few-Expected-Owner")
         }
         if !signingIn, !sessionlessAuth, let cookie = try keychain.read() {
             request.setValue(cookie, forHTTPHeaderField: "Cookie")

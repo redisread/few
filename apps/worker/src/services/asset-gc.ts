@@ -1,5 +1,5 @@
-import { logger } from "@palette/observability/server";
-import { createR2Storage } from "@palette/storage/server";
+import { logger } from "@few/observability/server";
+import { createR2Storage } from "@few/storage/server";
 import { sql } from "drizzle-orm";
 import { prepared } from "../db/commit";
 import { isDemoSeedAsset } from "../demo/images";

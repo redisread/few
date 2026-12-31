@@ -1,4 +1,4 @@
-import { createLocalMailbox } from "@palette/email/local";
+import { createLocalMailbox } from "@few/email/local";
 import { afterEach, expect, it, vi } from "vitest";
 import { sendEmail } from "../apps/worker/src/services/email";
 

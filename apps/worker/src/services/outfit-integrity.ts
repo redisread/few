@@ -1,4 +1,4 @@
-import { logger } from "@palette/observability/server";
+import { logger } from "@few/observability/server";
 import { sql } from "drizzle-orm";
 import { HttpError } from "../http";
 export function outfitIntegrityQuery(userId: string, id?: string) {

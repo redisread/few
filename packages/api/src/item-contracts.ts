@@ -1,5 +1,5 @@
-import { type Category, categories, type GarmentTypeId, seasons } from "@palette/api/garment-types";
-import { type ItemInput, itemInputSchema, revisionSchema } from "@palette/api/item-input";
+import { type Category, categories, type GarmentTypeId, seasons } from "@few/api/garment-types";
+import { type ItemInput, itemInputSchema, revisionSchema } from "@few/api/item-input";
 import { z } from "zod";
 
 export const createItemSchema = z.strictObject({ revision: revisionSchema, item: itemInputSchema });

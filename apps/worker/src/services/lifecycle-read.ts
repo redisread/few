@@ -4,7 +4,7 @@ import type {
   HistoryPage,
   TrashEntry,
   TrashQuery,
-} from "@palette/api/lifecycle";
+} from "@few/api/lifecycle";
 import { type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import { prepared } from "../db/commit";

@@ -1,8 +1,8 @@
-import { emailTransport } from "@palette/config/server";
-import { createLocalMailbox } from "@palette/email/local";
-import { sendResendEmail, type TransactionalEmail } from "@palette/email/resend";
+import { emailTransport } from "@few/config/server";
+import { createLocalMailbox } from "@few/email/local";
+import { sendResendEmail, type TransactionalEmail } from "@few/email/resend";
 
-export type { TransactionalEmail } from "@palette/email/resend";
+export type { TransactionalEmail } from "@few/email/resend";
 
 export const localMailbox = createLocalMailbox();
 export function sendEmail(

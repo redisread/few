@@ -1,12 +1,12 @@
-import { mutationConflictCodes } from "@palette/api/http";
+import { mutationConflictCodes } from "@few/api/http";
 import {
   MAX_SCENE_NAME_LENGTH,
   MAX_SCENES,
   type Scene,
   sceneInputSchema,
-} from "@palette/api/item-contracts";
-import { MAX_ITEM_SCENES } from "@palette/api/item-input";
-import { sceneNameKey } from "@palette/domain/scenes";
+} from "@few/api/item-contracts";
+import { MAX_ITEM_SCENES } from "@few/api/item-input";
+import { sceneNameKey } from "@few/domain/scenes";
 import { signal } from "nsh";
 import { ApiError, type Client } from "../api.ts";
 import { isAccountError } from "../owner.ts";

@@ -1,5 +1,5 @@
-import type { Category } from "@palette/api/garment-types";
-import { inspectOutfit } from "@palette/domain/outfit-rules";
+import type { Category } from "@few/api/garment-types";
+import { inspectOutfit } from "@few/domain/outfit-rules";
 import { expect, it } from "vitest";
 
 const garments = (...categories: Category[]) =>

@@ -28,7 +28,7 @@ function imports(file) {
 function localPath(file, spec) {
   if (spec.startsWith(".")) return path.resolve(path.dirname(file), spec);
   if (spec.startsWith("@/")) return path.resolve("apps/web/src", spec.slice(2));
-  if (spec.startsWith("@palette/")) {
+  if (spec.startsWith("@few/")) {
     const [, name, ...parts] = spec.split("/");
     return appNames.has(name)
       ? path.resolve("apps", name, ...parts)

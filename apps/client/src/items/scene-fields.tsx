@@ -1,4 +1,4 @@
-import { MAX_SCENE_NAME_LENGTH } from "@palette/api/item-contracts";
+import { MAX_SCENE_NAME_LENGTH } from "@few/api/item-contracts";
 import { Text, View } from "nsh";
 import { Action, Field, headerRole } from "../ui.tsx";
 import type { createItemScenes } from "./scenes.ts";

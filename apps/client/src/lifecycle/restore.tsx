@@ -1,4 +1,4 @@
-import type { RestoreResult } from "@palette/api/lifecycle";
+import type { RestoreResult } from "@few/api/lifecycle";
 import { signal, Text, View } from "nsh";
 import type { RestoreKind } from "../api.ts";
 import { Action, headerRole } from "../ui.tsx";

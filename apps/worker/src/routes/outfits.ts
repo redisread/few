@@ -1,5 +1,5 @@
-import { revisionInputSchema } from "@palette/api/item-contracts";
-import { favoriteSchema, outfitQuerySchema, saveOutfitSchema } from "@palette/api/outfit-contracts";
+import { revisionInputSchema } from "@few/api/item-contracts";
+import { favoriteSchema, outfitQuerySchema, saveOutfitSchema } from "@few/api/outfit-contracts";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { type AppEnv, HttpError, readJson } from "../http";

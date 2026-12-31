@@ -1,6 +1,6 @@
-import { categories, categoryLabels } from "@palette/api/garment-types";
-import type { OutfitItem } from "@palette/api/outfit-contracts";
-import { missingPartsText, type OutfitStatus } from "@palette/domain/outfit-rules";
+import { categories, categoryLabels } from "@few/api/garment-types";
+import type { OutfitItem } from "@few/api/outfit-contracts";
+import { missingPartsText, type OutfitStatus } from "@few/domain/outfit-rules";
 import { effect, Image, signal, Text, untracked, View } from "nsh";
 import type { Client } from "../api.ts";
 import { isAccountError } from "../owner.ts";

@@ -1,10 +1,10 @@
-import { type Category, type GarmentTypeId, garmentTypes } from "@palette/api/garment-types";
+import { type Category, type GarmentTypeId, garmentTypes } from "@few/api/garment-types";
 import {
   type TypeChangePlan,
   type TypeResolution,
   typeResolutionsSchema,
-} from "@palette/api/type-changes";
-import { inspectOutfit } from "@palette/domain/outfit-rules";
+} from "@few/api/type-changes";
+import { inspectOutfit } from "@few/domain/outfit-rules";
 import { type SQL, sql } from "drizzle-orm";
 import { prepared } from "../db/commit";
 import { HttpError } from "../http";

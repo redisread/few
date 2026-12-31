@@ -1,4 +1,4 @@
-import type { NamedEntity, RestoreResult } from "@palette/api/lifecycle";
+import type { NamedEntity, RestoreResult } from "@few/api/lifecycle";
 import { sql } from "drizzle-orm";
 import { commitWardrobeChange, prepared, RevisionConflict } from "../db/commit";
 import { HttpError } from "../http";

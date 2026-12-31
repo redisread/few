@@ -1,4 +1,4 @@
-import { MAX_IMAGE_BYTES } from "@palette/api/media";
+import { MAX_IMAGE_BYTES } from "@few/api/media";
 import { HttpError } from "../http";
 export async function readUploadBody(request: Request) {
   const reader = request.body?.getReader();

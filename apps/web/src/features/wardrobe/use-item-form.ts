@@ -1,6 +1,6 @@
-import type { Bootstrap, ItemDetail } from "@palette/api/item-contracts";
-import { type ItemInput, itemInputSchema } from "@palette/api/item-input";
-import type { TypeChangePlan } from "@palette/api/type-changes";
+import type { Bootstrap, ItemDetail } from "@few/api/item-contracts";
+import { type ItemInput, itemInputSchema } from "@few/api/item-input";
+import type { TypeChangePlan } from "@few/api/type-changes";
 import { type FormEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ApiError, api } from "../../lib/http";

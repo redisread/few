@@ -486,7 +486,7 @@
 - 用户确认iPhone优先、沿用品牌、在线独立窗口体验。补齐manifest与Apple/any/maskable不透明PNG；不新增依赖或Service Worker。安全区、键盘视口与断网保留输入归属apps/web。
 - 原实现新增回归4项失败（缺manifest/网络提示）；实现后PWA与响应式/稳定弹窗共20项通过。最终调整后6项PWA通过；pnpm check全部成功，包含78项Worker、类型/格式/架构/构建及部署dry-run。日志/tmp/palette-pwa-check.log、/tmp/palette-pwa-final-e2e.log。
 - 移除缩放保护的生产预览变异测试在data-keyboard断言失败；恢复后同项通过。日志/tmp/palette-pwa-mutation-valid.log、/tmp/palette-pwa-restored.log。此前开发模式变异被API mock拦截源码请求，未计为有效证据。iPhone模拟器安装与生产验收待完成。
-- PR #26初次Standards审查0问题；Spec发现个人页输入14px覆盖手机规则。新增计算字号回归先红后绿，提升移动端选择器优先级后账户/PWA共8项通过（/tmp/palette-pwa-font-red.log、/tmp/palette-pwa-review-e2e.log）。iPhone18Pro/iOS27模拟器Safari安装预览和主屏幕均显示绿色衣架及“衣谱”，独立运行待验收。
+- PR #26初次Standards审查0问题；Spec发现个人页输入14px覆盖手机规则。新增计算字号回归先红后绿，提升移动端选择器优先级后账户/PWA共8项通过（/tmp/palette-pwa-font-red.log、/tmp/palette-pwa-review-e2e.log）。iPhone18Pro/iOS27模拟器Safari安装预览和主屏幕均显示绿色衣架及“Few”，独立运行待验收。
 - 91bed7e复审Spec通过；Standards发现贴底筛选面板绕过通用安全区。补充34px底部安全区下按钮边界断言，原实现793px超过778px先红，增加面板安全区后8项回归通过（/tmp/palette-pwa-safe-red.log、/tmp/palette-pwa-safe-green.log）。
 - 最终ec36dfe经PR后新上下文Standards/Spec复审，两轴均0有效问题。iPhone18Pro/iOS27模拟器已安装本地PWA，主屏幕图标与名称正确；独立窗口启动、演示读取、软件键盘上方关闭/保存可见、正文手势滚动、关闭后导航恢复、横屏筛选按钮避开手势条均实测通过。截图/tmp/palette-pwa-iphone-keyboard.png、/tmp/palette-pwa-iphone-landscape.png。没有生产个人数据写入；实体设备与Android安装未验收。
 - 最终CI41281411443全部成功：78项Worker、50项浏览器测试，quality9m45s，Android22m48s。PR #26以预期HEAD守卫合并为caaf9727529c53ff4106989d7ad345ad54e50903，本地main已快进；日志/tmp/palette-pwa-ci.log。
@@ -552,7 +552,7 @@
 - pnpm check通过（78项Worker、类型/lint/架构/构建/部署dry-run）；PWA桌面和375px浏览器6项通过。日志 /tmp/palette-icons-check.log、/tmp/palette-icons-e2e.log。源/产物一致性与安全圆已验证。
 - 独立初审0有效问题，另解码ICO的16/32/48三帧长度偏移正确。Expo iOS prebuild成功；Release编译和CI原生构建尚在进行，未声称真机安装验收。
 - PR #31 固定c4b8022→8263652，PR后两路全新上下文Standards/Spec均0有效问题。CI41856848352运行中。
-- iOS Release构建成功（0错误3上游警告），已安装到iPhone18Pro/iOS27.0模拟器，衣橱正常打开；应用资源库实见新版满版绿色衣架，与旁边旧PWA的外白边形成对照。截图/tmp/palette-icons-native.png；新模拟器制品保存ignored apps/mobile/dist/delivery/brand-icons-20261104/Palette.app。Expo生成的iOS安装资源为RGB无alpha；不代表实体iPhone签名或Android视觉验收。
+- iOS Release构建成功（0错误3上游警告），已安装到iPhone18Pro/iOS27.0模拟器，衣橱正常打开；应用资源库实见新版满版绿色衣架，与旁边旧PWA的外白边形成对照。截图/tmp/palette-icons-native.png；新模拟器制品保存ignored apps/mobile/dist/delivery/brand-icons-20261104/Few.app。Expo生成的iOS安装资源为RGB无alpha；不代表实体iPhone签名或Android视觉验收。
 - 补充真实Safari流程（iPhone18Pro模拟器，本地构建5175）：登录品牌正常，分享→添加到主屏幕预览显示满版绿色新衣架，无外围白底。截图/tmp/palette-icons-pwa-preview.png；仅查看后退出，未新建本地PWA入口。此证据不是生产安装验收。
 - 最终CI41856848352全部成功：quality9m54s，Android24m1s；78项Worker、29项移动端、54项浏览器回归单轮通过。PR #31以预期8263652守卫合并为c41ec1d，main同步；Android内部APK已下载并校验ZIP完整性，SHA256及说明在ignored交付目录。
 - Cloudflare自动构建b795dde8-b80a-4199-bb80-59c1ba31fe95成功3m34s，对应c41ec1d；生产版本ca40d542-a924-4833-bc63-100996607f2b承接100%流量。线上7个图标/manifest文件逐字节匹配审查制品，HTML版本声明通过，记录/tmp/palette-icons-production.json、/tmp/palette-icons-deploy-after.json、/tmp/palette-icons-cloudflare-build.txt。
@@ -710,9 +710,9 @@
 
 - 基线为合并后的 main `beac687bef92`。在新 worktree 运行 `pnpm install --frozen-lockfile` 后，`nsh check apps/client`、`nsh test apps/client`、`nsh package apps/client --target web` 和 `node --test apps/client/tests/client.unit.mjs` 均通过。客户端单测初始为 29/29，后续 origin helper 回归为 30/30。
 - iOS 宿主通过 XcodeGen 生成两个构建配置。`Debug-Local` 编译条件固定为 `http://localhost:5191`，`Release-Production` 编译条件固定为 `https://palette.jiahongw.com`。配置值不接受运行时输入，Swift transport 仅接受编译期 origin 的 scheme、host、port，并拒绝 3xx 跳转和非 2xx 带 `Location` 的响应。登录成功响应允许 2xx 携带 Better Auth 的 `Location: /login?verified=1`，但不会跟随该响应跳转。Android Debug/Release 也使用构建期 origin/target，并同步拒绝 3xx 和非 2xx 带 `Location` 的响应。
-- `nsh package apps/client --target ios-simulator --out apps/client/native/ios/.local/nsh-simulator-package` 成功生成 NSH 0.11.0 standalone bundle。将其 `nsh/` bundle 放入自定义 XcodeGen 宿主后，`xcodebuild ... -configuration Debug-Local -sdk iphonesimulator ... build` 通过，安装到 `Palette NSH Local QA`（iPhone 18 Pro，iOS 27.0）并成功启动。模拟器画面显示自定义 Palette 宿主的会话检查状态。生成的 capabilities 包含 `palette.config`。
-- 生产真机包使用 `xcodebuild -project PaletteNative.xcodeproj -scheme PaletteNative -configuration Release-Production -destination 'generic/platform=iOS' -derivedDataPath .local/DerivedData CODE_SIGNING_ALLOWED=NO build`，成功产出 arm64 `PaletteNative.app`。随后手动打包为 `.local/PaletteNative-production-unsigned.ipa`，IPA 内为 `Payload/PaletteNative.app`，bundle identifier 为 `com.jiahongw.palette.nsh`，版本 `0.1.0`，build `1`，二进制为 `Mach-O 64-bit executable arm64`。该包保持未签名，未使用 `-exportArchive`。
-- iOS 资源包含非白色 Palette app icon、相机权限、照片读取权限和照片写入权限。重新生成图标的 2x/3x 像素尺寸后，`actool` 未报告尺寸警告。
+- `nsh package apps/client --target ios-simulator --out apps/client/native/ios/.local/nsh-simulator-package` 成功生成 NSH 0.11.0 standalone bundle。将其 `nsh/` bundle 放入自定义 XcodeGen 宿主后，`xcodebuild ... -configuration Debug-Local -sdk iphonesimulator ... build` 通过，安装到 `Few NSH Local QA`（iPhone 18 Pro，iOS 27.0）并成功启动。模拟器画面显示自定义 Few 宿主的会话检查状态。生成的 capabilities 包含 `palette.config`。
+- 生产真机包使用 `xcodebuild -project FewNative.xcodeproj -scheme FewNative -configuration Release-Production -destination 'generic/platform=iOS' -derivedDataPath .local/DerivedData CODE_SIGNING_ALLOWED=NO build`，成功产出 arm64 `FewNative.app`。随后手动打包为 `.local/FewNative-production-unsigned.ipa`，IPA 内为 `Payload/FewNative.app`，bundle identifier 为 `com.jiahongw.palette.nsh`，版本 `0.1.0`，build `1`，二进制为 `Mach-O 64-bit executable arm64`。该包保持未签名，未使用 `-exportArchive`。
+- iOS 资源包含非白色 Few app icon、相机权限、照片读取权限和照片写入权限。重新生成图标的 2x/3x 像素尺寸后，`actool` 未报告尺寸警告。
 - 生产只读冒烟通过：`curl --max-time 20 -fsS https://palette.jiahongw.com/api/health` 返回 HTTP 200 和 `{"status":"ok","service":"palette"}`。没有登录、注册、上传、创建、修改或删除任何生产数据。生产 iPhone 安装和签名由 Steve 后续处理。
 - 本机没有 Android SDK、`adb`、`gradle` 或 Android wrapper，因此未伪造 Android 构建结果。Android 改动已完成源码和资源检查，实际 Gradle 编译仍待具备 SDK 的环境。
 - 临时 simulator UI test 尝试在会话检查失败页面点击“重试退出”并断言登录页连接地址。第一次使用未正确签名的模拟器产物，Keychain 读取失败，未发出请求。随后 Steve 使用正常模拟器签名重新构建 `Release-Production` 并验证了生产只读请求，登录页正常显示 `连接地址：https://palette.jiahongw.com`、邮箱/密码表单和“登录”按钮。Debug-Local 本地 Worker 的 `/api/auth/get-session` 另有一次 HTTP 500，仍作为环境限制保留。连接地址逻辑和 2xx `Location` 登录响应行为已通过代码检查、单测和模拟器验证。
@@ -812,8 +812,8 @@
 ## 原生 HTTPS 会话 Cookie 兼容（任务 #14，2026-12-27）
 
 - 生产 HTTPS 登录响应使用 `__Secure-better-auth.session_token`，而原生 iOS/Android transport 只接受无前缀的 `better-auth.session_token`，导致服务端登录成功后客户端无法保存会话并进入「会话已锁定」。
-- iOS `PaletteTransport` 现在在 HTTPS 下接受两种会话 Cookie 名，在 HTTP 本地模式只接受无前缀名，并继续要求 `HttpOnly`。Android 使用同样的 origin 规则和 `HttpOnly` 检查，保留 Cookie value 的原始 percent-encoded 内容。
-- 新增 iOS `PaletteNativeTests` 覆盖本地 HTTP 无前缀、生产 HTTPS `__Secure-` 前缀、HTTP 拒绝 `__Secure-` 前缀和非 `HttpOnly` 拒绝。使用 `xcodebuild -project apps/client/native/ios/PaletteNative.xcodeproj -scheme PaletteNative -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -parallel-testing-enabled NO -only-testing:PaletteNativeTests test` 运行通过。
+- iOS `FewTransport` 现在在 HTTPS 下接受两种会话 Cookie 名，在 HTTP 本地模式只接受无前缀名，并继续要求 `HttpOnly`。Android 使用同样的 origin 规则和 `HttpOnly` 检查，保留 Cookie value 的原始 percent-encoded 内容。
+- 新增 iOS `FewNativeTests` 覆盖本地 HTTP 无前缀、生产 HTTPS `__Secure-` 前缀、HTTP 拒绝 `__Secure-` 前缀和非 `HttpOnly` 拒绝。使用 `xcodebuild -project apps/client/native/ios/FewNative.xcodeproj -scheme FewNative -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -parallel-testing-enabled NO -only-testing:FewNativeTests test` 运行通过。
 - Android 本机没有可用的 Gradle/JVM Android 测试环境，新增 `node --test scripts/native-cookie-contract.test.mjs` 作为可运行的源码协议检查，验证两端均包含 HTTPS 前缀、HTTP 本地兼容和 `HttpOnly` 约束。未伪造 Android 构建或真机结果。
 - `nsh check apps/client`、`nsh test apps/client`（1/1）、`node --test scripts/native-cookie-contract.test.mjs` 和 `git diff --check` 通过。完整 `pnpm check` 将在 PR 提交前运行。
 - 本批不使用频道中公开的账号密码，不部署、不写生产数据。

@@ -1,4 +1,4 @@
-import { logger } from "@palette/observability/server";
+import { logger } from "@few/observability/server";
 import { type SQL, sql } from "drizzle-orm";
 import { prepared } from "../db/commit";
 import { demoFixture } from "./fixture";

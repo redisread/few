@@ -1,5 +1,5 @@
-import { seasonLabels, seasons } from "@palette/api/garment-types";
-import type { ItemDetail, Scene } from "@palette/api/item-contracts";
+import { seasonLabels, seasons } from "@few/api/garment-types";
+import type { ItemDetail, Scene } from "@few/api/item-contracts";
 import { useState } from "react";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";

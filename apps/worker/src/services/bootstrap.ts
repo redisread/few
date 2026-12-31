@@ -1,6 +1,6 @@
-import { MAX_SCENES } from "@palette/api/item-contracts";
-import { scenes } from "@palette/db/schema/items";
-import { wardrobeRevisions } from "@palette/db/schema/revision";
+import { MAX_SCENES } from "@few/api/item-contracts";
+import { scenes } from "@few/db/schema/items";
+import { wardrobeRevisions } from "@few/db/schema/revision";
 import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { prepared } from "../db/commit";

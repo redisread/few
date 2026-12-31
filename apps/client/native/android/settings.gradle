@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PaletteNative"
+rootProject.name = "FewNative"
 include(":app")

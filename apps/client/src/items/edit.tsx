@@ -1,6 +1,6 @@
-import { mutationConflictCodes } from "@palette/api/http";
-import type { ItemDetail } from "@palette/api/item-contracts";
-import type { TypeChangePlan, TypeResolution } from "@palette/api/type-changes";
+import { mutationConflictCodes } from "@few/api/http";
+import type { ItemDetail } from "@few/api/item-contracts";
+import type { TypeChangePlan, TypeResolution } from "@few/api/type-changes";
 import { effect, signal, Text, untracked, View } from "nsh";
 import { ApiError, type Client } from "../api.ts";
 import { observeAndroidBack } from "../navigation.ts";

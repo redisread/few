@@ -4,8 +4,8 @@ import {
   garmentTypes,
   seasonLabels,
   seasons,
-} from "@palette/api/garment-types";
-import type { ItemList, ItemSummary, Scene } from "@palette/api/item-contracts";
+} from "@few/api/garment-types";
+import type { ItemList, ItemSummary, Scene } from "@few/api/item-contracts";
 import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/button";
 import {

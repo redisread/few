@@ -4,9 +4,9 @@ import {
   garmentTypes,
   seasonLabels,
   seasons,
-} from "@palette/api/garment-types";
-import { dispositionLabels, dispositions } from "@palette/api/lifecycle";
-import { type CountGroup, statsQuerySchema, type WardrobeStats } from "@palette/api/stats";
+} from "@few/api/garment-types";
+import { dispositionLabels, dispositions } from "@few/api/lifecycle";
+import { type CountGroup, statsQuerySchema, type WardrobeStats } from "@few/api/stats";
 import { useState } from "react";
 import { Link, type LoaderFunctionArgs, useLoaderData, useSearchParams } from "react-router";
 import { Button } from "../../components/ui/button";

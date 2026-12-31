@@ -1,8 +1,8 @@
-import { type Category, categoryLabels, garmentTypes } from "@palette/api/garment-types";
-import { mutationConflictCodes } from "@palette/api/http";
-import type { Scene } from "@palette/api/item-contracts";
-import { type OutfitItem, outfitInputSchema } from "@palette/api/outfit-contracts";
-import { inspectOutfit, outfitLimits } from "@palette/domain/outfit-rules";
+import { type Category, categoryLabels, garmentTypes } from "@few/api/garment-types";
+import { mutationConflictCodes } from "@few/api/http";
+import type { Scene } from "@few/api/item-contracts";
+import { type OutfitItem, outfitInputSchema } from "@few/api/outfit-contracts";
+import { inspectOutfit, outfitLimits } from "@few/domain/outfit-rules";
 import { effect, Image, Picker, signal, Text, View } from "nsh";
 import { ApiError } from "../api.ts";
 import { type CropDraft, PhotoCropDialog } from "../items/photo-crop-dialog.tsx";

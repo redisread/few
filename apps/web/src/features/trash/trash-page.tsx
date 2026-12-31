@@ -1,4 +1,4 @@
-import type { TrashBatches } from "@palette/api/lifecycle";
+import type { TrashBatches } from "@few/api/lifecycle";
 import { useState } from "react";
 import {
   Link,

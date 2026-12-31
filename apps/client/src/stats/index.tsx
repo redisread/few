@@ -4,9 +4,9 @@ import {
   garmentTypes,
   seasonLabels,
   seasons,
-} from "@palette/api/garment-types";
-import { dispositionLabels, dispositions } from "@palette/api/lifecycle";
-import { type StatsQuery, statsQuerySchema, type WardrobeStats } from "@palette/api/stats";
+} from "@few/api/garment-types";
+import { dispositionLabels, dispositions } from "@few/api/lifecycle";
+import { type StatsQuery, statsQuerySchema, type WardrobeStats } from "@few/api/stats";
 import { effect, signal, Text, untracked, View } from "nsh";
 import { observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client } from "../api.ts";

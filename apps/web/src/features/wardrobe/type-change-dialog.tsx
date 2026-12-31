@@ -1,7 +1,7 @@
-import { categoryLabels, garmentTypes } from "@palette/api/garment-types";
-import type { ItemInput } from "@palette/api/item-input";
-import type { TypeChangePlan, TypeResolution } from "@palette/api/type-changes";
-import { inspectOutfit } from "@palette/domain/outfit-rules";
+import { categoryLabels, garmentTypes } from "@few/api/garment-types";
+import type { ItemInput } from "@few/api/item-input";
+import type { TypeChangePlan, TypeResolution } from "@few/api/type-changes";
+import { inspectOutfit } from "@few/domain/outfit-rules";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Button } from "../../components/ui/button";

@@ -1,4 +1,4 @@
-import { profileSchema } from "@palette/api/profile";
+import { profileSchema } from "@few/api/profile";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createAuth } from "../auth";

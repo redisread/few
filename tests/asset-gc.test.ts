@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { itemInputSchema } from "@palette/api/item-input";
+import { itemInputSchema } from "@few/api/item-input";
 import { afterEach, expect, it, vi } from "vitest";
 import { initializeRevision } from "../apps/worker/src/db/commit";
 import { collectAssets } from "../apps/worker/src/services/asset-gc";

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { itemInputSchema } from "@palette/api/item-input";
+import { itemInputSchema } from "@few/api/item-input";
 import { chromium, expect } from "@playwright/test";
 import sharp from "sharp";
 import { serveWeb } from "../scripts/serve-web.mjs";
@@ -617,7 +617,7 @@ try {
   const oldWrite = await other.request.patch(
     `${localWebOrigin}${localApiPrefix}/api/items/${top.id}`,
     {
-      headers: { Origin: localWebOrigin, "X-Palette-Expected-Owner": owner },
+      headers: { Origin: localWebOrigin, "X-Few-Expected-Owner": owner },
       data: {
         revision: revisedOutfit.revision,
         item: { name: "被隔离的写入", typeId: "bottom_trousers" },

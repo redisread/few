@@ -1,4 +1,4 @@
-import { itemInputSchema } from "@palette/api/item-input";
+import { itemInputSchema } from "@few/api/item-input";
 import { describe, expect, it } from "vitest";
 
 describe("衣物录入边界", () => {

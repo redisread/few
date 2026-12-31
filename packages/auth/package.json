@@ -1,5 +1,5 @@
 {
-  "name": "@palette/auth",
+  "name": "@few/auth",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.16",
-    "@palette/db": "workspace:*",
+    "@few/db": "workspace:*",
     "better-auth": "1.7.16"
   }
 }

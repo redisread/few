@@ -1,6 +1,6 @@
-import { expectedOwnerHeader, mutationConflictCodes } from "@palette/api/http";
-import { scheduleJobs } from "@palette/jobs/server";
-import { logger } from "@palette/observability/server";
+import { expectedOwnerHeader, mutationConflictCodes } from "@few/api/http";
+import { scheduleJobs } from "@few/jobs/server";
+import { logger } from "@few/observability/server";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { createAuth } from "./auth";

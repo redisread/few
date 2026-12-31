@@ -1,5 +1,5 @@
-import { categories, categoryLabels, garmentTypes } from "@palette/api/garment-types";
-import type { Bootstrap, ItemDetail } from "@palette/api/item-contracts";
+import { categories, categoryLabels, garmentTypes } from "@few/api/garment-types";
+import type { Bootstrap, ItemDetail } from "@few/api/item-contracts";
 import { LoaderCircle, Save } from "lucide-react";
 import { useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";

@@ -1,5 +1,5 @@
 import XCTest
-@testable import PaletteNative
+@testable import FewNative
 
 final class FewTransportTests: XCTestCase {
     func testAcceptsUnprefixedCookieForLocalHttp() {

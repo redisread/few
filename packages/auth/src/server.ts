@@ -1,6 +1,6 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
-import { connectAuthDatabase } from "@palette/db/connection";
-import * as schema from "@palette/db/schema/auth";
+import { connectAuthDatabase } from "@few/db/connection";
+import * as schema from "@few/db/schema/auth";
 import { type BetterAuthOptions, betterAuth } from "better-auth";
 
 export function createAuthentication(

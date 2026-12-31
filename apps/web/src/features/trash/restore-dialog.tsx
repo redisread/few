@@ -1,4 +1,4 @@
-import type { RestoreResult } from "@palette/api/lifecycle";
+import type { RestoreResult } from "@few/api/lifecycle";
 import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../components/ui/dialog";

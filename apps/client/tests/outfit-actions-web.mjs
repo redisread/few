@@ -261,7 +261,7 @@ try {
   assert.equal((await context.request.get(photoURL)).status(), 404);
   assert.ok(owner, "outfit writes carry the expected-account condition");
   const wrongOwner = await context.request.post(copyURL, {
-    headers: { Origin: origin, "X-Palette-Expected-Owner": owner },
+    headers: { Origin: origin, "X-Few-Expected-Owner": owner },
     data: { revision: original.revision },
   });
   assert.equal(wrongOwner.status(), 401);

@@ -6,7 +6,7 @@
 
 - [x] README、AGENTS、架构规则、技术方案和产品决策明确单 Worker 边界：静态资源与 Hono API 由同一 Worker 托管；浏览器走同源 HTTP；内部 adapter/binding/RPC 不暴露给浏览器。
 - [x] 明确当前移动端为 NSH iOS/Android 原生宿主，Expo 已删除；Tauri 未实现/冻结；移动端通过公开 API 契约访问服务，tRPC 仍作为候选协议评估。
-- [x] 清理文档中把旧 Palette 品牌、旧部署目标或未实现能力写成当前事实的描述。
+- [x] 清理文档中把旧 Few 品牌、旧部署目标或未实现能力写成当前事实的描述。
 - [x] Expo 清理合并后复核文档与验证记录，当前架构状态与源码一致。
 
 ## 1 数据库连接（中）
@@ -88,7 +88,7 @@
 
 ## 历史记录：Expo 第一步（已删除）
 归属 apps/mobile；消费者 iOS/Android，根工具仅增加移动端验证入口。此次无认证/API/生产数据写入，不新增共享包。原生路由、StyleSheet 主题与本地示例页面；后续依次接入认证、衣物读取、拍照添加。
-- [x] 创建最小 Expo Router 应用与衣谱风格首页、示例详情，明确本地示例状态。
+- [x] 创建最小 Expo Router 应用与Few风格首页、示例详情，明确本地示例状态。
 - [x] 独立原生类型环境、工作区依赖、架构检查及运行指南。
 - [x] iOS/Android 打包、iOS 模拟器体验、现有 Web 检查；Android 原生与真机未验收，限制见 evidence。
 - [x] 独立审查、PR 后 code-review、最终 CI 通过；PR #20 自动合并，Cloudflare 发布与线上只读验收通过。

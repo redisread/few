@@ -1,6 +1,6 @@
-import { categories, categoryLabels, garmentTypes } from "@palette/api/garment-types";
-import type { OutfitDetail } from "@palette/api/outfit-contracts";
-import { inspectOutfit, missingPartsText } from "@palette/domain/outfit-rules";
+import { categories, categoryLabels, garmentTypes } from "@few/api/garment-types";
+import type { OutfitDetail } from "@few/api/outfit-contracts";
+import { inspectOutfit, missingPartsText } from "@few/domain/outfit-rules";
 import { Copy, Pencil, Star } from "lucide-react";
 import { useState } from "react";
 import {

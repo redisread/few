@@ -1,6 +1,6 @@
-import { categoryLabels } from "@palette/api/garment-types";
-import type { TypeChangePlan } from "@palette/api/type-changes";
-import { inspectOutfit } from "@palette/domain/outfit-rules";
+import { categoryLabels } from "@few/api/garment-types";
+import type { TypeChangePlan } from "@few/api/type-changes";
+import { inspectOutfit } from "@few/domain/outfit-rules";
 import { Text, View } from "nsh";
 import { OutfitStatusText } from "../outfits/presentation.tsx";
 import { Action, Feedback, headerRole } from "../ui.tsx";

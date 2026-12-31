@@ -1,5 +1,5 @@
-import { type Category, categories, categoryLabels } from "@palette/api/garment-types";
-import type { OutfitStatus } from "@palette/api/outfit-status";
+import { type Category, categories, categoryLabels } from "@few/api/garment-types";
+import type { OutfitStatus } from "@few/api/outfit-status";
 
 export const completeGroups: readonly (readonly Category[])[] = [
   ["top", "bottom", "shoes"],
@@ -12,7 +12,7 @@ export const outfitLimits: Partial<Record<Category, number>> = {
   shoes: 1,
 };
 
-export type { OutfitStatus } from "@palette/api/outfit-status";
+export type { OutfitStatus } from "@few/api/outfit-status";
 
 export function inspectOutfit(
   items: readonly { id: string; category: Category; cleared?: boolean }[],

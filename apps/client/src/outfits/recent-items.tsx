@@ -1,4 +1,4 @@
-import { type Category, categories, categoryLabels } from "@palette/api/garment-types";
+import { type Category, categories, categoryLabels } from "@few/api/garment-types";
 import { effect, Scroll, signal, Text, untracked, View } from "nsh";
 import { isAccountError } from "../owner.ts";
 import { Action, Feedback, headerRole } from "../ui.tsx";

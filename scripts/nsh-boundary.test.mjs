@@ -7,7 +7,7 @@ import test from "node:test";
 
 for (const [spec, error] of [
   ["../../worker/src/auth.js", /Server code reachable from client/],
-  ["@palette/db/schema", /Server package reachable from client/],
+  ["@few/db/schema", /Server package reachable from client/],
 ]) {
   test(`NSH rejects a server import through a JavaScript dependency: ${spec}`, () => {
     const root = mkdtempSync(path.join(tmpdir(), "palette-nsh-boundary-"));

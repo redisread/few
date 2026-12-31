@@ -1,5 +1,5 @@
-import { seasons } from "@palette/api/garment-types";
-import type { ItemList, ItemQuery, ItemSummary } from "@palette/api/item-contracts";
+import { seasons } from "@few/api/garment-types";
+import type { ItemList, ItemQuery, ItemSummary } from "@few/api/item-contracts";
 import { type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import { prepared } from "../db/commit";

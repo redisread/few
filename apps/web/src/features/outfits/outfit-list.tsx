@@ -1,5 +1,5 @@
-import type { OutfitList } from "@palette/api/outfit-contracts";
-import { inspectOutfit, missingPartsText } from "@palette/domain/outfit-rules";
+import type { OutfitList } from "@few/api/outfit-contracts";
+import { inspectOutfit, missingPartsText } from "@few/domain/outfit-rules";
 import { Plus, Star } from "lucide-react";
 import {
   Link,

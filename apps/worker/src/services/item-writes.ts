@@ -1,4 +1,4 @@
-import type { ItemInput } from "@palette/api/item-input";
+import type { ItemInput } from "@few/api/item-input";
 import { type SQL, sql } from "drizzle-orm";
 import { prepared } from "../db/commit";
 import { HttpError } from "../http";

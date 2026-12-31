@@ -1,6 +1,6 @@
-import { categoryLabels, garmentTypes, seasonLabels } from "@palette/api/garment-types";
-import type { Scene } from "@palette/api/item-contracts";
-import { type ClearanceEntry, dispositionLabels } from "@palette/api/lifecycle";
+import { categoryLabels, garmentTypes, seasonLabels } from "@few/api/garment-types";
+import type { Scene } from "@few/api/item-contracts";
+import { type ClearanceEntry, dispositionLabels } from "@few/api/lifecycle";
 import { effect, Image, List, signal, Text, UrlScheme, untracked, View } from "nsh";
 import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";

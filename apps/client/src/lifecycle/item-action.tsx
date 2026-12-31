@@ -3,7 +3,7 @@ import {
   dispositionLabels,
   dispositions,
   type ItemImpact,
-} from "@palette/api/lifecycle";
+} from "@few/api/lifecycle";
 import { signal, Text, View } from "nsh";
 import { DateField } from "../date-field.tsx";
 import { todayCalendarDate } from "../date-format.ts";

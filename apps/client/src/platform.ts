@@ -1,4 +1,4 @@
-import { expectedOwnerHeader } from "@palette/api/http";
+import { expectedOwnerHeader } from "@few/api/http";
 import { host, platform, UrlScheme } from "nsh";
 import { originFromAddress } from "./connection-origin.ts";
 import { type CropSettings, defaultCrop } from "./photo-crop.ts";
@@ -38,7 +38,7 @@ export async function send(path: string, init: RequestInit): Promise<Response> {
     const prefix = webPrefix();
     if (prefix === null) throw new Error("当前网页没有配置衣橱连接");
     const headers = new Headers(init.headers);
-    if (!prefix) headers.set("X-Palette-Web-Client", "nsh");
+    if (!prefix) headers.set("X-Few-Web-Client", "nsh");
     return fetch(prefix + path, { ...init, headers, credentials: "same-origin" });
   }
   init.signal?.throwIfAborted();

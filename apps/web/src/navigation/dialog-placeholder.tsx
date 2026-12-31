@@ -1,4 +1,4 @@
-import type { ItemSummary } from "@palette/api/item-contracts";
+import type { ItemSummary } from "@few/api/item-contracts";
 import { assetUrl } from "../features/media/upload-image";
 import type { DialogPresentation } from "./route-dialog";
 
