@@ -35,10 +35,22 @@ app.all("/api/auth/*", async (c) => {
       503,
     );
   }
+  if (c.req.path === "/api/auth/sign-out" && response.ok) {
+    const headers = new Headers(response.headers);
+    headers.set("Clear-Site-Data", '"cache"');
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
   return response;
 });
 app.get("/api/me", async (c) => {
-  const session = await createAuth(c.env).auth.api.getSession({ headers: c.req.raw.headers });
+  const session = await createAuth(c.env).auth.api.getSession({
+    headers: c.req.raw.headers,
+    query: { disableCookieCache: true },
+  });
   if (!session) return c.json({ error: "UNAUTHORIZED", message: "请先登录" }, 401);
   if (!session.user.emailVerified) {
     return c.json({ error: "EMAIL_UNVERIFIED", message: "请先验证邮箱" }, 403);

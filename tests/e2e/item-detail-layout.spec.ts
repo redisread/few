@@ -35,7 +35,12 @@ test("详情隐藏空信息但区分未知价格与零元，操作保持直达",
               ? { outfits: [] }
               : path === "/api/items"
                 ? { items: [item], totalCount: 1, currentCount: 1, revision: 0 }
-                : { revision: 0, scenes: [{ id: "work", name: "正式办公与长途商务出差场景" }] },
+                : {
+                    user: { id: "layout", name: "Test", email: "layout@example.com" },
+                    isDemo: false,
+                    revision: 0,
+                    scenes: [{ id: "work", name: "正式办公与长途商务出差场景" }],
+                  },
     });
   });
   await page.goto("/items/layout");

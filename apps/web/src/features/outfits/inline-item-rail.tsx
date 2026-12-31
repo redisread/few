@@ -40,7 +40,7 @@ export function InlineItemRail({
         >
           <span>
             {item.imageId ? (
-              <img src={assetUrl(item.imageId)} alt="" loading="lazy" />
+              <img src={assetUrl(item.imageId)} alt="" decoding="async" loading="lazy" />
             ) : (
               <GarmentPlaceholder
                 category={item.category}

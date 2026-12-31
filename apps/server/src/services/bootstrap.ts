@@ -7,11 +7,8 @@ import { prepared } from "../db/commit";
 import { HttpError } from "../http";
 
 export async function bootstrap(db: D1Database, userId: string) {
-  const existing = await db
-    .prepare("SELECT user_id FROM wardrobe_revisions WHERE user_id=?")
-    .bind(userId)
-    .first();
-  if (existing) return readWardrobe(db, userId);
+  const initial = await readWardrobeSnapshot(db, userId);
+  if (initial.initialized) return { revision: initial.revision, scenes: initial.scenes };
   const now = Date.now();
   const presets = ["上班", "周末", "运动", "居家"];
   // 只有初次初始化会创建预设。唯一约束令网络重试和并发初始化幂等。
@@ -31,7 +28,7 @@ export async function bootstrap(db: D1Database, userId: string) {
   return readWardrobe(db, userId);
 }
 
-export async function readWardrobe(db: D1Database, userId: string) {
+async function readWardrobeSnapshot(db: D1Database, userId: string) {
   const orm = drizzle(db);
   const [versions, labels] = await orm.batch([
     orm
@@ -46,5 +43,14 @@ export async function readWardrobe(db: D1Database, userId: string) {
       .limit(MAX_SCENES + 1),
   ]);
   if (labels.length > MAX_SCENES) throw new HttpError(500, "场景数据超过容量，请联系支持。");
-  return { revision: versions[0]?.revision ?? 0, scenes: labels };
+  return {
+    initialized: versions.length > 0,
+    revision: versions[0]?.revision ?? 0,
+    scenes: labels,
+  };
+}
+
+export async function readWardrobe(db: D1Database, userId: string) {
+  const { revision, scenes: labels } = await readWardrobeSnapshot(db, userId);
+  return { revision, scenes: labels };
 }

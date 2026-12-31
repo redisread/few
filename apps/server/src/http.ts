@@ -1,6 +1,14 @@
 import type { Context } from "hono";
 import type { z } from "zod";
-export type AppEnv = { Bindings: Env; Variables: { userId: string; requestId: string } };
+export type SessionUser = {
+  id: string;
+  name: string;
+  email: string;
+};
+export type AppEnv = {
+  Bindings: Env;
+  Variables: { userId: string; user: SessionUser; requestId: string };
+};
 export class HttpError extends Error {
   constructor(
     public readonly status: 400 | 403 | 404 | 409 | 413 | 422 | 429 | 500,

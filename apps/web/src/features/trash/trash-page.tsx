@@ -53,7 +53,12 @@ export function Component() {
               {batch.entries.map((entry) => (
                 <article className="history-row" key={entry.deletionId}>
                   {entry.imageId ? (
-                    <img className="history-thumb" src={assetUrl(entry.imageId)} alt="" />
+                    <img
+                      className="history-thumb"
+                      src={assetUrl(entry.imageId)}
+                      alt=""
+                      decoding="async"
+                    />
                   ) : (
                     <span className="history-thumb history-placeholder">
                       {entry.kind === "item" ? "衣物" : "穿搭"}

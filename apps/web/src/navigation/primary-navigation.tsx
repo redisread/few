@@ -1,5 +1,6 @@
 import { ChartNoAxesCombined, Layers, Shirt, UserRound } from "lucide-react";
-import { LayoutGroup, MotionConfig, motion } from "motion/react";
+import { LayoutGroup, MotionConfig } from "motion/react";
+import * as m from "motion/react-m";
 import { useId } from "react";
 import { Link, matchPath, useLocation, useNavigation } from "react-router";
 
@@ -28,7 +29,7 @@ export function PrimaryNavigation() {
   return (
     <MotionConfig reducedMotion="user">
       <LayoutGroup id={groupId}>
-        <motion.nav layoutRoot className="app-navigation" aria-label="主要导航">
+        <m.nav layoutRoot className="app-navigation" aria-label="主要导航">
           {tabs.map(({ path, label, icon: Icon }) => (
             <Link
               key={path}
@@ -37,7 +38,7 @@ export function PrimaryNavigation() {
               aria-current={current === path ? "page" : undefined}
             >
               {selected === path && (
-                <motion.span
+                <m.span
                   layoutId="active-pill"
                   className="nav-pill"
                   initial={false}
@@ -52,7 +53,7 @@ export function PrimaryNavigation() {
               </span>
             </Link>
           ))}
-        </motion.nav>
+        </m.nav>
       </LayoutGroup>
     </MotionConfig>
   );

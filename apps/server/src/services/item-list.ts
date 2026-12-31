@@ -53,8 +53,14 @@ export async function listItems(
     predicates.push(
       sql`EXISTS(SELECT 1 FROM item_scenes s WHERE s.user_id=i.user_id AND s.item_id=i.id AND s.scene_id=${query.scene})`,
     );
+  const isFiltered = Boolean(
+    query.q || query.category || query.type || query.season || query.scene,
+  );
   const filtered = sql.join([...predicates], sql` AND `);
   if (query.cursor) predicates.push(cursorCondition(query.cursor));
+  const totalsQuery = isFiltered
+    ? sql`SELECT (SELECT COUNT(*) FROM items i JOIN garment_types t ON t.id=i.type_id WHERE ${active}) AS currentCount, (SELECT COUNT(*) FROM items i JOIN garment_types t ON t.id=i.type_id WHERE ${filtered}) AS totalCount`
+    : sql`SELECT COUNT(*) AS currentCount FROM items i WHERE ${active}`;
   const [rows, version, totals] = await db.batch<Record<string, unknown>>([
     prepared(
       db,
@@ -62,10 +68,7 @@ export async function listItems(
       FROM items i JOIN garment_types t ON t.id=i.type_id WHERE ${sql.join(predicates, sql` AND `)} ORDER BY i.updated_at DESC,i.id ASC LIMIT ${query.limit + 1}`,
     ),
     prepared(db, sql`SELECT revision FROM wardrobe_revisions WHERE user_id=${userId}`),
-    prepared(
-      db,
-      sql`SELECT (SELECT COUNT(*) FROM items i JOIN garment_types t ON t.id=i.type_id WHERE ${active}) AS currentCount, (SELECT COUNT(*) FROM items i JOIN garment_types t ON t.id=i.type_id WHERE ${filtered}) AS totalCount`,
-    ),
+    prepared(db, totalsQuery),
   ]);
   if (!rows || !version || !totals) throw new Error("衣物列表快照不完整");
   const found = (rows.results as (ItemSummary & { seasons: string; sceneIds: string })[]).map(
@@ -77,10 +80,12 @@ export async function listItems(
   );
   const visible = found.slice(0, query.limit);
   const last = visible.at(-1);
+  const currentCount = Number(totals?.results[0]?.currentCount ?? 0);
+  const totalCount = isFiltered ? Number(totals?.results[0]?.totalCount ?? 0) : currentCount;
   return {
     items: visible,
-    totalCount: Number(totals?.results[0]?.totalCount ?? 0),
-    currentCount: Number(totals?.results[0]?.currentCount ?? 0),
+    totalCount,
+    currentCount,
     revision: Number(version?.results[0]?.revision ?? 0),
     nextCursor:
       found.length > query.limit && last ? btoa(JSON.stringify([last.updatedAt, last.id])) : null,

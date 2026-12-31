@@ -85,7 +85,12 @@ export function ItemDetailPage() {
           <div className="item-detail-media">
             <div className="garment-art detail-art">
               {imageId ? (
-                <img className="garment-photo" src={assetUrl(imageId)} alt={item.name} />
+                <img
+                  className="garment-photo"
+                  src={assetUrl(imageId)}
+                  alt={item.name}
+                  decoding="async"
+                />
               ) : (
                 <GarmentPlaceholder
                   category={type?.category ?? "top"}
@@ -105,7 +110,7 @@ export function ItemDetailPage() {
                   aria-pressed={index === selected}
                   onClick={() => setSelected(index)}
                 >
-                  <img src={assetUrl(id)} alt="" />
+                  <img src={assetUrl(id)} alt="" decoding="async" />
                 </button>
               ))}
             </div>

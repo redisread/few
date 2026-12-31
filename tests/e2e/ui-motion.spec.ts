@@ -6,7 +6,14 @@ test("导航等待保留内容、键盘跳转与减少动态效果", async ({ pa
     route.fulfill({ json: { user: { name: "W".repeat(100), email: "ui@example.com" } } }),
   );
   await page.route("**/api/bootstrap", (route) =>
-    route.fulfill({ json: { revision: 0, scenes: [] } }),
+    route.fulfill({
+      json: {
+        user: { id: "ui", name: "W".repeat(100), email: "ui@example.com" },
+        isDemo: false,
+        revision: 0,
+        scenes: [],
+      },
+    }),
   );
   await page.route("**/api/items*", (route) =>
     route.fulfill({ json: { items: [], revision: 0, nextCursor: null } }),

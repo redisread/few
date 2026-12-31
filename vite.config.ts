@@ -6,7 +6,26 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   root: "apps/web",
-  build: { outDir: "../../dist", emptyOutDir: true },
+  build: {
+    outDir: "../../dist",
+    emptyOutDir: true,
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (
+            id.includes("node_modules/react/") ||
+            id.includes("node_modules/react-dom/") ||
+            id.includes("node_modules/react-router/")
+          ) {
+            return "vendor-react";
+          }
+          if (id.includes("node_modules/motion/")) {
+            return "vendor-motion";
+          }
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),

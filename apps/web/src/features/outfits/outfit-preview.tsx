@@ -36,6 +36,7 @@ export function OutfitPreview({
                   <img
                     src={assetUrl(slot.items[0].imageId)}
                     alt={slot.items[0].name}
+                    decoding="async"
                     loading="lazy"
                   />
                 ) : (

@@ -39,7 +39,12 @@ test("清理删除用途与实际影响清晰，零关联不显示失效提示",
               ? { item }
               : path === "/api/items"
                 ? { items: [item], totalCount: 1, currentCount: 1, revision: 0 }
-                : { revision: 0, scenes: [] },
+                : {
+                    user: { id: "hint", name: "Test", email: "hint@example.com" },
+                    isDemo: false,
+                    revision: 0,
+                    scenes: [],
+                  },
     });
   });
   await page.goto("/items/hint");

@@ -3,7 +3,13 @@ import { createMiddleware } from "hono/factory";
 import { createAuth } from "../auth";
 import { type AppEnv, HttpError } from "../http";
 export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
-  const session = await createAuth(c.env).auth.api.getSession({ headers: c.req.raw.headers });
+  const isSafeRead =
+    ["GET", "HEAD"].includes(c.req.method) ||
+    (c.req.method === "POST" && c.req.path === "/api/bootstrap");
+  const session = await createAuth(c.env).auth.api.getSession({
+    headers: c.req.raw.headers,
+    ...(isSafeRead ? {} : { query: { disableCookieCache: true } }),
+  });
   if (!session) return c.json({ message: "请先登录", requestId: c.get("requestId") }, 401);
   if (!session.user.emailVerified)
     return c.json({ message: "请先验证邮箱", requestId: c.get("requestId") }, 403);
@@ -20,5 +26,10 @@ export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
     );
   }
   c.set("userId", session.user.id);
+  c.set("user", {
+    id: session.user.id,
+    name: session.user.name,
+    email: session.user.email,
+  });
   await next();
 });

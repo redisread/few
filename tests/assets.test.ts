@@ -20,7 +20,11 @@ it("并行上传只认领一次，私有读取，ready 文件不能覆盖", asyn
   ]);
   expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
   const response = await readAsset(env, userId, slot.id);
-  expect(response.headers.get("cache-control")).toBe("private, no-cache");
+  expect(response.headers.get("cache-control")).toBe(
+    "private, max-age=3600, stale-while-revalidate=60",
+  );
+  expect(response.headers.get("vary")).toBe("Cookie");
+  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(imageBytes());
   await expect(readAsset(env, await owner(), slot.id)).rejects.toThrow("图片不存在");
   await expect(uploadAsset(env, userId, slot.id, async () => imageBytes())).rejects.toThrow("槽位");

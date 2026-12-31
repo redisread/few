@@ -92,7 +92,12 @@ export function Component() {
       </div>
       <OutfitPreview items={outfit.items} />
       {outfit.imageId && (
-        <img className="detail-outfit-cover" src={assetUrl(outfit.imageId)} alt="穿搭效果图" />
+        <img
+          className="detail-outfit-cover"
+          src={assetUrl(outfit.imageId)}
+          alt="穿搭效果图"
+          decoding="async"
+        />
       )}
       {error && (
         <p role="alert" className="feedback-error">
@@ -148,7 +153,7 @@ export function Component() {
                 >
                   <span className="member-thumb">
                     {item.imageId ? (
-                      <img src={assetUrl(item.imageId)} alt="" />
+                      <img src={assetUrl(item.imageId)} alt="" decoding="async" />
                     ) : (
                       <GarmentPlaceholder
                         category={item.category}

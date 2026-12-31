@@ -55,7 +55,12 @@ for (const manual of [false, true]) {
               ? { item }
               : path.endsWith("/items")
                 ? { items: [item], revision: 0, nextCursor: null, totalCount: 1, currentCount: 1 }
-                : { revision: 0, scenes: [] };
+                : {
+                    user: { id: "ui", name: "UI", email: "ui@example.com" },
+                    isDemo: false,
+                    revision: 0,
+                    scenes: [],
+                  };
       await route.fulfill({ json: body });
     });
     await page.goto("/?q=衬衫");

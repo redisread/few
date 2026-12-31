@@ -9,6 +9,7 @@ import { clearanceQuerySchema, clearanceSchema, deleteItemSchema } from "@few/ap
 import { typeChangeQuerySchema, updateItemSchema } from "@few/api/type-changes";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { isDemoUser } from "../demo/identity";
 import { type AppEnv, HttpError, readJson } from "../http";
 import { requireUser } from "../middleware/require-user";
 import { bootstrap, readWardrobe } from "../services/bootstrap";
@@ -33,7 +34,12 @@ for (const path of ["/bootstrap", "/items", "/items/*", "/scenes", "/clearances"
   wardrobe.use(path, requireUser);
 }
 wardrobe.post("/bootstrap", async (c) =>
-  c.json({ ...(await bootstrap(c.env.DB, c.get("userId"))), requestId: c.get("requestId") }),
+  c.json({
+    ...(await bootstrap(c.env.DB, c.get("userId"))),
+    user: c.get("user"),
+    isDemo: isDemoUser(c.get("userId")),
+    requestId: c.get("requestId"),
+  }),
 );
 wardrobe.get("/scenes", async (c) =>
   c.json({ ...(await readWardrobe(c.env.DB, c.get("userId"))), requestId: c.get("requestId") }),
