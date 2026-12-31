@@ -378,7 +378,8 @@ test("uses the preview revision and pins the owner for lifecycle mutations", asy
       [`/api/trash/batch/${secondId}/restore`, "POST", { revision: 10 }],
     ],
   );
-  for (const request of requests) assert.equal(request[3].get("X-Palette-Expected-Owner"), "owner-one");
+  for (const request of requests)
+    assert.equal(request[3].get("X-Palette-Expected-Owner"), "owner-one");
 });
 
 test("filters only clearance statistics with validated dates for the current account", async () => {
