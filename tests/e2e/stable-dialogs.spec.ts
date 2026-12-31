@@ -57,7 +57,12 @@ for (const path of [
                   ? { outfit }
                   : url.endsWith("/impact")
                     ? { outfits: [] }
-                    : { revision: 0, scenes: [] };
+                    : {
+                        user: { id: "stable", name: "Test", email: "test@example.com" },
+                        isDemo: false,
+                        revision: 0,
+                        scenes: [],
+                      };
       await route.fulfill({ json });
     });
     await page.goto(path);

@@ -1,11 +1,11 @@
 import { ArrowUpRight, Shirt, Sparkles } from "lucide-react";
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <motion.div
+    <m.div
       className="auth-page"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -22,13 +22,13 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           用已有的衣服，搭出自己的风格。
         </span>
       </header>
-      <motion.main
+      <m.main
         className="auth-main"
         initial="hidden"
         animate="show"
         variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08 } } }}
       >
-        <motion.section
+        <m.section
           className="auth-story"
           aria-label="Few 极简衣橱介绍"
           variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0 } }}
@@ -79,8 +79,8 @@ export function AuthLayout({ children }: { children: ReactNode }) {
               <ArrowUpRight size={24} />
             </div>
           </div>
-        </motion.section>
-        <motion.section
+        </m.section>
+        <m.section
           className="auth-panel"
           variants={{
             hidden: { opacity: 0, y: 24, scale: 0.985 },
@@ -89,9 +89,9 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           transition={{ duration: 0.6, delay: 0.08, ease: "easeOut" }}
         >
           {children}
-        </motion.section>
-      </motion.main>
+        </m.section>
+      </m.main>
       <footer className="auth-footer">属于你的私人衣橱 · 为每一天留一点搭配灵感</footer>
-    </motion.div>
+    </m.div>
   );
 }

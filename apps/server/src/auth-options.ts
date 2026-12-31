@@ -11,5 +11,11 @@ export const authOptions = {
     revokeSessionsOnPasswordReset: true,
   },
   emailVerification: { sendOnSignUp: true, sendOnSignIn: true },
+  session: {
+    cookieCache: {
+      enabled: true,
+      maxAge: 300,
+    },
+  },
   rateLimit: { enabled: true, storage: "database", window: 60, max: 30 },
 } satisfies BetterAuthOptions;

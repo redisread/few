@@ -86,7 +86,7 @@ describe("真实 Workers/D1 邮箱密码认证", () => {
       (await authRequest("sign-in/email", { email, password: resetBody.newPassword })).status,
     ).toBe(200);
     const session = await app.request(
-      `${origin}/api/auth/get-session`,
+      `${origin}/api/auth/get-session?disableCookieCache=true`,
       { headers: { cookie } },
       env,
     );
@@ -140,9 +140,14 @@ describe("真实 Workers/D1 邮箱密码认证", () => {
       env,
     );
     expect(await session.json()).toMatchObject({ user: { email, emailVerified: true } });
-    expect((await authRequest("sign-out", {}, cookie)).status).toBe(200);
+    const signOutResponse = await authRequest("sign-out", {}, cookie);
+    expect(signOutResponse.status).toBe(200);
+    expect(signOutResponse.headers.get("clear-site-data")).toBe('"cache"');
+    const clearedCookies = signOutResponse.headers.getSetCookie().join("\n");
+    expect(clearedCookies).toContain("session_token=;");
+    expect(clearedCookies).toContain("session_data=;");
     const signedOut = await app.request(
-      `${origin}/api/auth/get-session`,
+      `${origin}/api/auth/get-session?disableCookieCache=true`,
       { headers: { cookie } },
       env,
     );

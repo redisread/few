@@ -7,7 +7,14 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       route.fulfill({ json: { user: { name: "导航测试", email: "nav@example.com" } } }),
     );
     await page.route("**/api/bootstrap", (route) =>
-      route.fulfill({ json: { revision: 0, scenes: [] } }),
+      route.fulfill({
+        json: {
+          user: { id: "nav", name: "导航测试", email: "nav@example.com" },
+          isDemo: false,
+          revision: 0,
+          scenes: [],
+        },
+      }),
     );
     await page.route("**/api/items*", (route) =>
       route.fulfill({ json: { items: [], revision: 0, nextCursor: null } }),

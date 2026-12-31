@@ -94,7 +94,12 @@ test("可见视口缩小时保留弹窗操作，缩放不误判键盘，深链�
           ? { user: { id: "pwa", name: "PWA", email: "pwa@example.com" } }
           : path === "/api/items"
             ? { items: [], totalCount: 0, currentCount: 0, revision: 0 }
-            : { revision: 0, scenes: [] },
+            : {
+                user: { id: "pwa", name: "PWA", email: "pwa@example.com" },
+                isDemo: false,
+                revision: 0,
+                scenes: [],
+              },
     });
   });
   await page.goto("/items/new");

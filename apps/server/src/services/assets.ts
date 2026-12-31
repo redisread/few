@@ -84,7 +84,7 @@ export async function readAsset(
   const metadata = ifNoneMatch ? await createR2Storage(env.BUCKET).head(asset.object_key) : null;
   if (ifNoneMatch && !metadata) throw new HttpError(404, "图片暂时无法读取");
   const cacheHeaders = {
-    "Cache-Control": "private, no-cache",
+    "Cache-Control": "private, max-age=3600, stale-while-revalidate=60",
     Vary: "Cookie",
     "X-Content-Type-Options": "nosniff",
   };

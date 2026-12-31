@@ -13,12 +13,13 @@ export async function authenticated<T>(operation: () => Promise<T>) {
 }
 export async function appLoader() {
   return authenticated(async () => {
-    const { user, isDemo } = await api<{
-      user: { id: string; name: string; email: string };
-      isDemo: boolean;
-    }>("/me");
-    setCacheOwner(user.id);
-    const wardrobe = await api<Bootstrap>("/bootstrap", { method: "POST", body: "{}" });
-    return { user, isDemo, ...wardrobe };
+    const data = await api<
+      Bootstrap & {
+        user: { id: string; name: string; email: string };
+        isDemo: boolean;
+      }
+    >("/bootstrap", { method: "POST", body: "{}" });
+    setCacheOwner(data.user.id);
+    return data;
   });
 }

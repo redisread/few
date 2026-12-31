@@ -42,7 +42,12 @@ test("慢详情立即显示可关闭弹窗，返回不重读列表，详情与�
             ? { outfits: [] }
             : path === "/api/items/responsive"
               ? { item }
-              : { revision: 0, scenes: [] };
+              : {
+                  user: { id: "test", name: "Test", email: "test@example.com" },
+                  isDemo: false,
+                  revision: 0,
+                  scenes: [],
+                };
     await route.fulfill({ json });
   });
   await page.goto("/");
@@ -90,7 +95,7 @@ test("其他标签页切换账号后不复用原账号缓存", async ({ page, co
         ? { items: [item], totalCount: 1, currentCount: 1, revision: 0 }
         : path === "/api/me" || path.includes("/auth/")
           ? { user, token: "test-only" }
-          : { revision: 0, scenes: [] };
+          : { user, isDemo: false, revision: 0, scenes: [] };
     await route.fulfill({ json });
   });
   await page.goto("/");
@@ -135,7 +140,12 @@ test("直接详情失败局部重试，列表后台刷新失败保留内容", as
               ? { item }
               : path.endsWith("/impact")
                 ? { outfits: [] }
-                : { revision: 0, scenes: [] },
+                : {
+                    user: { id: "direct-user", name: "Test", email: "test@example.com" },
+                    isDemo: false,
+                    revision: 0,
+                    scenes: [],
+                  },
     });
   });
   await page.clock.install();

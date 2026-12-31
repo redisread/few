@@ -121,7 +121,7 @@ export function WardrobePage() {
       </div>
       {data.items.length ? (
         <div className="wardrobe-grid">
-          {data.items.map((item) => (
+          {data.items.map((item, index) => (
             <Link className="garment-card" key={item.id} to={href(`/items/${item.id}`)}>
               <div className="garment-art">
                 {item.imageId ? (
@@ -129,7 +129,9 @@ export function WardrobePage() {
                     className="garment-photo"
                     src={assetUrl(item.imageId)}
                     alt={item.name}
-                    loading="lazy"
+                    decoding="async"
+                    loading={index < 6 ? "eager" : "lazy"}
+                    fetchPriority={index < 6 ? "high" : "auto"}
                   />
                 ) : (
                   <GarmentPlaceholder

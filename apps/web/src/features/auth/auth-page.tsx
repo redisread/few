@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle, Mail } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button } from "../../components/ui/button";
@@ -92,7 +93,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
     <>
       <AnimatePresence>
         {transitionLabel ? (
-          <motion.div
+          <m.div
             className="auth-transition-stage"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -100,7 +101,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
             transition={{ duration: 0.25 }}
           >
             <WardrobeStage label={transitionLabel} />
-          </motion.div>
+          </m.div>
         ) : null}
       </AnimatePresence>
       <AuthLayout>
@@ -174,7 +175,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               </div>
             )}
             {error && (
-              <motion.p
+              <m.p
                 className="feedback-error auth-error-shake"
                 role="alert"
                 initial={{ opacity: 0, x: -8 }}
@@ -182,7 +183,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                 transition={{ duration: 0.32 }}
               >
                 {error}
-              </motion.p>
+              </m.p>
             )}
             {message && (
               <p className="feedback-success" role="status">

@@ -1,10 +1,25 @@
 import { createBrowserRouter, useRouteError } from "react-router";
 import { Button } from "../src/components/ui/button";
-import { AuthPage } from "../src/features/auth/auth-page";
 import { WardrobeStage } from "../src/features/auth/wardrobe-stage";
 import { asyncDialog } from "../src/navigation/async-dialog";
 import { collectionLoader } from "../src/navigation/collection-loader";
 import { appLoader } from "../src/navigation/loaders";
+
+function AuthHydrateFallback() {
+  return <WardrobeStage />;
+}
+
+function lazyAuthRoute(mode: "login" | "signup" | "verify" | "forgot" | "reset") {
+  return {
+    lazy: async () => {
+      const { AuthPage } = await import("../src/features/auth/auth-page");
+      return {
+        element: <AuthPage key={mode} mode={mode} />,
+      };
+    },
+    HydrateFallback: AuthHydrateFallback,
+  };
+}
 
 const itemForm = asyncDialog(
   "编辑衣物",
@@ -148,10 +163,10 @@ export const router = createBrowserRouter([
     ErrorBoundary: RouteError,
     HydrateFallback: () => <WardrobeStage />,
   },
-  { path: "/login", element: <AuthPage key="login" mode="login" /> },
-  { path: "/signup", element: <AuthPage key="signup" mode="signup" /> },
-  { path: "/verify-email", element: <AuthPage key="verify" mode="verify" /> },
-  { path: "/forgot-password", element: <AuthPage key="forgot" mode="forgot" /> },
-  { path: "/reset-password", element: <AuthPage key="reset" mode="reset" /> },
+  { path: "/login", ...lazyAuthRoute("login") },
+  { path: "/signup", ...lazyAuthRoute("signup") },
+  { path: "/verify-email", ...lazyAuthRoute("verify") },
+  { path: "/forgot-password", ...lazyAuthRoute("forgot") },
+  { path: "/reset-password", ...lazyAuthRoute("reset") },
   { path: "*", Component: RouteError },
 ]);
