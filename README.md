@@ -10,13 +10,13 @@ Few 是一个面向个人的极简衣橱：记录衣物，组合穿搭，管理�
 - **浏览器 Web**：浏览器只访问产品公开的同源 HTTP URL（页面资源与 `/api/*`）。浏览器不会直接调用 Worker 内部 RPC。
 - **Worker 内部边界**：Worker 入口把静态资源请求与 API 请求分发给同一 Worker 内的 Hono/API 装配层；如部署适配需要使用 binding/RPC，调用只发生在 Worker 内部，不能把内部对象或 RPC 暴露给浏览器。
 - **认证**：Web 使用 Better Auth 的 HttpOnly Cookie；API 在服务端按请求会话校验用户和邮箱验证状态。
-- **移动端**：iOS/Android 通过公开 API 契约访问同一个 Worker，不复制后端、不直连 D1/R2。当前仓库仍有 Expo 应用；NSH 原生宿主是 Few 的目标迁移方向，由代码线单独推进，本文不把未合并迁移写成已完成事实。
+- **移动端**：iOS/Android 通过公开 API 契约访问同一个 Worker，不复制后端、不直连 D1/R2。NSH 是当前 iOS/Android 原生宿主；Expo 已从仓库清理，历史任务仍保留为迁移记录。
 - **tRPC 评估**：移动端保留公开 HTTP API 契约作为稳定边界。tRPC 可以作为内部/共享客户端的候选协议，但只有在移动端能稳定使用、错误与版本兼容策略明确、并完成独立回归后才迁移；不能因为 Web 使用内部适配就要求移动端直连内部 RPC。
 
 ```text
 Browser ── same-origin HTTP ──┐
                               │
-Mobile (Expo → NSH migration) ── public API contract ── Few Cloudflare Worker
+Mobile (NSH iOS / Android) ── public API contract ── Few Cloudflare Worker
                                                           ├─ Static Assets / React SPA
                                                           ├─ Hono API / Better Auth
                                                           ├─ D1
@@ -46,7 +46,7 @@ node scripts/run-toolchain.mjs pnpm audit --audit-level=high
 ## 目录
 
 - `apps/web/`：Few Web 页面、Hono API 装配、服务端用例和数据库迁移。
-- `apps/mobile/`：当前 Expo iOS/Android 应用；NSH 宿主迁移状态以代码线任务和验证记录为准。
+- NSH iOS/Android 宿主由移动端代码线维护；Expo 应用已删除。
 - `packages/api/`：共享 Zod 请求/响应契约与字典。
 - `packages/db/`：数据库表定义、连接和 SQL 编译。
 - `tasks/`：任务与验收记录；`docs/`：架构、部署和 ADR。
@@ -56,7 +56,7 @@ node scripts/run-toolchain.mjs pnpm audit --audit-level=high
 - **已实现**：单 Worker Web/API、Better Auth 邮箱认证、D1/R2、衣物/穿搭/清理/回收站核心流程、本地隔离测试。
 - **保留但未启用**：billing、AI、i18n 等能力仅作为未来包边界说明。
 - **冻结/兼容**：仓库名、npm 包名、Cloudflare Worker/D1/R2 资源名中的 `palette` 暂不改动，避免破坏部署和依赖。
-- **未实现或迁移中**：Tauri 桌面端不属于当前交付；移动端 NSH 宿主迁移、tRPC 移动端选型需以独立代码线和实测证据为准。
+- **未实现或迁移中**：Tauri 桌面端不属于当前交付；移动端 NSH 运行状态以代码线和实测证据为准；tRPC 仍需独立评估。
 
 ## 文档入口
 

@@ -8,7 +8,7 @@ Few 是个人极简衣橱。统一品牌为 **Few｜极简衣橱**；`palette` �
 - 浏览器只调用公开同源 HTTP URL；不直接调用 Worker 内部 RPC。
 - Worker 内部可通过装配层、binding/RPC 适配连接静态资源与 Hono API，但内部对象不暴露到浏览器。
 - Web 使用 Better Auth HttpOnly Cookie；D1/R2 只由 Worker 服务端访问。
-- 移动端 iOS/Android 通过公开 API 契约访问 Worker。当前仓库保留 Expo 应用；NSH 宿主迁移由代码线单独推进，未合并前不得写成已完成。
+- 移动端 iOS/Android 通过公开 API 契约访问 Worker。NSH 是当前 iOS/Android 原生宿主，Expo 已从仓库删除。
 - tRPC 仅是移动端可评估的候选协议。迁移必须有版本兼容、错误语义、认证方式和完整移动端回归证据；不得把内部 RPC 当作公开移动端接口。
 
 ## 文档线工作范围

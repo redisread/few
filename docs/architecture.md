@@ -26,7 +26,7 @@ Browser
 | 客户端 | 当前/目标状态 | 访问方式 | 禁止事项 |
 | --- | --- | --- | --- |
 | Web/PWA | 当前实现 | 同源 HTTP 到同一 Worker；Cookie 会话由 Better Auth 管理 | 不直连 D1/R2，不调用内部 RPC |
-| iOS/Android | 当前仓库保留 Expo；NSH 宿主迁移由代码线推进 | 通过公开 API 契约访问 Worker | 不复制后端，不直连 D1/R2，不假定内部 binding 可用 |
+| iOS/Android | 当前仓库使用 NSH 原生宿主，Expo 已删除 | 通过公开 API 契约访问 Worker | 不复制后端，不直连 D1/R2，不假定内部 binding 可用 |
 | Desktop/Tauri | 未实现/冻结 | 暂无当前运行时 | 不把未来 Tauri 目录写成已实现产品 |
 
 移动端的公开 API 契约是独立稳定边界。tRPC 可以作为候选的共享业务协议，但需先完成：客户端运行时可用性、认证/刷新、错误码、版本兼容、离线/上传边界和 iOS/Android 回归。未完成前不得把 tRPC 或内部 RPC 作为移动端既定协议。
@@ -36,7 +36,7 @@ Browser
 ```text
 apps/
   web/       当前 Web、Worker/Hono 装配、服务端用例、D1 migrations
-  mobile/    当前 Expo iOS/Android 应用；NSH 迁移状态以代码线验证为准
+  mobile/    NSH iOS/Android 原生宿主；Expo 已删除
 packages/
   api/       共享 Zod 请求/响应契约与字典
   db/        表定义、连接和 SQL 编译
@@ -73,6 +73,6 @@ Better Auth 负责邮箱密码、会话、验证邮箱和重置密码；Resend �
 
 - 文档中的 Worker 数量、静态资源/API 关系与 `wrangler.jsonc` 一致；
 - Web 浏览器协议没有被写成内部 RPC；
-- Mobile 协议、NSH/Expo 状态和 tRPC 选型没有被写成未验证事实；
+- Mobile 协议、NSH 状态和 tRPC 选型没有被写成未验证事实；
 - README、AGENTS、技术方案、产品决策和 ADR 没有互相冲突的品牌/部署描述；
 - 运行 `node scripts/run-toolchain.mjs pnpm check`，若受其他代码线或本机环境影响，记录实际阻塞。
