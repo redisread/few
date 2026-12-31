@@ -1,7 +1,7 @@
-import type { ItemInput } from "@palette/api/item-input";
-import { itemImages } from "@palette/db/schema/assets";
-import { itemScenes, itemSeasons, items } from "@palette/db/schema/items";
-import { wardrobeRevisions } from "@palette/db/schema/revision";
+import type { ItemInput } from "@few/api/item-input";
+import { itemImages } from "@few/db/schema/assets";
+import { itemScenes, itemSeasons, items } from "@few/db/schema/items";
+import { wardrobeRevisions } from "@few/db/schema/revision";
 import { and, eq, getTableColumns, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { commitWardrobeChange } from "../db/commit";

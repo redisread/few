@@ -3,8 +3,8 @@ import type {
   OutfitItem,
   OutfitList,
   outfitQuerySchema,
-} from "@palette/api/outfit-contracts";
-import { completeGroups, inspectOutfit } from "@palette/domain/outfit-rules";
+} from "@few/api/outfit-contracts";
+import { completeGroups, inspectOutfit } from "@few/domain/outfit-rules";
 import { type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { prepared } from "../db/commit";

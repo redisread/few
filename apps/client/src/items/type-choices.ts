@@ -1,4 +1,4 @@
-import type { TypeChangePlan } from "@palette/api/type-changes";
+import type { TypeChangePlan } from "@few/api/type-changes";
 
 export type TypeChoices = Record<string, string[]>;
 export type TypeReviewDraft = { plan: TypeChangePlan; choices: TypeChoices };

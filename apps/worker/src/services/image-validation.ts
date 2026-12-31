@@ -1,10 +1,5 @@
 import { PhotonImage } from "@cf-wasm/photon/workerd";
-import {
-  type ImageMime,
-  MAX_IMAGE_BYTES,
-  MAX_IMAGE_EDGE,
-  MAX_IMAGE_PIXELS,
-} from "@palette/api/media";
+import { type ImageMime, MAX_IMAGE_BYTES, MAX_IMAGE_EDGE, MAX_IMAGE_PIXELS } from "@few/api/media";
 import { imageSize } from "image-size";
 import { HttpError } from "../http";
 

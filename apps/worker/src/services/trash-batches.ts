@@ -1,4 +1,4 @@
-import type { TrashBatchEntry, TrashBatches } from "@palette/api/lifecycle";
+import type { TrashBatchEntry, TrashBatches } from "@few/api/lifecycle";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { prepared } from "../db/commit";

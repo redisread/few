@@ -1,5 +1,5 @@
-import { revisionInputSchema } from "@palette/api/item-contracts";
-import { trashBatchQuerySchema, trashQuerySchema } from "@palette/api/lifecycle";
+import { revisionInputSchema } from "@few/api/item-contracts";
+import { trashBatchQuerySchema, trashQuerySchema } from "@few/api/lifecycle";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";

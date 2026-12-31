@@ -1,4 +1,4 @@
-import { itemQuerySchema } from "@palette/api/item-contracts";
+import { itemQuerySchema } from "@few/api/item-contracts";
 import { expect, it } from "vitest";
 
 it("查询兼容单季节并校验有界多季节枚举", () => {

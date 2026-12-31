@@ -1,6 +1,6 @@
-import type { Category } from "@palette/api/garment-types";
-import type { ItemSummary } from "@palette/api/item-contracts";
-import { revisionSchema } from "@palette/api/item-input";
+import type { Category } from "@few/api/garment-types";
+import type { ItemSummary } from "@few/api/item-contracts";
+import { revisionSchema } from "@few/api/item-input";
 import { z } from "zod";
 import type { OutfitStatus } from "./outfit-status";
 export const outfitInputSchema = z.strictObject({

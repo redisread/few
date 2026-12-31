@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { itemInputSchema } from "@palette/api/item-input";
+import { itemInputSchema } from "@few/api/item-input";
 import { chromium, expect } from "@playwright/test";
 import sharp from "sharp";
 import { serveWeb } from "../scripts/serve-web.mjs";

@@ -1,5 +1,5 @@
-import { categories, seasons } from "@palette/api/garment-types";
-import { user } from "@palette/db/schema/auth";
+import { categories, seasons } from "@few/api/garment-types";
+import { user } from "@few/db/schema/auth";
 import { desc, sql } from "drizzle-orm";
 import {
   check,

@@ -1,5 +1,5 @@
 {
-  "name": "@palette/worker",
+  "name": "@few/worker",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -10,14 +10,14 @@
     "hono": "4.13.13",
     "image-size": "2.0.4",
     "zod": "4.6.7",
-    "@palette/api": "workspace:*",
-    "@palette/db": "workspace:*",
-    "@palette/email": "workspace:*",
-    "@palette/auth": "workspace:*",
-    "@palette/storage": "workspace:*",
-    "@palette/jobs": "workspace:*",
-    "@palette/observability": "workspace:*",
-    "@palette/config": "workspace:*",
-    "@palette/domain": "workspace:*"
+    "@few/api": "workspace:*",
+    "@few/db": "workspace:*",
+    "@few/email": "workspace:*",
+    "@few/auth": "workspace:*",
+    "@few/storage": "workspace:*",
+    "@few/jobs": "workspace:*",
+    "@few/observability": "workspace:*",
+    "@few/config": "workspace:*",
+    "@few/domain": "workspace:*"
   }
 }

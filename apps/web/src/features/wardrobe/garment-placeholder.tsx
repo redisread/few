@@ -1,4 +1,4 @@
-import type { Category, GarmentTypeId } from "@palette/api/garment-types";
+import type { Category, GarmentTypeId } from "@few/api/garment-types";
 import { garmentArtwork } from "./garment-artwork";
 
 type Artwork = keyof typeof garmentArtwork;

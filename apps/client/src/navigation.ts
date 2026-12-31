@@ -1,4 +1,4 @@
-import { type StatsQuery, statsQuerySchema } from "@palette/api/stats";
+import { type StatsQuery, statsQuerySchema } from "@few/api/stats";
 import { platform, UrlScheme } from "nsh";
 import { BackHandler } from "nsh/mobile";
 import { accountLocation, setAccountLocation } from "./account-route.ts";

@@ -1,4 +1,4 @@
-import { profileSchema } from "@palette/api/profile";
+import { profileSchema } from "@few/api/profile";
 import { effect, signal, Text, View } from "nsh";
 import { accountLocation, observeWebAddress, setAccountLocation } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";

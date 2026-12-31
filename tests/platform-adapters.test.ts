@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
-import { prepared } from "@palette/db/connection";
-import { runJobs } from "@palette/jobs/server";
-import { createMemoryLogger } from "@palette/observability/server";
-import { createMemoryStorage, createR2Storage } from "@palette/storage/server";
+import { prepared } from "@few/db/connection";
+import { runJobs } from "@few/jobs/server";
+import { createMemoryLogger } from "@few/observability/server";
+import { createMemoryStorage, createR2Storage } from "@few/storage/server";
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 

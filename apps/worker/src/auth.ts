@@ -1,5 +1,5 @@
-import { createAuthentication } from "@palette/auth/server";
-import { logger } from "@palette/observability/server";
+import { createAuthentication } from "@few/auth/server";
+import { logger } from "@few/observability/server";
 import { authOptions } from "./auth-options";
 import { demoAuthPlugin } from "./demo/auth-plugin";
 import { sendEmail } from "./services/email";

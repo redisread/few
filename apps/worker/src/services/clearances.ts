@@ -1,11 +1,6 @@
-import type { Category } from "@palette/api/garment-types";
-import type {
-  ClearanceEvent,
-  ClearanceInput,
-  ItemImpact,
-  NamedEntity,
-} from "@palette/api/lifecycle";
-import { inspectOutfit, missingPartsText } from "@palette/domain/outfit-rules";
+import type { Category } from "@few/api/garment-types";
+import type { ClearanceEvent, ClearanceInput, ItemImpact, NamedEntity } from "@few/api/lifecycle";
+import { inspectOutfit, missingPartsText } from "@few/domain/outfit-rules";
 import { sql } from "drizzle-orm";
 import { commitWardrobeChange, prepared, RevisionConflict } from "../db/commit";
 import { HttpError } from "../http";

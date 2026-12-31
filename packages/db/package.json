@@ -1,5 +1,5 @@
 {
-  "name": "@palette/db",
+  "name": "@few/db",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -15,6 +15,6 @@
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",
-    "@palette/api": "workspace:*"
+    "@few/api": "workspace:*"
   }
 }

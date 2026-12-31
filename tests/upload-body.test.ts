@@ -1,4 +1,4 @@
-import { MAX_IMAGE_BYTES } from "@palette/api/media";
+import { MAX_IMAGE_BYTES } from "@few/api/media";
 import { expect, it, vi } from "vitest";
 import { readUploadBody } from "../apps/worker/src/services/upload-body";
 

@@ -1,7 +1,7 @@
-import { categories, garmentTypes } from "@palette/api/garment-types";
-import { itemSummarySchema } from "@palette/api/item-contracts";
-import { revisionSchema } from "@palette/api/item-input";
-import { dispositions } from "@palette/api/lifecycle";
+import { categories, garmentTypes } from "@few/api/garment-types";
+import { itemSummarySchema } from "@few/api/item-contracts";
+import { revisionSchema } from "@few/api/item-input";
+import { dispositions } from "@few/api/lifecycle";
 import { z } from "zod";
 export const mutationSchema = z.object({ revision: revisionSchema });
 export const createdSchema = mutationSchema.extend({ id: z.uuid() });

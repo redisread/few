@@ -1,6 +1,6 @@
-import { garmentTypes, seasonLabels } from "@palette/api/garment-types";
-import type { Bootstrap, ItemDetail as Item } from "@palette/api/item-contracts";
-import type { ItemImpact } from "@palette/api/lifecycle";
+import { garmentTypes, seasonLabels } from "@few/api/garment-types";
+import type { Bootstrap, ItemDetail as Item } from "@few/api/item-contracts";
+import type { ItemImpact } from "@few/api/lifecycle";
 import { Suspense, useEffect, useState } from "react";
 import {
   Await,

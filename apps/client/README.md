@@ -1,6 +1,6 @@
 # Few NSH 客户端
 
-客户端覆盖邮箱注册、验证与登录、衣橱列表和详情，以及从原生拍照或相册录入衣物。Web 从浏览器选图。Web 测试覆盖选图、中心方形裁剪、90° 旋转、部分上传重试、刷新恢复会话、私有图片和换账号。iOS 与 Android 的相机、会话和编辑通过各自宿主接入。同一套 TSX 页面复用现有 `@palette/api` 契约。
+客户端覆盖邮箱注册、验证与登录、衣橱列表和详情，以及从原生拍照或相册录入衣物。Web 从浏览器选图。Web 测试覆盖选图、中心方形裁剪、90° 旋转、部分上传重试、刷新恢复会话、私有图片和换账号。iOS 与 Android 的相机、会话和编辑通过各自宿主接入。同一套 TSX 页面复用现有 `@few/api` 契约。
 
 在主导航选择「穿搭」可浏览全部、收藏、有效、失效和草稿。详情按部位列出衣物，并显示组合预览、缺件说明、已清理衣物和上身效果图。选衣可叠加类型、季节多选与场景筛选。新建和编辑可以按部位选衣、增删一张效果图，组合不完整时可保存草稿。若其他端已修改同一套穿搭，当前输入会留在编辑页，返回详情可读到最新版本。
 
@@ -199,7 +199,7 @@ ln -s /absolute/path/NativeShell.xcframework apps/client/native/ios/.local/Nativ
 node apps/client/tests/local-accounts.mjs
 cd apps/client/native/ios
 xcodegen generate
-xcodebuild -project PaletteNative.xcodeproj -scheme PaletteNative \
+xcodebuild -project FewNative.xcodeproj -scheme FewNative \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
   -parallel-testing-enabled NO test
 ```

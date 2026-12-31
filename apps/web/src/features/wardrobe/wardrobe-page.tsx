@@ -1,5 +1,5 @@
-import { garmentTypes, seasonLabels } from "@palette/api/garment-types";
-import type { ItemList } from "@palette/api/item-contracts";
+import { garmentTypes, seasonLabels } from "@few/api/garment-types";
+import type { ItemList } from "@few/api/item-contracts";
 import { History, Plus, Search, Shirt } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {

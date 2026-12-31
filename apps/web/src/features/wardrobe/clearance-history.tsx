@@ -1,5 +1,5 @@
-import { type ClearanceEntry, dispositionLabels, type HistoryPage } from "@palette/api/lifecycle";
-import type { WardrobeStats } from "@palette/api/stats";
+import { type ClearanceEntry, dispositionLabels, type HistoryPage } from "@few/api/lifecycle";
+import type { WardrobeStats } from "@few/api/stats";
 import {
   Link,
   type LoaderFunctionArgs,

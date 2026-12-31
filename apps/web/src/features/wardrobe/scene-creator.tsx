@@ -1,4 +1,4 @@
-import type { Scene } from "@palette/api/item-contracts";
+import type { Scene } from "@few/api/item-contracts";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";

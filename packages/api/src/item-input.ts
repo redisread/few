@@ -1,4 +1,4 @@
-import { garmentTypes, seasons } from "@palette/api/garment-types";
+import { garmentTypes, seasons } from "@few/api/garment-types";
 import { z } from "zod";
 
 const optionalText = (max: number) =>

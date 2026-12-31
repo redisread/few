@@ -1,4 +1,4 @@
-import type { CountGroup, StatsQuery, WardrobeStats } from "@palette/api/stats";
+import type { CountGroup, StatsQuery, WardrobeStats } from "@few/api/stats";
 import { sql } from "drizzle-orm";
 import { prepared } from "../db/commit";
 import { assertOutfitIntegrity, outfitIntegrityQuery } from "./outfit-integrity";

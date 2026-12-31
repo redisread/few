@@ -1,5 +1,5 @@
-import { type ItemInput, itemInputSchema } from "@palette/api/item-input";
-import type { TypeResolution } from "@palette/api/type-changes";
+import { type ItemInput, itemInputSchema } from "@few/api/item-input";
+import type { TypeResolution } from "@few/api/type-changes";
 import { sql } from "drizzle-orm";
 import { commitWardrobeChange, RevisionConflict } from "../db/commit";
 import { HttpError } from "../http";

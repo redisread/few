@@ -1,12 +1,12 @@
-import { wardrobeJsonLimit } from "@palette/api/http";
+import { wardrobeJsonLimit } from "@few/api/http";
 import {
   createItemSchema,
   itemQuerySchema,
   revisionInputSchema,
   sceneInputSchema,
-} from "@palette/api/item-contracts";
-import { clearanceQuerySchema, clearanceSchema, deleteItemSchema } from "@palette/api/lifecycle";
-import { typeChangeQuerySchema, updateItemSchema } from "@palette/api/type-changes";
+} from "@few/api/item-contracts";
+import { clearanceQuerySchema, clearanceSchema, deleteItemSchema } from "@few/api/lifecycle";
+import { typeChangeQuerySchema, updateItemSchema } from "@few/api/type-changes";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { type AppEnv, HttpError, readJson } from "../http";

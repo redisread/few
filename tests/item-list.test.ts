@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { itemInputSchema } from "@palette/api/item-input";
+import { itemInputSchema } from "@few/api/item-input";
 import { expect, it } from "vitest";
 import { bootstrap } from "../apps/worker/src/services/bootstrap";
 import { listItems } from "../apps/worker/src/services/item-list";

@@ -1,4 +1,4 @@
-import { sceneNameKey } from "@palette/domain/scenes";
+import { sceneNameKey } from "@few/domain/scenes";
 import { sql } from "drizzle-orm";
 import { commitWardrobeChange, prepared } from "../db/commit";
 import { HttpError } from "../http";

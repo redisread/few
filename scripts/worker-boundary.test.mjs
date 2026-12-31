@@ -42,7 +42,7 @@ const worker = "apps/worker/src/index.ts";
 const web = "apps/web/src/view.ts";
 const client = "apps/client/App.tsx";
 const rule = "packages/domain/src/outfit-rules.ts";
-const sharedImport = 'export { rule } from "@palette/domain/outfit-rules";';
+const sharedImport = 'export { rule } from "@few/domain/outfit-rules";';
 const fixtures = [
   [
     "Worker and clients share pure product rules",
@@ -88,12 +88,12 @@ const fixtures = [
   ],
   [
     "NSH client importing Worker by package name",
-    { [client]: 'import "@palette/worker/src/index";' },
+    { [client]: 'import "@few/worker/src/index";' },
     /Server code reachable/,
   ],
   [
     "domain importing a server package",
-    { [web]: sharedImport, [rule]: 'import "@palette/db/schema";' },
+    { [web]: sharedImport, [rule]: 'import "@few/db/schema";' },
     /Server package reachable/,
   ],
   ["server subtree returning to Web", { "apps/web/app/api/items.ts": "" }, /apps\/web\/app\/api/],

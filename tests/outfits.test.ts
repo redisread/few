@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
-import { itemInputSchema } from "@palette/api/item-input";
-import { outfitInputSchema } from "@palette/api/outfit-contracts";
+import { itemInputSchema } from "@few/api/item-input";
+import { outfitInputSchema } from "@few/api/outfit-contracts";
 import { expect, it } from "vitest";
 import { initializeRevision } from "../apps/worker/src/db/commit";
 import { updateItem } from "../apps/worker/src/services/item-edit";

@@ -1,4 +1,4 @@
-import { sendResendEmail as sendEmail } from "@palette/email/resend";
+import { sendResendEmail as sendEmail } from "@few/email/resend";
 import { afterEach, expect, it, vi } from "vitest";
 
 afterEach(() => vi.restoreAllMocks());

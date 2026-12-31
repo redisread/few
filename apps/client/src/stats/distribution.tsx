@@ -1,4 +1,4 @@
-import type { CountGroup } from "@palette/api/stats";
+import type { CountGroup } from "@few/api/stats";
 import { signal, Text, View } from "nsh";
 import { Action, headerRole } from "../ui.tsx";
 

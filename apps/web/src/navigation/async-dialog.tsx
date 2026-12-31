@@ -1,4 +1,4 @@
-import type { ItemList } from "@palette/api/item-contracts";
+import type { ItemList } from "@few/api/item-contracts";
 import { type ComponentType, createContext, Suspense, useContext, useEffect } from "react";
 import {
   Await,

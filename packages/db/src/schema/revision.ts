@@ -1,4 +1,4 @@
-import { user } from "@palette/db/schema/auth";
+import { user } from "@few/db/schema/auth";
 import { sql } from "drizzle-orm";
 import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 

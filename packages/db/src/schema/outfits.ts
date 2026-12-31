@@ -1,6 +1,6 @@
-import { assets } from "@palette/db/schema/assets";
-import { user } from "@palette/db/schema/auth";
-import { items } from "@palette/db/schema/items";
+import { assets } from "@few/db/schema/assets";
+import { user } from "@few/db/schema/auth";
+import { items } from "@few/db/schema/items";
 import { desc, sql } from "drizzle-orm";
 import {
   check,

@@ -1,4 +1,4 @@
-import type { OutfitDetail } from "@palette/api/outfit-contracts";
+import type { OutfitDetail } from "@few/api/outfit-contracts";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";

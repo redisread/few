@@ -1,4 +1,4 @@
-import { user } from "@palette/db/schema/auth";
+import { user } from "@few/db/schema/auth";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 export const demoState = sqliteTable("demo_state", {
   userId: text("user_id")

@@ -1,11 +1,7 @@
-import { type Category, categories, categoryLabels } from "@palette/api/garment-types";
-import type { Bootstrap, ItemSummary } from "@palette/api/item-contracts";
-import {
-  type OutfitDetail,
-  type OutfitItem,
-  outfitInputSchema,
-} from "@palette/api/outfit-contracts";
-import { inspectOutfit, missingPartsText, outfitLimits } from "@palette/domain/outfit-rules";
+import { type Category, categories, categoryLabels } from "@few/api/garment-types";
+import type { Bootstrap, ItemSummary } from "@few/api/item-contracts";
+import { type OutfitDetail, type OutfitItem, outfitInputSchema } from "@few/api/outfit-contracts";
+import { inspectOutfit, missingPartsText, outfitLimits } from "@few/domain/outfit-rules";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { type LoaderFunctionArgs, useNavigate } from "react-router";

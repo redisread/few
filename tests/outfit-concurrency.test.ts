@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { itemInputSchema } from "@palette/api/item-input";
+import { itemInputSchema } from "@few/api/item-input";
 import { expect, it, vi } from "vitest";
 import * as commit from "../apps/worker/src/db/commit";
 import { clearItem } from "../apps/worker/src/services/clearances";

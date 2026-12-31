@@ -1,4 +1,4 @@
-import { dispositionLabels, dispositions, type ItemImpact } from "@palette/api/lifecycle";
+import { dispositionLabels, dispositions, type ItemImpact } from "@few/api/lifecycle";
 import { useState } from "react";
 import { useLocation, useNavigate, useRevalidator } from "react-router";
 import { Button } from "../../components/ui/button";

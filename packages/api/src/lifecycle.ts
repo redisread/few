@@ -1,5 +1,5 @@
-import type { Category, GarmentTypeId } from "@palette/api/garment-types";
-import { revisionSchema } from "@palette/api/item-input";
+import type { Category, GarmentTypeId } from "@few/api/garment-types";
+import { revisionSchema } from "@few/api/item-input";
 import { z } from "zod";
 import type { OutfitStatus } from "./outfit-status";
 export const dispositions = ["sold", "donated", "discarded", "other"] as const;

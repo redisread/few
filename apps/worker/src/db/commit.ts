@@ -1,7 +1,7 @@
-import { prepared } from "@palette/db/connection";
+import { prepared } from "@few/db/connection";
 import { type SQL, sql } from "drizzle-orm";
 
-export { prepared } from "@palette/db/connection";
+export { prepared } from "@few/db/connection";
 
 export class AssetUnavailable extends Error {
   constructor() {

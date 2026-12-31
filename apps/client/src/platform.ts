@@ -1,4 +1,4 @@
-import { expectedOwnerHeader } from "@palette/api/http";
+import { expectedOwnerHeader } from "@few/api/http";
 import { host, platform, UrlScheme } from "nsh";
 import { originFromAddress } from "./connection-origin.ts";
 import { type CropSettings, defaultCrop } from "./photo-crop.ts";
