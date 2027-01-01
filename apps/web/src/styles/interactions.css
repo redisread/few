@@ -1609,3 +1609,148 @@
 [data-theme="dark"] .art-tile-top svg path {
   stroke: #f2f1ec;
 }
+.paper-doll-studio {
+  display: grid;
+  gap: 18px;
+  padding: 18px 0 28px;
+}
+.paper-doll-studio-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.paper-doll-studio-head h1 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 36px);
+}
+.paper-doll-studio-head p {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+}
+.paper-doll-rails {
+  display: grid;
+  gap: 2px;
+  min-height: 430px;
+  align-content: center;
+}
+.paper-doll-rail-track {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 20%;
+  scrollbar-width: none;
+}
+.paper-doll-rail-track::-webkit-scrollbar {
+  display: none;
+}
+.paper-doll-rail-track button {
+  flex: 0 0 112px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 22px;
+  padding: 4px;
+  background: transparent;
+  opacity: 0.42;
+  transition:
+    transform var(--motion-fast),
+    opacity var(--motion-fast),
+    background var(--motion-fast);
+}
+.paper-doll-rail-track button.is-selected {
+  transform: scale(1.12);
+  opacity: 1;
+  background: var(--accent);
+}
+.paper-doll-rail-track img {
+  width: 100%;
+  height: 104px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.14));
+}
+.paper-doll-split {
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 56%);
+  min-height: 520px;
+  gap: 14px;
+}
+.paper-doll-figure {
+  display: flex;
+  min-height: 420px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 22px;
+  background: var(--muted);
+  padding: 16px;
+}
+.paper-doll-figure img {
+  width: min(100%, 170px);
+  height: 135px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.14));
+}
+.paper-doll-closet {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 10px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+.paper-doll-closet button {
+  display: grid;
+  gap: 5px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 7px;
+  text-align: left;
+}
+.paper-doll-closet button.is-selected {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+.paper-doll-closet img {
+  width: 100%;
+  height: 116px;
+  object-fit: contain;
+}
+.paper-doll-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .paper-doll-studio-head {
+    align-items: stretch;
+  }
+  .paper-doll-studio-head h1 {
+    font-size: 24px;
+  }
+  .paper-doll-rail-track {
+    padding-inline: 22%;
+  }
+  .paper-doll-split {
+    grid-template-columns: 44% 56%;
+    gap: 8px;
+    min-height: 470px;
+  }
+  .paper-doll-figure {
+    min-height: 430px;
+    padding: 8px;
+  }
+  .paper-doll-figure img {
+    width: 100%;
+    height: 115px;
+  }
+  .paper-doll-closet {
+    gap: 6px;
+    max-height: 470px;
+  }
+  .paper-doll-closet img {
+    height: 88px;
+  }
+}

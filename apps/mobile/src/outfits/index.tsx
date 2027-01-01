@@ -20,6 +20,7 @@ import {
   type OwnerProps,
 } from "./presentation.tsx";
 import { outfitLocation, setOutfitLocation } from "./route.ts";
+import { OutfitStudio } from "./studio.tsx";
 
 const filters = [
   { value: "all", label: "全部", count: "total" },
@@ -35,11 +36,13 @@ type OutfitRow = Pick<Detail, "id" | "isFavorite" | "name" | "imageId">;
 type OutfitScreen =
   | { kind: "list" }
   | { kind: "detail"; id: string }
-  | { kind: "edit"; outfit: Detail | null };
+  | { kind: "edit"; outfit: Detail | null }
+  | { kind: "studio" };
 type OutfitRoute =
   | { kind: "list" }
   | { kind: "detail"; id: string }
-  | { kind: "edit"; id: string | null };
+  | { kind: "edit"; id: string | null }
+  | { kind: "studio" };
 
 export function Outfits(
   props: OwnerProps & {
@@ -74,6 +77,10 @@ export function Outfits(
       const current = screen();
       screen.set({ kind: "detail", id: route.id });
       if (current.kind !== "detail" || current.id !== route.id) void open(route.id, false);
+      return;
+    }
+    if (route.kind === "studio") {
+      screen.set({ kind: "studio" });
       return;
     }
     const current = screen();
@@ -148,6 +155,11 @@ export function Outfits(
   function startEditor(outfit: Detail | null) {
     if (useNativeStack) pushNativeRoute({ kind: "edit", id: outfit?.id ?? null });
     screen.set({ kind: "edit", outfit });
+  }
+
+  function startStudio() {
+    if (useNativeStack) nativeStack.push({ kind: "studio" });
+    screen.set({ kind: "studio" });
   }
 
   function refreshActionView() {
@@ -252,10 +264,10 @@ export function Outfits(
         const id = view.outfit?.id ?? null;
         if (destination === null || destination.id !== id) setOutfitLocation(id);
       } else if (!destination) {
-        props.navigation.followAddress();
+        if (view.kind !== "studio") props.navigation.followAddress();
       } else if (destination.id) {
         if (view.kind !== "detail" || view.id !== destination.id) open(destination.id, false);
-      } else if (view.kind !== "list") showList(false);
+      } else if (view.kind !== "studio" && view.kind !== "list") showList(false);
     });
     const stopBack = observeAndroidBack(() => {
       if (useNativeStack) return false;
@@ -331,7 +343,21 @@ export function Outfits(
             )}
           </Each>
         ) : null}
-        {routeKind === "edit" ? (
+        {routeKind === "studio" ? (
+          <OutfitStudio
+            api={props.api}
+            onAccountChange={props.onAccountChange}
+            onDone={() => {
+              if (useNativeStack && nativeStack.routes().length > 1) nativeStack.pop();
+              screen.set({ kind: "list" });
+              void load();
+            }}
+            onBack={() => {
+              if (useNativeStack && nativeStack.routes().length > 1) nativeStack.pop();
+              screen.set({ kind: "list" });
+            }}
+          />
+        ) : routeKind === "edit" ? (
           <OutfitEditor
             api={props.api}
             onAccountChange={props.onAccountChange}
@@ -388,6 +414,7 @@ export function Outfits(
         ) : (
           <View class="gap-4">
             <View class="flex-row flex-wrap gap-2">
+              <Action label="打开穿搭组合台" disabled={disabled()} onPress={startStudio} primary />
               <Action
                 label="新建穿搭"
                 disabled={disabled()}
@@ -503,7 +530,15 @@ export function Outfits(
     >
       {(route) => (
         <NavPage
-          title={route.kind === "list" ? "穿搭" : route.kind === "detail" ? "穿搭详情" : "编辑穿搭"}
+          title={
+            route.kind === "list"
+              ? "穿搭"
+              : route.kind === "detail"
+                ? "穿搭详情"
+                : route.kind === "studio"
+                  ? "穿搭组合台"
+                  : "编辑穿搭"
+          }
           headerLargeTitle={route.kind === "list"}
           headerTransparent={route.kind === "list"}
           headerBackgroundOnScroll={route.kind === "list"}
