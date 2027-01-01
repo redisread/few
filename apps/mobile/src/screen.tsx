@@ -1,7 +1,7 @@
 import { Image, Scroll, Text, View, type ViewRef } from "nsh";
 import { Icon, TabBar } from "nsh/mobile";
 import type { Navigation, NavigationAvailability, Page } from "./navigation.ts";
-import { isIOS, isWeb } from "./platform.ts";
+import { isIOS, isNativeMobile, isWeb } from "./platform.ts";
 import { Brand } from "./ui.tsx";
 
 const sections = [
@@ -58,7 +58,7 @@ export function Screen(props: {
   };
 
   return (
-    <View class="flex-1 bg-[#faf9f4] pt-[env(safe-area-inset-top)]">
+    <View class={`flex-1 bg-[#faf9f4] ${isNativeMobile ? "" : "pt-[env(safe-area-inset-top)]"}`}>
       <View
         class="min-h-[60px] border-b border-[#e4e8e4]"
         style={
@@ -150,18 +150,22 @@ export function Screen(props: {
           </Each>
         ) : null}
         <Each of={[props.page]} key={(page) => page}>
-          {() => (
-            <Scroll
-              class="flex-1"
-              keyboardDismissMode="on-drag"
-              keyboardShouldPersistTaps="handled"
-              contentInset={{ bottom: isIOS ? 96 : 24 }}
-            >
-              <View class="w-full max-w-2xl self-center gap-5 px-5 pb-10 pt-5">
-                {props.children}
-              </View>
-            </Scroll>
-          )}
+          {() =>
+            isNativeMobile && (props.page === "wardrobe" || props.page === "outfits") ? (
+              <View class="flex-1">{props.children}</View>
+            ) : (
+              <Scroll
+                class="flex-1"
+                keyboardDismissMode="on-drag"
+                keyboardShouldPersistTaps="handled"
+                contentInset={{ bottom: isIOS ? 96 : 24 }}
+              >
+                <View class="w-full max-w-2xl self-center gap-5 px-5 pb-10 pt-5">
+                  {props.children}
+                </View>
+              </Scroll>
+            )
+          }
         </Each>
       </View>
     </View>

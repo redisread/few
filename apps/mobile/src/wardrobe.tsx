@@ -1,7 +1,8 @@
 import { categoryLabels, garmentTypes, seasonLabels } from "@few/api/garment-types";
 import type { Scene } from "@few/api/item-contracts";
 import { type ClearanceEntry, dispositionLabels } from "@few/api/lifecycle";
-import { effect, Image, List, signal, Text, UrlScheme, untracked, View } from "nsh";
+import { effect, Image, List, Scroll, signal, Text, UrlScheme, untracked, View } from "nsh";
+import { createNavStack, NavPage, NavStack } from "nsh/base";
 import { observeWebAddress } from "./account-route.ts";
 import { ApiError, type Client } from "./api.ts";
 import { formatCalendarDate } from "./date-format.ts";
@@ -31,7 +32,7 @@ import {
 import { statusLabels } from "./outfits/presentation.tsx";
 import { isAccountError, withOwner } from "./owner.ts";
 import { mergeCursorItems } from "./pagination.ts";
-import { isWeb } from "./platform.ts";
+import { isNativeMobile, isWeb } from "./platform.ts";
 import { Action, Feedback, Field, headerRole, Surface, TextAction } from "./ui.tsx";
 import { returnToPreviousWebPage } from "./web-navigation.js";
 
@@ -41,6 +42,11 @@ type ItemLocation = { id: string; clearanceId?: string; temporary?: boolean; vis
 type HistoryLocation = { history: true; visit?: string };
 type WardrobeLocation = ItemLocation | HistoryLocation;
 type Destination = WardrobeLocation | "other-section";
+type WardrobeRoute =
+  | { kind: "root" }
+  | { kind: "detail"; id: string; clearanceId?: string }
+  | { kind: "editor"; id?: string; clearanceId?: string }
+  | { kind: "history" };
 type ListItem = ItemList["items"][number];
 type ItemImpact = Awaited<ReturnType<Client["itemImpact"]>>;
 
@@ -198,6 +204,10 @@ export function Wardrobe(props: {
   onAccountChange: () => void;
 }) {
   const initialLocation = wardrobeLocation();
+  const nativeStack = createNavStack<WardrobeRoute>([
+    { kind: props.fromStats ? "editor" : "root" },
+  ]);
+  const nativeNavigation = isNativeMobile;
   const list = signal<ItemList | null>(null);
   const search = signal("");
   const appliedSearch = signal("");
@@ -299,6 +309,15 @@ export function Wardrobe(props: {
 
   const photos = createEditPhotos(props.api, [], lifetime.signal, busy.set, notify);
 
+  function pushNativeRoute(route: WardrobeRoute) {
+    if (!nativeNavigation) return;
+    const current = nativeStack.routes()[nativeStack.routes().length - 1];
+    if (current?.kind === route.kind) {
+      if (route.kind !== "detail" || (current.kind === "detail" && current.id === route.id)) return;
+    }
+    nativeStack.push(route);
+  }
+
   async function refresh(cursor: string | null = null) {
     if (busy()) return;
     busy.set(true);
@@ -396,7 +415,14 @@ export function Wardrobe(props: {
     }
   }
 
-  async function open(id: string, updateAddress = true, clearanceId?: string) {
+  async function open(id: string, updateAddress = true, clearanceId?: string, pushRoute = true) {
+    if (nativeNavigation && pushRoute) {
+      if (id) pushNativeRoute({ kind: "detail", id, clearanceId });
+      else if (nativeStack.routes().length > 1) {
+        nativeStack.pop();
+        return;
+      }
+    }
     lifecycle.set(null);
     historyRecord.set(clearanceId);
     historyEntry.set(null);
@@ -482,6 +508,10 @@ export function Wardrobe(props: {
   }
 
   function showItemEditor(item: Item, opening = false) {
+    if (nativeNavigation) {
+      pushNativeRoute({ kind: "editor", id: item.id, clearanceId: historyRecord() });
+      return;
+    }
     if (!isWeb) return;
     const location = wardrobeLocation();
     const clearanceId = historyRecord();
@@ -500,6 +530,12 @@ export function Wardrobe(props: {
     }
     itemEditFollowsDetail = !("history" in location) && location.id === item.id;
     UrlScheme.setUrl(`#edit-item=${draftId}`, { history: "push" });
+  }
+
+  function startCreationEditor() {
+    if (nativeNavigation) pushNativeRoute({ kind: "editor" });
+    error.set("");
+    editing.set(true);
   }
 
   function startItemEditor(item: Item) {
@@ -522,6 +558,16 @@ export function Wardrobe(props: {
     editingItem.set(null);
     itemEditBusy.set(false);
     const clearanceId = historyRecord();
+    if (nativeNavigation) {
+      if (readBack) {
+        nativeStack.replace({ kind: "detail", id: item.id, clearanceId });
+        void open(item.id, false, clearanceId, false);
+      } else if (nativeStack.routes().length > 1) {
+        nativeStack.pop();
+      }
+      itemEditVisit = undefined;
+      return;
+    }
     if (clearanceId && isWeb && "history" in wardrobeLocation()) {
       void open(item.id, true, clearanceId);
     } else if (!readBack && destination !== null) {
@@ -539,7 +585,8 @@ export function Wardrobe(props: {
   }
 
   function showHistory(visit?: string) {
-    if (itemId()) void open("", false);
+    if (nativeNavigation) pushNativeRoute({ kind: "history" });
+    if (itemId()) void open("", false, undefined, false);
     historyListVisit = visit;
     lifecycle.set("history");
   }
@@ -562,6 +609,7 @@ export function Wardrobe(props: {
   }
 
   function startHistory() {
+    if (nativeNavigation) pushNativeRoute({ kind: "history" });
     historyScope.set("current");
     showHistory(isWeb ? pushHistoryVisit("#clearances") : undefined);
   }
@@ -621,6 +669,7 @@ export function Wardrobe(props: {
     if (hasCreationDraft()) confirmDiscard.set(true);
     else {
       resetDraft();
+      if (nativeNavigation && nativeStack.routes().length > 1) nativeStack.pop();
       props.onFinishCreation(true);
     }
   }
@@ -711,6 +760,7 @@ export function Wardrobe(props: {
       }
     });
     const stopBack = observeAndroidBack(() => {
+      if (nativeNavigation) return false;
       if (lifecycle() || editingItem()) return true;
       if (editing()) {
         if (confirmDiscard()) confirmDiscard.set(false);
@@ -739,13 +789,17 @@ export function Wardrobe(props: {
   effect(() => {
     props.navigation.setAvailability(
       "wardrobe",
-      editing() || editingItem() ? "hidden" : lifecycle() ? "disabled" : "available",
+      editing() || editingItem() || (nativeNavigation && (itemId() || lifecycle()))
+        ? "hidden"
+        : lifecycle()
+          ? "disabled"
+          : "available",
     );
   });
 
-  return (
+  const content = (
     <>
-      {!editingItem() && (!isWeb || lifecycle() !== "history") ? (
+      {!editingItem() && (!nativeNavigation || lifecycle() !== "history") ? (
         <View class="gap-5">
           <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
             我的衣橱
@@ -834,11 +888,13 @@ export function Wardrobe(props: {
           ) : itemId() ? (
             <View class="gap-4">
               <Surface class="gap-3 p-4">
-                {historyRecord() ? (
-                  <Action label="返回清理历史" onPress={returnToHistory} />
-                ) : (
-                  <Action label="返回衣橱" onPress={() => open("")} />
-                )}
+                {!nativeNavigation ? (
+                  historyRecord() ? (
+                    <Action label="返回清理历史" onPress={returnToHistory} />
+                  ) : (
+                    <Action label="返回衣橱" onPress={() => open("")} />
+                  )
+                ) : null}
                 {historyNotice() ? (
                   <Text accessibilityLiveRegion="polite">{historyNotice()}</Text>
                 ) : null}
@@ -991,14 +1047,7 @@ export function Wardrobe(props: {
           ) : (
             <View class="gap-3">
               <View class="flex-row flex-wrap gap-2">
-                <Action
-                  label="录入衣物"
-                  onPress={() => {
-                    error.set("");
-                    editing.set(true);
-                  }}
-                  primary
-                />
+                <Action label="录入衣物" onPress={startCreationEditor} primary />
                 <Action label="清理历史" onPress={startHistory} disabled={busy()} />
                 <Action label="刷新衣橱" onPress={() => refresh()} disabled={busy()} />
               </View>
@@ -1036,7 +1085,7 @@ export function Wardrobe(props: {
                     {isFiltered() ? "换个关键词或清除筛选" : "从第一件衣物开始整理"}
                   </Text>
                   {!isFiltered() ? (
-                    <Action label="录入第一件衣物" onPress={() => editing.set(true)} primary />
+                    <Action label="录入第一件衣物" onPress={startCreationEditor} primary />
                   ) : null}
                 </View>
               ) : null}
@@ -1120,5 +1169,67 @@ export function Wardrobe(props: {
         </LifecycleDialog>
       ) : null}
     </>
+  );
+
+  if (!nativeNavigation) return content;
+
+  return (
+    <NavStack
+      state={nativeStack}
+      class="flex-1"
+      testID="few-wardrobe-navigation"
+      onChange={({ routes }) => {
+        const route = routes[routes.length - 1] ?? { kind: "root" as const };
+        if (route.kind === "root") {
+          editing.set(false);
+          editingItem.set(null);
+          lifecycle.set(null);
+          if (itemId()) void open("", false, undefined, false);
+        } else if (route.kind === "detail") {
+          editing.set(false);
+          lifecycle.set(null);
+          if (itemId() !== route.id || historyRecord() !== route.clearanceId)
+            void open(route.id, false, route.clearanceId, false);
+        } else if (route.kind === "history") {
+          editing.set(false);
+          if (lifecycle() !== "history") showHistory();
+        } else {
+          lifecycle.set(null);
+          if (route.id) {
+            const current = detail();
+            if (current && current.id === route.id) editingItem.set(current);
+          } else {
+            editingItem.set(null);
+            editing.set(true);
+          }
+        }
+      }}
+    >
+      {(route) => (
+        <NavPage
+          title={
+            route.kind === "root"
+              ? "我的衣橱"
+              : route.kind === "detail"
+                ? "衣物详情"
+                : route.kind === "history"
+                  ? "清理历史"
+                  : route.id
+                    ? "编辑衣物"
+                    : "录入衣物"
+          }
+          headerLargeTitle={route.kind === "root"}
+          headerTransparent={route.kind === "root"}
+          headerBackgroundOnScroll={route.kind === "root"}
+          headerShadowVisible={false}
+          hidesBottomBarWhenPushed={route.kind !== "root"}
+          popOnSwipe={true}
+        >
+          <Scroll class="flex-1" keyboardDismissMode="on-drag" contentInset={{ bottom: 96 }}>
+            <View class="w-full max-w-2xl self-center gap-5 px-5 pb-10 pt-5">{content}</View>
+          </Scroll>
+        </NavPage>
+      )}
+    </NavStack>
   );
 }

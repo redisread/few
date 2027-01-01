@@ -1,11 +1,13 @@
 import { mutationConflictCodes } from "@few/api/http";
-import { effect, signal, Text, untracked, View } from "nsh";
+import { effect, Scroll, signal, Text, untracked, View } from "nsh";
+import { createNavStack, NavPage, NavStack } from "nsh/base";
 import { observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client, type OutfitFilter } from "../api.ts";
 import { LifecycleDialog } from "../lifecycle/dialog.tsx";
 import { type Navigation, observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
 import { mergeCursorItems } from "../pagination.ts";
+import { isNativeMobile } from "../platform.ts";
 import { Action, Feedback, headerRole, Surface } from "../ui.tsx";
 import { OutfitTrashPanel } from "./delete.tsx";
 import { OutfitEditor } from "./editor.tsx";
@@ -34,6 +36,10 @@ type OutfitScreen =
   | { kind: "list" }
   | { kind: "detail"; id: string }
   | { kind: "edit"; outfit: Detail | null };
+type OutfitRoute =
+  | { kind: "list" }
+  | { kind: "detail"; id: string }
+  | { kind: "edit"; id: string | null };
 
 export function Outfits(
   props: OwnerProps & {
@@ -43,6 +49,7 @@ export function Outfits(
 ) {
   const lifetime = new AbortController();
   let activeRead = new AbortController();
+  const nativeStack = createNavStack<OutfitRoute>([{ kind: "list" }]);
   const screen = signal<OutfitScreen>({ kind: "list" });
   const list = signal<List | null>(null);
   const filter = signal<OutfitFilter>("all");
@@ -55,6 +62,35 @@ export function Outfits(
   let trashSubmitted = false;
   const copyNeedsReview = props.copyNeedsReview;
   const disabled = () => busy() || mutating();
+  const useNativeStack = isNativeMobile;
+
+  function applyNativeRoute(route: OutfitRoute) {
+    if (route.kind === "list") {
+      screen.set({ kind: "list" });
+      detail.set(null);
+      return;
+    }
+    if (route.kind === "detail") {
+      const current = screen();
+      screen.set({ kind: "detail", id: route.id });
+      if (current.kind !== "detail" || current.id !== route.id) void open(route.id, false);
+      return;
+    }
+    const current = screen();
+    if (route.id && detail()?.id === route.id) screen.set({ kind: "edit", outfit: detail() });
+    else screen.set({ kind: "edit", outfit: null });
+    if (current.kind !== "edit") detail.set(route.id ? detail() : null);
+  }
+
+  function pushNativeRoute(route: OutfitRoute) {
+    if (!useNativeStack) return;
+    const routes = nativeStack.routes();
+    const current = routes[routes.length - 1];
+    if (current?.kind === route.kind) {
+      if (route.kind !== "detail" || (current.kind === "detail" && current.id === route.id)) return;
+    }
+    nativeStack.push(route);
+  }
 
   async function read<T>(operation: (abort: AbortSignal) => Promise<T>, apply: (data: T) => void) {
     activeRead.abort();
@@ -93,18 +129,25 @@ export function Outfits(
     }, list.set);
   }
 
-  function open(id: string, updateAddress = true) {
+  function open(id: string, updateAddress = true, pushRoute = true) {
+    if (useNativeStack && pushRoute) pushNativeRoute({ kind: "detail", id });
     detail.set(null);
     screen.set({ kind: "detail", id });
     if (updateAddress && outfitLocation()?.id !== id) setOutfitLocation(id);
     return read((abort) => props.api.outfit(id, abort), detail.set);
   }
 
-  function showList(updateAddress = true, nextFilter = filter()) {
+  function showList(updateAddress = true, nextFilter = filter(), popRoute = true) {
+    if (useNativeStack && popRoute && nativeStack.routes().length > 1) nativeStack.pop();
     screen.set({ kind: "list" });
     if (updateAddress && outfitLocation()?.id) setOutfitLocation(null);
     detail.set(null);
     return load(nextFilter);
+  }
+
+  function startEditor(outfit: Detail | null) {
+    if (useNativeStack) pushNativeRoute({ kind: "edit", id: outfit?.id ?? null });
+    screen.set({ kind: "edit", outfit });
   }
 
   function refreshActionView() {
@@ -215,6 +258,7 @@ export function Outfits(
       } else if (view.kind !== "list") showList(false);
     });
     const stopBack = observeAndroidBack(() => {
+      if (useNativeStack) return false;
       if (mutating()) return true;
       if (trashId()) {
         closeTrash();
@@ -235,11 +279,17 @@ export function Outfits(
   effect(() => {
     props.navigation.setAvailability(
       "outfits",
-      screen().kind === "edit" ? "hidden" : mutating() ? "disabled" : "available",
+      useNativeStack && screen().kind !== "list"
+        ? "hidden"
+        : screen().kind === "edit"
+          ? "hidden"
+          : mutating()
+            ? "disabled"
+            : "available",
     );
   });
 
-  return (
+  const content = (
     <>
       <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
         穿搭
@@ -276,15 +326,23 @@ export function Outfits(
           onAccountChange={props.onAccountChange}
           outfit={editorOutfit()}
           onCancel={() => {
+            if (useNativeStack && nativeStack.routes().length > 1) nativeStack.pop();
             const id = editorOutfit()?.id;
-            if (id) open(id);
-            else showList();
+            if (id) void open(id, false, false);
+            else void showList(false, filter(), false);
           }}
-          onSaved={open}
+          onSaved={(id) => {
+            if (useNativeStack && nativeStack.routes().length > 1) {
+              nativeStack.replace({ kind: "detail", id });
+            }
+            void open(id, false, false);
+          }}
         />
       ) : screen().kind === "detail" ? (
         <Surface class="gap-4 p-4">
-          <Action label="返回穿搭列表" onPress={() => showList()} disabled={disabled()} />
+          {!useNativeStack ? (
+            <Action label="返回穿搭列表" onPress={() => showList()} disabled={disabled()} />
+          ) : null}
           {detail() ? (
             <Each of={detailRows()} key={(entry) => entry.id}>
               {(entry) => (
@@ -296,7 +354,7 @@ export function Outfits(
                   copyNeedsReview={copyNeedsReview()}
                   onAction={(kind, outfit) => act(kind, outfit, outfit.revision)}
                   onTrash={() => previewTrash(entry().id)}
-                  onEdit={(current) => screen.set({ kind: "edit", outfit: current })}
+                  onEdit={(current) => startEditor(current)}
                 />
               )}
             </Each>
@@ -322,7 +380,7 @@ export function Outfits(
               primary
               onPress={() => {
                 error.set("");
-                screen.set({ kind: "edit", outfit: null });
+                startEditor(null);
               }}
             />
             <Action label="刷新穿搭" onPress={() => load()} disabled={disabled()} />
@@ -414,6 +472,36 @@ export function Outfits(
         </View>
       )}
     </>
+  );
+
+  if (!useNativeStack) return content;
+
+  return (
+    <NavStack
+      state={nativeStack}
+      class="flex-1"
+      testID="few-outfits-navigation"
+      onChange={({ routes }) => {
+        const route = routes[routes.length - 1] ?? { kind: "list" as const };
+        applyNativeRoute(route);
+      }}
+    >
+      {(route) => (
+        <NavPage
+          title={route.kind === "list" ? "穿搭" : route.kind === "detail" ? "穿搭详情" : "编辑穿搭"}
+          headerLargeTitle={route.kind === "list"}
+          headerTransparent={route.kind === "list"}
+          headerBackgroundOnScroll={route.kind === "list"}
+          headerShadowVisible={false}
+          hidesBottomBarWhenPushed={route.kind !== "list"}
+          popOnSwipe={true}
+        >
+          <Scroll class="flex-1" keyboardDismissMode="on-drag" contentInset={{ bottom: 96 }}>
+            <View class="w-full max-w-2xl self-center gap-5 px-5 pb-10 pt-5">{content}</View>
+          </Scroll>
+        </NavPage>
+      )}
+    </NavStack>
   );
 }
 

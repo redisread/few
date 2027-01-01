@@ -19,6 +19,8 @@ const fromBase64 = (value: string) => Uint8Array.from(atob(value), (char) => cha
 
 export const isWeb = platform.os === "web";
 export const isIOS = platform.os === "ios";
+export const isAndroid = platform.os === "android";
+export const isNativeMobile = isIOS || isAndroid;
 
 export function withAccountLock<T>(operation: () => Promise<T>) {
   return isWeb ? withWebAccountLock(operation) : operation();
