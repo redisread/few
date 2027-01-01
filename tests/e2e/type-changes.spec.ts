@@ -64,7 +64,9 @@ test("类型变更统一处理在用与回收站穿搭", async ({ page, request 
     .getByRole("link", { name: /白衬衫/ })
     .click();
   await page.getByRole("link", { name: "编辑衣物", exact: true }).click();
-  await page.getByLabel("衣物类型").selectOption("bottom_skirt");
+  const itemEditor = page.getByRole("dialog", { name: "编辑衣物" });
+  await itemEditor.getByRole("button", { name: "下装", exact: true }).click();
+  await itemEditor.getByRole("button", { name: "半身裙", exact: true }).click();
   await page.getByRole("button", { name: "保存衣物", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible({ timeout: 1000 });
