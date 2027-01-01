@@ -1624,6 +1624,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+  padding-right: 48px;
 }
 .paper-doll-studio-head > div {
   min-width: 0;
