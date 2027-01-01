@@ -7,6 +7,13 @@ description: Few｜极简衣橱跨端视觉测试闭环指南。用于 apps/web�
 
 本 Skill 适用于 `redisread/few` 所有涉及 **Web（`apps/web`）或移动端（`apps/mobile`）UI、样式、布局、动效、品牌图标或交互状态** 的改动。核心目标：**用真实渲染证据发现视觉回归，把验收矩阵和截图对照放进 PR 描述，同时不把临时 PNG 提交到 Git 仓库。**
 
+## 硬红线（不可合并）
+
+- 只要 PR 涉及 Web / Mobile UI、样式、布局、动效或交互状态，PR 描述必须包含至少一张可直接渲染的 Markdown 图片：`![...](https://...)`。新增页面也必须附关键状态的实际渲染图。
+- **禁止**只写 `/tmp/...`、本机文件路径、截图文件名或“已截屏/已验收”文字；这些内容在 GitHub PR 中不可渲染，视为没有完成视觉闭环，审查阶段必须打回，禁止批准或合并。
+- 缺少 Android SDK、Xcode 模拟器或真机等客观限制，必须在「尚未验证」中明确列出；但已经执行的 Web、iOS 或 Android 截图必须全部上传并以内联 `![...](https://...)` 形式提供，不能用本地路径替代。
+- 截图不能提交进 Git 仓库。使用本 Skill §5.3 的 `scripts/upload-pr-screenshot.mjs` 将本地截图上传到共享公开 Gist，再把脚本输出的 Markdown 原样粘贴到 PR 描述。
+
 视觉系统与业务规则以 [docs/design.md](../../../docs/design.md) 为准，本地开发与运行入口见 [docs/development.md](../../../docs/development.md) 与 [apps/mobile/README.md](../../../apps/mobile/README.md)。
 
 ## 1. 改动范围与测试层判定
@@ -143,11 +150,18 @@ adb exec-out screencap -p > /tmp/few-visual-shots/android-screen.png
 | 弹窗 / 加载态 | Web `390×844` (`reduced-motion`) | N/A (新增) | ![](https://...) | 通过 |
 ```
 
-### 5.3 图片附件存放与红线
+### 5.3 图片附件存放与硬红线
 
 - **严禁把临时测试截图 PNG 提交到 Git 仓库**（不要放进 `docs/`、`design/`、`tests/` 或任意已跟踪目录），避免污染代码历史与增大克隆体积。
-- 截图放在 `/tmp/few-visual-shots/`（或已忽略的 `test-results/`），通过以下任一方式附在 PR 描述中：
-  1. GitHub PR 描述 / 评论直接拖拽或上传图片生成的链接；
-  2. 项目允许的图床 / Stamp 附件链接；
-  3. 仅在评审方确认无法直链时，在对应协作线程附上临时截图并注明 PR SHA。
+- **PR 描述必须包含可直接渲染的 `![...](https://...)` 图片**。仅写 `/tmp/...` 本地路径、文件名、终端日志或“已截图”文字在 GitHub PR 中不可渲染，视为视觉闭环未完成；审查必须打回，禁止批准/合并。
+- CLI Agent 不能拖拽图片时，使用仓库脚本上传到专用公开 Gist 并生成 Markdown：
+
+  ```sh
+  node scripts/upload-pr-screenshot.mjs /tmp/few-visual-shots/*.png
+  node scripts/upload-pr-screenshot.mjs --pr 91 --prefix outfits /tmp/few-visual-shots/ios-outfits-detail.png
+  node scripts/upload-pr-screenshot.mjs --gist <gist-id> --prefix wardrobe /tmp/few-visual-shots/*.png
+  ```
+
+  脚本会复用或创建描述为 `few-pr-screenshots` 的公开 Gist，使用已登录 `gh` 和 git push 上传图片，校验每个 raw URL 的 HEAD 为 200，并输出可直接粘贴到 PR 描述的 `![...](https://...)` 行。无需第三方图床依赖；`HTTPS_PROXY` 会由 `gh`/git/fetch 继承。
+- 若某环境确有客观限制（如缺 Android SDK/Xcode），必须在 PR「尚未验证」显式列出原因；已执行的 Web/iOS/Android 截图仍必须全部上传并内联渲染，不能用本地路径替代。
 - 验收完毕后清理 `/tmp/few-visual-shots/`。

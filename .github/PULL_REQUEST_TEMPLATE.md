@@ -9,9 +9,17 @@
 - [ ] `node --test apps/mobile/tests/client.unit.mjs` / `nsh check apps/mobile` / `nsh test apps/mobile`（如涉及 `apps/mobile`）
 - [ ] 尚未验证项：（若无填“无”；若缺少模拟器/设备等，明确写明原因）
 
-## 视觉测试截图
+## 视觉测试截图（UI PR 硬门禁）
 
-> 涉及 Web / Mobile UI、样式、布局或动效的 PR **必填**。按 [`.agents/skills/few-visual-testing/SKILL.md`](../.agents/skills/few-visual-testing/SKILL.md) 执行视觉闭环；**不要把临时 PNG 提交到 Git 仓库**（通过上传图片 / 图床 / 附件链接贴在下表）。纯后端 / 文档 PR 可注明“无 UI 改动，无需视觉截图”。
+> 涉及 Web / Mobile UI、样式、布局或动效的 PR **必填**。PR 描述必须包含可直接渲染的 `![...](https://...)` 图片；只写 `/tmp/...` 本地路径、文件名或“已截图”文字均视为无效，审查阶段必须打回，禁止批准/合并。按 [`.agents/skills/few-visual-testing/SKILL.md`](../.agents/skills/few-visual-testing/SKILL.md) 执行视觉闭环；不要把临时 PNG 提交到 Git 仓库。
+>
+> CLI Agent 上传本地截图并生成 Markdown：
+>
+> ```sh
+> node scripts/upload-pr-screenshot.mjs --pr <number> --prefix <scene> /tmp/few-visual-shots/*.png
+> ```
+>
+> 将脚本输出的 `![...](https://...)` 原样粘贴到下表。若缺少 Android SDK/Xcode/真机，必须在“尚未验证”说明原因；已经执行的截图仍必须上传并内联。纯后端 / 文档 PR 可注明“无 UI 改动，无需视觉截图”。
 
 ### 验收矩阵
 
