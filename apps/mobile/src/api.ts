@@ -201,7 +201,7 @@ export function createClient(send: Send, expectedOwner?: string) {
       const query = new URLSearchParams({ limit: String(limit) });
       if (cursor) query.set("cursor", cursor);
       for (const [name, value] of Object.entries(filters)) {
-        if (value) query.set(name, value);
+        if (value !== undefined && value !== "") query.set(name, String(value));
       }
       return json(`/api/items?${query}`, itemListSchema, { signal });
     },

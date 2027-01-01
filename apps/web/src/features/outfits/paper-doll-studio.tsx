@@ -1,6 +1,8 @@
+import type { OutfitDetail } from "@few/api/outfit-contracts";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
 import { api } from "../../lib/http";
 import { useCollectionHref } from "../../navigation/collection-navigation";
 
@@ -16,28 +18,66 @@ const tracks = [
   { id: "shoes", label: "鞋履" },
 ] as const;
 type Track = (typeof tracks)[number]["id"];
+const trackSet = new Set<string>(tracks.map((track) => track.id));
 
-export function PaperDollStudio({ revision }: { revision: number }) {
+function isTrackItem(item: { category: string }): item is Item {
+  return trackSet.has(item.category);
+}
+
+export function PaperDollStudio({
+  revision,
+  outfit = null,
+}: {
+  revision: number;
+  outfit?: OutfitDetail | null;
+}) {
   const href = useCollectionHref();
   const navigate = useNavigate();
   const [items, setItems] = useState<Item[]>([]);
   const [selected, setSelected] = useState<Partial<Record<Track, Item>>>({});
+  const [name, setName] = useState(outfit?.name ?? "");
   const [mode, setMode] = useState<"rails" | "closet">("rails");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const railRefs = useRef<Partial<Record<Track, HTMLDivElement | null>>>({});
+  const preservedItemIds = useMemo(
+    () =>
+      (outfit?.items ?? []).filter((item) => !trackSet.has(item.category)).map((item) => item.id),
+    [outfit],
+  );
+  useEffect(() => {
+    setName(outfit?.name ?? "");
+  }, [outfit?.name]);
   useEffect(() => {
     void api<{ items: Item[] }>("/items?limit=60")
       .then(({ items: next }) => {
-        setItems(next.filter((item) => tracks.some((track) => track.id === item.category)));
+        const loaded = next.filter(isTrackItem);
+        const existingTrackItems: Item[] = [];
+        for (const item of outfit?.items ?? []) {
+          if (isTrackItem(item)) existingTrackItems.push(item);
+        }
+        const byId = new Map(loaded.map((item) => [item.id, item]));
+        for (const item of existingTrackItems) {
+          if (!byId.has(item.id)) byId.set(item.id, item);
+        }
+        const merged = Array.from(byId.values());
+        setItems(merged);
         setSelected(
           Object.fromEntries(
-            tracks.map((track) => [track.id, next.find((item) => item.category === track.id)]),
+            tracks.map((track) => {
+              const fromOutfit = outfit
+                ? existingTrackItems.find((item) => item.category === track.id)
+                : undefined;
+              const picked = outfit
+                ? fromOutfit
+                : merged.find((item) => item.category === track.id);
+              return [track.id, picked];
+            }),
           ),
         );
       })
       .catch((cause) => setError(cause instanceof Error ? cause.message : "读取衣橱失败"));
-  }, []);
+  }, [outfit]);
   const selectedItems = useMemo(
     () => tracks.map((track) => selected[track.id]).filter(Boolean) as Item[],
     [selected],
@@ -65,18 +105,19 @@ export function PaperDollStudio({ revision }: { revision: number }) {
     }));
   };
   const save = async () => {
-    if (!selectedItems.length) return;
+    const itemIds = [...selectedItems.map((item) => item.id), ...preservedItemIds];
+    if (!itemIds.length) return;
     setSaving(true);
     setError("");
     try {
-      const result = await api<{ id: string }>("/outfits", {
-        method: "POST",
+      const result = await api<{ id: string }>(outfit ? `/outfits/${outfit.id}` : "/outfits", {
+        method: outfit ? "PATCH" : "POST",
         body: JSON.stringify({
           revision,
           outfit: {
-            name: "纸娃娃搭配",
-            itemIds: selectedItems.map((item) => item.id),
-            imageId: null,
+            name: name.trim() || "纸娃娃搭配",
+            itemIds,
+            imageId: outfit?.imageId ?? null,
           },
         }),
       });
@@ -91,15 +132,34 @@ export function PaperDollStudio({ revision }: { revision: number }) {
     <section className="paper-doll-studio" aria-label="纸娃娃穿搭组合台">
       <header className="paper-doll-studio-head">
         <div>
-          <h1>纸娃娃穿搭组合台</h1>
+          <h1>{outfit ? "编辑穿搭" : "纸娃娃穿搭组合台"}</h1>
           <p>选择三层衣物，左右滑动换一套组合</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setMode(mode === "rails" ? "closet" : "rails")}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" asChild>
+            <Link to={href(outfit ? `/outfits/${outfit.id}/edit` : "/outfits/new")}>
+              高级表单编辑
+            </Link>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setMode(mode === "rails" ? "closet" : "rails")}
+          >
             {mode === "rails" ? "衣橱速选" : "组合轨道"}
           </Button>
         </div>
       </header>
+      <div className="px-1">
+        <Input
+          aria-label="穿搭名称"
+          placeholder="纸娃娃搭配"
+          maxLength={100}
+          value={name}
+          disabled={saving}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </div>
       {error ? <p role="alert">{error}</p> : null}
       {mode === "rails" ? (
         <div className="paper-doll-rails">
@@ -167,7 +227,7 @@ export function PaperDollStudio({ revision }: { revision: number }) {
           Shuffle 随机混搭
         </Button>
         <Button onClick={save} disabled={saving}>
-          {saving ? "保存中…" : "保存穿搭"}
+          {saving ? "保存中…" : outfit ? "保存修改" : "保存穿搭"}
         </Button>
       </footer>
     </section>
