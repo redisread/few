@@ -1876,14 +1876,31 @@
 
 /* Liquid Morphing Navigation: CSS is the reliable path; WebGL can enhance behind it later. */
 .liquid-nav-shell {
-  position: relative;
+  position: fixed;
+  z-index: 50;
+  left: 50%;
+  bottom: 24px;
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
-  margin-left: 12px;
+  transform: translateX(-50%);
+  margin-left: 0;
   transition: gap var(--motion-enter) var(--ease);
 }
+.liquid-morph-canvas {
+  position: absolute;
+  z-index: 0;
+  inset: -14px -18px;
+  width: calc(100% + 36px);
+  height: calc(100% + 28px);
+  pointer-events: none;
+}
+.liquid-nav-shell > :not(.liquid-morph-canvas) {
+  position: relative;
+  z-index: 1;
+}
+
 .liquid-context-pill,
 .liquid-primary-action {
   flex: none;
@@ -1933,8 +1950,11 @@
   pointer-events: none;
 }
 .liquid-nav-shell.is-compact .app-navigation a[data-selected="true"] {
-  width: 44px;
-  min-height: 44px;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  flex: 0 0 48px;
   padding: 0;
 }
 .liquid-nav-shell.is-compact .app-navigation a[data-selected="true"] .nav-label {
@@ -1949,8 +1969,9 @@
     position: fixed;
     z-index: 21;
     right: 10px;
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    bottom: calc(14px + env(safe-area-inset-bottom));
     left: 10px;
+    transform: none;
     justify-content: center;
     margin-left: 0;
     padding: 6px;
@@ -1979,6 +2000,15 @@
   .liquid-nav-shell .app-navigation a {
     min-width: 0;
     flex: 1;
+  }
+  .liquid-nav-shell .app-navigation a[data-selected="true"] {
+    flex: 0 0 48px;
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 999px;
   }
   .liquid-nav-shell.is-compact .app-navigation {
     flex: none;
