@@ -1884,6 +1884,8 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+  contain: layout style;
+  will-change: transform;
   transform: translateX(-50%);
   margin-left: 0;
   transition: gap var(--motion-enter) var(--ease);
@@ -1938,7 +1940,6 @@
   font-weight: 700;
   text-decoration: none;
   transition:
-    width var(--motion-enter) var(--ease),
     transform var(--motion-enter) var(--ease),
     opacity var(--motion-fast) ease;
 }

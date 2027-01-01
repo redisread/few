@@ -18,70 +18,66 @@ export function section(pathname: string) {
   if (["/account", "/trash"].some((pattern) => matchPath(pattern, pathname))) return "/account";
   return null;
 }
-
 export const contextFor = (path: string | null) => {
   if (path === "/outfits") return { label: "纸娃娃组合穿搭", to: "/outfits/new?studio=1" };
   if (path === "/stats") return { label: "衣橱概览", to: "/" };
   if (path === "/account") return { label: "账户与回收站", to: "/account" };
   return { label: "纸娃娃组合穿搭", to: "/outfits/new?studio=1" };
 };
-
-export function morphState(scrollY: number) {
+export function morphState(scrollY: number, compact = false) {
+  if (compact) return scrollY < 64 ? "rest" : "split";
   return scrollY > 96 ? "split" : "rest";
 }
 
+type Rect = [number, number, number, number];
 function LiquidMorphCanvas({
   compact,
   onReady,
+  contextRef,
+  navRef,
 }: {
   compact: boolean;
   onReady: (ready: boolean) => void;
+  contextRef: { current: HTMLAnchorElement | null };
+  navRef: { current: HTMLElement | null };
 }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const target = useRef(compact ? 1 : 0);
+  const schedule = useRef<(() => void) | null>(null);
   useEffect(() => {
     target.current = compact ? 1 : 0;
+    schedule.current?.();
   }, [compact]);
   useEffect(() => {
-    const canvas = ref.current;
+    const canvas = canvasRef.current;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ctx = canvas?.getContext("webgl2", { alpha: true, antialias: true });
     if (!canvas || !ctx || reduced) {
       onReady(false);
       return;
     }
-    const vertex = ctx.createShader(ctx.VERTEX_SHADER);
-    const fragment = ctx.createShader(ctx.FRAGMENT_SHADER);
-    if (!vertex || !fragment) {
+    const vs = ctx.createShader(ctx.VERTEX_SHADER),
+      fs = ctx.createShader(ctx.FRAGMENT_SHADER);
+    if (!vs || !fs) {
       onReady(false);
       return;
     }
-    ctx.shaderSource(vertex, `#version 300 es\nin vec2 p; void main(){gl_Position=vec4(p,0.,1.);}`);
+    ctx.shaderSource(vs, `#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`);
     ctx.shaderSource(
-      fragment,
-      `#version 300 es
-precision mediump float;
-out vec4 color;
-uniform vec2 size; uniform vec3 card; uniform vec4 rect1; uniform vec4 rect2; uniform float progress;
-float sdBox(vec2 p, vec2 b, float r){r=min(r,min(b.x,b.y));vec2 q=abs(p)-b+r;return length(max(q,0.))-r+min(max(q.x,q.y),0.);}
-float smin(float a,float b,float k){if(k<0.001)return min(a,b);float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
-void main(){vec2 p=gl_FragCoord.xy;float d1=sdBox(p-rect1.xy,rect1.zw,20.);float d2=sdBox(p-rect2.xy,rect2.zw,22.);float k=38.*sin(3.14159265*progress);float d=smin(d1,d2,k);float a=1.-smoothstep(-2.,2.,d);float edge=1.-smoothstep(-5.,1.,d);float alpha=a*.96;color=vec4((card+edge*.035)*alpha,alpha);}`,
+      fs,
+      `#version 300 es\nprecision mediump float;out vec4 color;uniform vec2 size;uniform vec3 card;uniform vec4 rect1;uniform vec4 rect2;uniform float progress;float sd(vec2 p,vec2 b,float r){r=min(r,min(b.x,b.y));vec2 q=abs(p)-b+r;return length(max(q,0.))-r+min(max(q.x,q.y),0.);}float sm(float a,float b,float k){if(k<.001)return min(a,b);float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}void main(){vec2 p=gl_FragCoord.xy;float d=sm(sd(p-rect1.xy,rect1.zw,20.),sd(p-rect2.xy,rect2.zw,22.),38.*sin(3.14159265*progress));float a=(1.-smoothstep(-2.,2.,d))*.96;float e=1.-smoothstep(-5.,1.,d);color=vec4((card+e*.035)*a,a);}`,
     );
-    ctx.compileShader(vertex);
-    ctx.compileShader(fragment);
+    ctx.compileShader(vs);
+    ctx.compileShader(fs);
     const program = ctx.createProgram();
-    if (!program) {
-      onReady(false);
-      return;
-    }
-    ctx.attachShader(program, vertex);
-    ctx.attachShader(program, fragment);
-    ctx.linkProgram(program);
     const buffer = ctx.createBuffer();
-    if (!buffer) {
+    if (!program || !buffer) {
       onReady(false);
       return;
     }
+    ctx.attachShader(program, vs);
+    ctx.attachShader(program, fs);
+    ctx.linkProgram(program);
     ctx.bindBuffer(ctx.ARRAY_BUFFER, buffer);
     ctx.bufferData(
       ctx.ARRAY_BUFFER,
@@ -91,100 +87,137 @@ void main(){vec2 p=gl_FragCoord.xy;float d1=sdBox(p-rect1.xy,rect1.zw,20.);float
     const loc = ctx.getAttribLocation(program, "p");
     ctx.enableVertexAttribArray(loc);
     ctx.vertexAttribPointer(loc, 2, ctx.FLOAT, false, 0, 0);
-    let frame = 0;
-    let value = target.current;
-    let velocity = 0;
-    let lastWidth = 0;
-    let lastHeight = 0;
-    const readCardRgb = () => {
-      const color =
-        getComputedStyle(document.documentElement).getPropertyValue("--card").trim() || "#ffffff";
-      const hex = color.match(/[0-9a-f]{6}/i)?.[0] ?? "ffffff";
-      return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const uSize = ctx.getUniformLocation(program, "size"),
+      uCard = ctx.getUniformLocation(program, "card"),
+      uRect1 = ctx.getUniformLocation(program, "rect1"),
+      uRect2 = ctx.getUniformLocation(program, "rect2"),
+      uProgress = ctx.getUniformLocation(program, "progress");
+    let frame = 0,
+      last = 0,
+      value = target.current,
+      velocity = 0,
+      dpr = 1,
+      width = 0,
+      height = 0,
+      rect1: Rect = [0, 0, 0, 0],
+      rect2: Rect = [0, 0, 0, 0],
+      rgb = [1, 1, 1];
+    const readColor = () => {
+      const s = getComputedStyle(document.documentElement).getPropertyValue("--card").trim();
+      const h = s.match(/[0-9a-f]{6}/i)?.[0] ?? "ffffff";
+      rgb = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as number[];
     };
-    const draw = () => {
-      const rect = canvas.getBoundingClientRect();
-      const width = Math.max(1, Math.round(rect.width * devicePixelRatio));
-      const height = Math.max(1, Math.round(rect.height * devicePixelRatio));
-      if (width !== lastWidth || height !== lastHeight) {
-        canvas.width = width;
-        canvas.height = height;
-        lastWidth = width;
-        lastHeight = height;
-        ctx.viewport(0, 0, width, height);
-      }
-      const rgb = readCardRgb();
-      const shellRect = canvas.getBoundingClientRect();
-      const toShaderRect = (
-        element: Element | null,
-        fallback: [number, number, number, number],
-      ): [number, number, number, number] => {
-        if (!element) return fallback;
-        const r = element.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0)
-          return [-1e5, -1e5, 0, 0] as [number, number, number, number];
+    const measure = () => {
+      const shell = canvas.getBoundingClientRect();
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      const r = (el: Element | null, fb: Rect): Rect => {
+        if (!el) return fb;
+        const x = el.getBoundingClientRect();
+        if (!x.width || !x.height) return [-1e5, -1e5, 0, 0];
         return [
-          (r.left + r.width / 2 - shellRect.left) * devicePixelRatio,
-          (shellRect.bottom - r.top - r.height / 2) * devicePixelRatio,
-          (r.width / 2) * devicePixelRatio,
-          (r.height / 2) * devicePixelRatio,
-        ] as [number, number, number, number];
+          (x.left + x.width / 2 - shell.left) * dpr,
+          (shell.bottom - x.top - x.height / 2) * dpr,
+          (x.width / 2) * dpr,
+          (x.height / 2) * dpr,
+        ];
       };
-      const rect1 = toShaderRect(document.querySelector(".liquid-context-pill"), [
-        width * 0.5,
-        height * 0.7,
-        width * 0.3,
-        20 * devicePixelRatio,
-      ]);
-      const rect2 = toShaderRect(document.querySelector(".app-navigation"), [
-        width * 0.5,
-        height * 0.35,
-        width * 0.3,
-        22 * devicePixelRatio,
-      ]);
+      rect1 = r(contextRef.current, [width * 0.5, height * 0.7, 100, 20 * dpr]);
+      rect2 = r(navRef.current, [width * 0.5, height * 0.35, 100, 22 * dpr]);
+      readColor();
+    };
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const r = canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.round(r.width * dpr)),
+        h = Math.max(1, Math.round(r.height * dpr));
+      if (w !== width || h !== height) {
+        width = w;
+        height = h;
+        canvas.width = w;
+        canvas.height = h;
+        ctx.viewport(0, 0, w, h);
+      }
+      measure();
+      schedule.current?.();
+    };
+    const draw = (now: number) => {
+      frame = 0;
+      const dt = Math.min((now - last) / 1000, 0.032) || 0.016;
+      last = now;
       const delta = target.current - value;
-      velocity += delta * 0.15;
-      velocity *= 0.85;
-      value += velocity * 0.15;
+      velocity += delta * 260 * dt;
+      velocity *= Math.exp(-26 * dt);
+      value += velocity * dt;
       Reflect.apply(ctx.useProgram, ctx, [program]);
       ctx.clearColor(0, 0, 0, 0);
       ctx.clear(ctx.COLOR_BUFFER_BIT);
-      ctx.uniform2f(ctx.getUniformLocation(program, "size"), canvas.width, canvas.height);
-      ctx.uniform4f(ctx.getUniformLocation(program, "rect1"), ...rect1);
-      ctx.uniform4f(ctx.getUniformLocation(program, "rect2"), ...rect2);
-      ctx.uniform1f(ctx.getUniformLocation(program, "progress"), Math.max(0, Math.min(1, value)));
-      ctx.uniform3f(ctx.getUniformLocation(program, "card"), rgb[0] ?? 1, rgb[1] ?? 1, rgb[2] ?? 1);
+      ctx.uniform2f(uSize, width, height);
+      ctx.uniform3f(uCard, rgb[0] ?? 1, rgb[1] ?? 1, rgb[2] ?? 1);
+      ctx.uniform4f(uRect1, ...rect1);
+      ctx.uniform4f(uRect2, ...rect2);
+      ctx.uniform1f(uProgress, value);
       ctx.drawArrays(ctx.TRIANGLE_STRIP, 0, 4);
+      if (Math.abs(target.current - value) < 0.0005 && Math.abs(velocity) < 0.0005) {
+        value = target.current;
+        velocity = 0;
+        return;
+      }
       frame = requestAnimationFrame(draw);
     };
+    schedule.current = () => {
+      if (!frame) frame = requestAnimationFrame(draw);
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+    if (contextRef.current) ro.observe(contextRef.current);
+    if (navRef.current) ro.observe(navRef.current);
+    const mo = new MutationObserver(() => {
+      readColor();
+      schedule.current?.();
+    });
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme", "style"],
+    });
+    resize();
     onReady(true);
-    draw();
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame) cancelAnimationFrame(frame);
+      ro.disconnect();
+      mo.disconnect();
+      schedule.current = null;
       ctx.deleteBuffer(buffer);
       ctx.deleteProgram(program);
-      ctx.deleteShader(vertex);
-      ctx.deleteShader(fragment);
+      ctx.deleteShader(vs);
+      ctx.deleteShader(fs);
       onReady(false);
     };
-  }, [onReady]);
-  return <canvas className="liquid-morph-canvas" aria-hidden="true" tabIndex={-1} ref={ref} />;
+  }, [onReady, contextRef, navRef]);
+  return (
+    <canvas className="liquid-morph-canvas" aria-hidden="true" tabIndex={-1} ref={canvasRef} />
+  );
 }
 
 export function PrimaryNavigation() {
-  const groupId = useId();
-  const location = useLocation();
-  const navigation = useNavigation();
-  const current = section(location.pathname);
-  const selected = section(navigation.location?.pathname ?? location.pathname);
-  const [compact, setCompact] = useState(false);
-  const [webgl, setWebgl] = useState(false);
-  const context = contextFor(current);
+  const groupId = useId(),
+    location = useLocation(),
+    navigation = useNavigation(),
+    current = section(location.pathname),
+    selected = section(navigation.location?.pathname ?? location.pathname),
+    [compact, setCompact] = useState(false),
+    [webgl, setWebgl] = useState(false),
+    context = contextFor(current),
+    contextRef = useRef<HTMLAnchorElement>(null),
+    navRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    const onScroll = () => setCompact(morphState(window.scrollY) === "split");
+    const onScroll = () =>
+      setCompact((v) => {
+        const next = morphState(scrollY, v) === "split";
+        return next === v ? v : next;
+      });
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => removeEventListener("scroll", onScroll);
   }, []);
   return (
     <MotionConfig reducedMotion="user">
@@ -193,13 +226,23 @@ export function PrimaryNavigation() {
         data-morph={compact ? "split" : "rest"}
         data-webgl={webgl ? "true" : "false"}
       >
-        <LiquidMorphCanvas compact={compact} onReady={setWebgl} />
-        <Link className="liquid-context-pill" to={context.to} onClick={() => setCompact(false)}>
+        <LiquidMorphCanvas
+          compact={compact}
+          onReady={setWebgl}
+          contextRef={contextRef}
+          navRef={navRef}
+        />
+        <Link
+          ref={contextRef}
+          className="liquid-context-pill"
+          to={context.to}
+          onClick={() => setCompact(false)}
+        >
           <span>{context.label}</span>
           <span aria-hidden="true">→</span>
         </Link>
         <LayoutGroup id={groupId}>
-          <m.nav layoutRoot className="app-navigation" aria-label="主要导航">
+          <m.nav ref={navRef} layoutRoot className="app-navigation" aria-label="主要导航">
             {tabs.map(({ path, label, icon: Icon }) => (
               <Link
                 key={path}
