@@ -13,7 +13,7 @@
 
 > 涉及 Web / Mobile UI、样式、布局或动效的 PR **必填**。PR 描述必须包含可直接渲染的 `![...](https://...)` 图片；只写 `/tmp/...` 本地路径、文件名或“已截图”文字均视为无效，审查阶段必须打回，禁止批准/合并。按 [`.agents/skills/few-visual-testing/SKILL.md`](../.agents/skills/few-visual-testing/SKILL.md) 执行视觉闭环；不要把临时 PNG 提交到 Git 仓库。
 >
-> 上传方式：人类在 PR 编辑框使用 **Attach files** 或拖拽 `/tmp/few-visual-shots/*.png`；Agent/CLI 使用本机已登录 Chrome 的 `opencli browser`，通过 `opencli browser upload` 或 `input[type="file"]` 上传。复制 GitHub 生成的 `https://github.com/user-attachments/assets/...` URL，并将 `![...](https://github.com/user-attachments/assets/...)` 原样粘贴到下表。不要使用 Gist/第三方图床，也不要把 PNG 提交到代码仓。若缺少 Android SDK/Xcode/真机，必须在“尚未验证”说明原因；已经执行的截图仍必须上传并内联。纯后端 / 文档 PR 可注明“无 UI 改动，无需视觉截图”。
+> 上传方式：人类在 PR 编辑框使用 **Attach files** 或拖拽 `/tmp/few-visual-shots/*.png`；Agent/CLI 创建 PR 走 Stamp，随后使用已登录 `gh >= 2.99.0` 的原生附件参数，例如 `gh pr edit <N> -R redisread/few --body-file <body.md> --attach '/tmp/few-visual-shots/before.png#Before' --attach '/tmp/few-visual-shots/after.png#After'`，或 `gh pr comment <N> -R redisread/few --attach ...`。GitHub CLI 会生成 `https://github.com/user-attachments/assets/...` URL；不要使用 `opencli browser`、Gist/第三方图床，也不要把 PNG 提交到代码仓。若缺少 Android SDK/Xcode/真机，必须在“尚未验证”说明原因；已经执行的截图仍必须上传并内联。纯后端 / 文档 PR 可注明“无 UI 改动，无需视觉截图”。
 
 ### 验收矩阵
 
