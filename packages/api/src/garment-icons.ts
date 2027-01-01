@@ -112,16 +112,20 @@ export const garmentIconPaths = {
   ],
   shorts: [line("M6 4h12l1 9-4 3-3-3-3 3-4-3 1-9Z"), accent("M7 7h10v3H7z"), line("M12 10v3")],
   skirt: [line("M8 4h8l1 6 3 10H4l3-10 1-6Z"), accent("M8 7h8l1 5H7l1-5Z"), line("M12 4v3")],
-  dress: [line("M9 4h6l1 7 5 9H3l5-9 1-7Z"), accent("M9 4h6l-1 5h-4L9 4Z"), line("M8 13h8")],
+  dress: [
+    line("M9 4h6l1 6 5 10H3l5-10 1-6Z"),
+    accent("M9 4h6v3H9z"),
+    line("M9 4 8 8M15 4l1 4M8 10h8"),
+  ],
   jumpsuit: [
     line("M8 4h8l1 6-2 11h-3l-1-7-1 7h-3L5 10l1-6h2Z"),
     accent("M9 4h6v5H9z"),
     line("M12 9v5"),
   ],
   sneakers: [
-    line("M4 6h5l2 6 8 3c1 .4 1.5 1.3 1.5 2.3V20H4v-4l3-2-3-2V6Z"),
-    accent("M9 7 7 14h7"),
-    line("M12 16h7M14 13l2 2M11 11l2 2"),
+    line("M4 10h5l2 5 8 2c1 .2 1.5 1 1.5 2V20H4a2 2 0 0 1-2-2v-2l3-1-2-2c-.5-.8 0-3 1-3Z"),
+    accent("M4 10h5l2 5H7l-3-2Z"),
+    line("M10 11h3M10 13h3M11 15h3M4 18h17"),
   ],
   "casual-shoe": [
     line("M4 7h5l2 6 8 2c1 .2 1.5 1 1.5 2V20H4v-4l3-2-3-2V7Z"),
@@ -137,9 +141,9 @@ export const garmentIconPaths = {
   underpants: [line("M5 5h14l-1 9-4 3-2-3-2 3-4-3-1-9Z"), accent("M6 6h12v3H6z"), line("M12 9v5")],
   underwear: [line("M6 4h12l-1 8-2 8H9l-2-8-1-8Z"), accent("M7 5h10v4H7z"), line("M12 9v5")],
   socks: [
-    line("M7 4h6v9l4 3c1 .7 1.2 2 .6 3H5c-1.2 0-1.8-1.4-1-2.3L8 12 7 4Z"),
+    line("M7 4h6v9l4 3c1 .7 1.1 2 .3 3H6c-1.3 0-2.1-1.2-1.2-2.3L8 13 7 4Z"),
     accent("M7 4h6v3H7z"),
-    line("M8 12h5"),
+    line("M8 12h5M8 14h4"),
   ],
   bag: [line("M5 9h14l1 11H4L5 9Z"), accent("M8 9V7a4 4 0 0 1 8 0v2"), line("M10 13h4")],
   hat: [

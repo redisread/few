@@ -1555,6 +1555,11 @@
 [data-theme="dark"] .prototype-dialog-foot {
   background: var(--card);
 }
+[data-theme="dark"] .prototype-dialog [data-slot="dialog-close"] {
+  background: var(--muted);
+  color: var(--foreground);
+  border-color: var(--foreground);
+}
 [data-theme="dark"] .image-picker-empty .image-picker-add {
   background: var(--muted);
   border-color: var(--muted-foreground);
@@ -2261,10 +2266,19 @@
   .type-picker-category,
   .type-picker-subtype,
   .type-picker-category .type-picker-icon svg,
-  .type-picker-icon--bag::after,
   .type-picker-subtype-icon {
     animation: none;
     transition: none;
+    transform: none;
+    opacity: 1;
+  }
+  :is(
+      .type-picker-category:hover,
+      .type-picker-category.is-expanded,
+      .type-picker-category.has-selected
+    )
+    .type-picker-icon--bag::after {
+    animation: none;
     transform: none;
     opacity: 1;
   }

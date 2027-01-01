@@ -156,8 +156,8 @@ export function ItemFormFields(props: {
                           class="h-4 w-4 active:scale-90"
                           src={garmentIconSource(
                             garmentIconKinds[entry().id],
-                            selected() ? "#0c6d5d" : "#454d52",
-                            selected() ? "#0c6d5d" : "#128a76",
+                            selected() ? "#ffffff" : "#454d52",
+                            selected() ? "#b8eee2" : "#128a76",
                           )}
                         />
                       }
