@@ -16,6 +16,8 @@ describe("liquid navigation route model", () => {
     });
     expect(contextFor("/stats")).toEqual({ label: "衣橱概览", to: "/" });
     expect(morphState(96)).toBe("rest");
-    expect(morphState(97)).toBe("split");
+    expect(morphState(97, false)).toBe("split");
+    expect(morphState(80, true)).toBe("split");
+    expect(morphState(63, true)).toBe("rest");
   });
 });
