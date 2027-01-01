@@ -24,7 +24,7 @@ export const favoriteSchema = z.strictObject({ revision: revisionSchema, favorit
 export const outfitQuerySchema = z.strictObject({
   filter: z.enum(["all", "favorite", "valid", "draft", "invalid"]).default("all"),
   limit: z.coerce.number().int().min(1).max(30).default(20),
-  page: z.coerce.number().int().positive().optional(),
+  page: z.coerce.number().int().positive().max(10000).optional(),
   cursor: z.string().max(200).optional(),
 });
 export type OutfitInput = z.infer<typeof outfitInputSchema>;

@@ -323,6 +323,7 @@ test("reads outfit status and uses the opening revision to patch an outfit", asy
         revision: 7,
         nextCursor: null,
         counts: { total: 1, favorite: 1, valid: 0, invalid: 1, draft: 0 },
+        totalCount: 1,
       });
     }
     return Response.json({ outfit });

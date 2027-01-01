@@ -1,7 +1,7 @@
 import type { OutfitList } from "@few/api/outfit-contracts";
 import { inspectOutfit, missingPartsText } from "@few/domain/outfit-rules";
 import { Plus, Star } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Link,
   type LoaderFunctionArgs,
@@ -33,12 +33,63 @@ export function Component() {
   const [params, setParams] = useSearchParams();
   const [columns, setColumns] = useState(4);
   const gridRef = useRef<HTMLDivElement>(null);
-  const mobile = typeof window !== "undefined" && window.innerWidth < 768;
+  const [isMobile, setIsMobile] = useState(false);
+  const [mobileItems, setMobileItems] = useState(data.outfits);
+  const [mobileNextCursor, setMobileNextCursor] = useState(data.nextCursor);
+  const [mobileLoading, setMobileLoading] = useState(false);
+  const mobileSentinelRef = useRef<HTMLDivElement>(null);
+  const mobile = isMobile;
   const pageSize = mobile ? 8 : columns * 3;
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (!mobile) return;
+    setMobileItems(data.outfits);
+    setMobileNextCursor(data.nextCursor);
+  }, [data, mobile]);
+  const loadMoreMobile = useCallback(async () => {
+    if (!mobile || !mobileNextCursor || mobileLoading) return;
+    setMobileLoading(true);
+    try {
+      const next = new URLSearchParams(params);
+      next.set("cursor", mobileNextCursor);
+      next.set("limit", "8");
+      const result = await api<OutfitList>(`/outfits?${next}`, {});
+      setMobileItems((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...result.outfits.filter((item) => !seen.has(item.id))];
+      });
+      setMobileNextCursor(result.nextCursor);
+    } finally {
+      setMobileLoading(false);
+    }
+  }, [mobile, mobileNextCursor, mobileLoading, params]);
+  useEffect(() => {
+    if (!mobile || !mobileSentinelRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void loadMoreMobile();
+      },
+      { rootMargin: "320px" },
+    );
+    observer.observe(mobileSentinelRef.current);
+    return () => observer.disconnect();
+  }, [loadMoreMobile, mobile]);
   useEffect(() => {
     const node = gridRef.current;
     if (!node) return;
-    const measure = () => setColumns(Math.max(1, Math.floor((node.clientWidth + 16) / (178 + 16))));
+    const measure = () => {
+      const columns = getComputedStyle(node)
+        .gridTemplateColumns.trim()
+        .split(/\s+/)
+        .filter(Boolean).length;
+      setColumns(columns || Math.max(1, Math.floor((node.clientWidth + 16) / (264 + 16))));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
@@ -93,9 +144,9 @@ export function Component() {
           </Link>
         </Button>
       </div>
-      {data.outfits.length ? (
+      {(mobile ? mobileItems.length : data.outfits.length) ? (
         <div className="outfit-grid" ref={gridRef}>
-          {data.outfits.map((outfit) => (
+          {(mobile ? mobileItems : data.outfits).map((outfit) => (
             <article className="garment-card outfit-card" key={outfit.id}>
               <Link className="block" to={href(`/outfits/${outfit.id}`)}>
                 <OutfitPreview compact items={outfit.items} imageId={outfit.imageId} />
@@ -143,6 +194,7 @@ export function Component() {
           )}
         </div>
       )}
+      {mobile ? <div ref={mobileSentinelRef} className="h-1" aria-hidden="true" /> : null}
       <div className="flex justify-center gap-3 mt-8">
         {!mobile ? (
           <>
@@ -188,18 +240,13 @@ export function Component() {
                 回到第一页
               </Button>
             )}
-            {data.nextCursor && (
+            {mobileNextCursor && (
               <Button
                 variant="outline"
-                onClick={() =>
-                  setParams({
-                    filter: params.get("filter") ?? "all",
-                    cursor: data.nextCursor ?? "",
-                    limit: String(pageSize),
-                  })
-                }
+                onClick={() => void loadMoreMobile()}
+                disabled={mobileLoading}
               >
-                加载更多
+                {mobileLoading ? "加载中…" : "加载更多"}
               </Button>
             )}
           </>

@@ -1,7 +1,7 @@
 import { garmentTypes, seasonLabels } from "@few/api/garment-types";
 import type { ItemList } from "@few/api/item-contracts";
 import { History, Plus, Search, Shirt } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Form,
   Link,
@@ -38,8 +38,20 @@ export function WardrobePage() {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("q") ?? "");
   const [columns, setColumns] = useState(5);
+  const [isMobile, setIsMobile] = useState(false);
+  const [mobileItems, setMobileItems] = useState(data.items);
+  const [mobileNextCursor, setMobileNextCursor] = useState(data.nextCursor);
+  const [mobileLoading, setMobileLoading] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
+  const mobileSentinelRef = useRef<HTMLDivElement>(null);
   const submittedSearch = useRef(params.get("q") ?? "");
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   useEffect(() => {
     const query = params.get("q") ?? "";
     if (query !== submittedSearch.current) {
@@ -75,7 +87,7 @@ export function WardrobePage() {
     return () => observer.disconnect();
   }, []);
 
-  const mobile = typeof window !== "undefined" && window.innerWidth < 768;
+  const mobile = isMobile;
   const pageSize = mobile ? 10 : columns * 3;
 
   useEffect(() => {
@@ -89,6 +101,40 @@ export function WardrobePage() {
   }, [mobile, pageSize, params, setParams]);
 
   useEffect(() => {
+    if (!mobile) return;
+    setMobileItems(data.items);
+    setMobileNextCursor(data.nextCursor);
+  }, [data, mobile]);
+
+  const loadMoreMobile = useCallback(async () => {
+    if (!mobile || !mobileNextCursor || mobileLoading) return;
+    setMobileLoading(true);
+    try {
+      const next = new URLSearchParams(params);
+      next.set("cursor", mobileNextCursor);
+      next.set("limit", "10");
+      const result = await api<ItemList>(`/items?${next}`, {});
+      setMobileItems((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...result.items.filter((item) => !seen.has(item.id))];
+      });
+      setMobileNextCursor(result.nextCursor);
+    } finally {
+      setMobileLoading(false);
+    }
+  }, [mobile, mobileNextCursor, mobileLoading, params]);
+  useEffect(() => {
+    if (!mobile || !mobileSentinelRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void loadMoreMobile();
+      },
+      { rootMargin: "320px" },
+    );
+    observer.observe(mobileSentinelRef.current);
+    return () => observer.disconnect();
+  }, [loadMoreMobile, mobile]);
+  useEffect(() => {
     if (mobile || !params.has("page")) return;
     const totalPages = Math.max(1, Math.ceil(data.totalCount / pageSize));
     const page = Math.max(1, Number(params.get("page")) || 1);
@@ -98,6 +144,7 @@ export function WardrobePage() {
       setParams(next, { replace: true });
     }
   }, [data.totalCount, mobile, pageSize, params, setParams]);
+
   function paginate(cursor: string) {
     const next = new URLSearchParams(params);
     if (cursor) next.set("cursor", cursor);
@@ -105,6 +152,7 @@ export function WardrobePage() {
     setParams(next);
   }
 
+  const visibleItems = mobile ? mobileItems : data.items;
   const filtered = ["q", "category", "season", "scene", "type"].some((key) => params.has(key));
   return (
     <>
@@ -160,9 +208,9 @@ export function WardrobePage() {
           </Button>
         )}
       </div>
-      {data.items.length ? (
+      {visibleItems.length ? (
         <div className="wardrobe-grid" ref={gridRef}>
-          {data.items.map((item, index) => (
+          {visibleItems.map((item, index) => (
             <Link className="garment-card" key={item.id} to={href(`/items/${item.id}`)}>
               <div className="garment-art">
                 {item.imageId ? (
@@ -224,6 +272,7 @@ export function WardrobePage() {
           )}
         </section>
       )}
+      {mobile ? <div ref={mobileSentinelRef} className="h-1" aria-hidden="true" /> : null}
       <div className="flex justify-center gap-3 mt-8">
         {!mobile ? (
           <>
@@ -264,9 +313,13 @@ export function WardrobePage() {
                 回到第一页
               </Button>
             )}
-            {data.nextCursor && (
-              <Button variant="outline" onClick={() => paginate(data.nextCursor ?? "")}>
-                加载更多
+            {mobileNextCursor && (
+              <Button
+                variant="outline"
+                onClick={() => void loadMoreMobile()}
+                disabled={mobileLoading}
+              >
+                {mobileLoading ? "加载中…" : "加载更多"}
               </Button>
             )}
           </>
