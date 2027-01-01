@@ -1,3 +1,4 @@
+import { categoryIconKinds, garmentIconKinds } from "@few/api/garment-icons";
 import {
   type Category,
   categories,
@@ -7,11 +8,12 @@ import {
   seasonLabels,
   seasons,
 } from "@few/api/garment-types";
-import { effect, signal, Text, View, type ViewRef } from "nsh";
+import { effect, Image, signal, Text, View, type ViewRef } from "nsh";
 import { ColorSwatch } from "nsh/base";
 import { DateField } from "../date-field.tsx";
 import { Action, Field, headerRole } from "../ui.tsx";
 import type { ItemEditFields, ItemField, ItemFieldErrors } from "./edit-input.ts";
+import { garmentIconSource } from "./garment-icon.ts";
 import { ItemSceneFields } from "./scene-fields.tsx";
 import type { createItemScenes } from "./scenes.ts";
 
@@ -116,6 +118,17 @@ export function ItemFormFields(props: {
               return (
                 <Action
                   label={categoryLabels[category()]}
+                  leading={
+                    <Image
+                      accessibilityLabel=""
+                      class="h-7 w-7 active:scale-90"
+                      src={garmentIconSource(
+                        categoryIconKinds[category()],
+                        hasSelected() ? "#ffffff" : "#1a1d1f",
+                        hasSelected() ? "#b8eee2" : "#128a76",
+                      )}
+                    />
+                  }
                   selected={expanded()}
                   primary={hasSelected()}
                   disabled={props.disabled}
@@ -136,7 +149,18 @@ export function ItemFormFields(props: {
                   const selected = () => props.fields.typeId === entry().id;
                   return (
                     <Action
-                      label={selected() ? `✓ ${entry().name}` : entry().name}
+                      label={entry().name}
+                      leading={
+                        <Image
+                          accessibilityLabel=""
+                          class="h-4 w-4 active:scale-90"
+                          src={garmentIconSource(
+                            garmentIconKinds[entry().id],
+                            selected() ? "#0c6d5d" : "#454d52",
+                            selected() ? "#0c6d5d" : "#128a76",
+                          )}
+                        />
+                      }
                       selected={selected()}
                       primary={selected()}
                       disabled={props.disabled}

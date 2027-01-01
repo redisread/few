@@ -1475,6 +1475,11 @@
 [data-theme="dark"] [data-slot="sheet-content"] {
   box-shadow: 3px 3px 0 #080a0b;
 }
+[data-theme="dark"] [data-slot="dialog-content"],
+[data-theme="dark"] [data-slot="sheet-content"] {
+  background: var(--card);
+  color: var(--foreground);
+}
 [data-theme="dark"] .few-control[data-variant="ghost"],
 [data-theme="dark"] .category-tabs [data-variant="ghost"] {
   background: var(--card);
@@ -1546,6 +1551,14 @@
 [data-theme="dark"] .bg-\[\#ddf2ec\],
 [data-theme="dark"] .bg-\[\#bfe9dc\] {
   background-color: var(--secondary);
+}
+[data-theme="dark"] .prototype-dialog-foot {
+  background: var(--card);
+}
+[data-theme="dark"] .image-picker-empty .image-picker-add {
+  background: var(--muted);
+  border-color: var(--muted-foreground);
+  color: var(--foreground);
 }
 [data-theme="dark"] .border-\[\#1a1d1f\],
 [data-theme="dark"] .border-\[\#c7d0cc\],
@@ -1801,19 +1814,36 @@
   background: var(--accent);
   box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 16%, transparent);
 }
+.type-picker-icon {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--muted) 88%, var(--card));
+  color: var(--foreground);
+  --type-icon-accent: color-mix(in srgb, var(--primary) 62%, var(--card));
+}
 .type-picker-category.has-selected .type-picker-icon {
+  --type-icon-accent: color-mix(in srgb, var(--primary-foreground) 68%, transparent);
   background: var(--primary);
   color: var(--primary-foreground);
 }
-.type-picker-icon {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border-radius: 11px;
-  background: var(--muted);
-  color: var(--muted-foreground);
-  font-weight: 800;
+.type-picker-category .type-picker-icon svg {
+  width: 32px;
+  height: 32px;
+}
+.type-picker-icon--bag::after {
+  position: absolute;
+  top: -8px;
+  right: -5px;
+  color: var(--primary);
+  content: "✦";
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0;
+  transform: scale(0.4) rotate(-18deg);
 }
 .type-picker-category small {
   max-width: 90%;
@@ -1834,15 +1864,22 @@
   padding: 14px;
 }
 .type-picker-subtype {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 2px solid var(--border);
   border-radius: 999px;
   background: var(--card);
   color: var(--foreground);
-  padding: 9px 15px;
+  padding: 8px 13px;
   font-weight: 700;
   opacity: 0;
   transform: translateY(8px) scale(0.92);
   animation: type-picker-up 300ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.type-picker-subtype-icon {
+  flex: 0 0 auto;
+  color: var(--primary);
 }
 .type-picker-subtype.is-selected {
   border-color: var(--primary);
@@ -1850,10 +1887,111 @@
   color: var(--primary-foreground);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--primary) 30%, transparent);
 }
+.type-picker-subtype.is-selected .type-picker-subtype-icon {
+  color: currentColor;
+  animation: type-picker-icon-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
 @keyframes type-picker-up {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+@keyframes type-picker-wiggle-pop {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  35% {
+    transform: rotate(-8deg) scale(1.08);
+  }
+  70% {
+    transform: rotate(7deg) scale(1.03);
+  }
+}
+@keyframes type-picker-sway-hop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  38% {
+    transform: translateY(-3px) rotate(-5deg);
+  }
+  72% {
+    transform: translateY(1px) rotate(5deg);
+  }
+}
+@keyframes type-picker-twirl-sway {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  40% {
+    transform: rotate(-6deg) scale(1.05);
+  }
+  75% {
+    transform: rotate(6deg) scale(1.03);
+  }
+}
+@keyframes type-picker-sneaker-hop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  35% {
+    transform: translateY(-5px) rotate(-4deg);
+  }
+  72% {
+    transform: translateY(1px) rotate(3deg);
+  }
+}
+@keyframes type-picker-cozy-wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  35% {
+    transform: rotate(-7deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes type-picker-bag-swing {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  35% {
+    transform: rotate(-9deg) translateY(-1px);
+  }
+  70% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes type-picker-sparkle-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-18deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.18) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes type-picker-icon-pop {
+  0% {
+    transform: scale(0.85);
+  }
+  55% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 @media (max-width: 767px) {
@@ -1864,16 +2002,6 @@
     min-height: 88px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .type-picker-category,
-  .type-picker-subtype {
-    animation: none;
-    transition: none;
-    transform: none;
-    opacity: 1;
-  }
-}
-
 /* Liquid Morphing Navigation: CSS is the reliable path; WebGL can enhance behind it later. */
 .liquid-nav-shell {
   position: fixed;
@@ -2057,5 +2185,87 @@
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+/* Type picker icon gestures stay at the end so their intentional specificity wins cleanly. */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--bag::after {
+  animation: type-picker-sparkle-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--tshirt
+  svg {
+  animation: type-picker-wiggle-pop 520ms ease-in-out;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--trousers
+  svg {
+  animation: type-picker-sway-hop 560ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--dress
+  svg {
+  animation: type-picker-twirl-sway 600ms ease-in-out;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--sneakers
+  svg {
+  animation: type-picker-sneaker-hop 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--socks
+  svg {
+  animation: type-picker-cozy-wobble 560ms ease-in-out;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--bag
+  svg {
+  animation: type-picker-bag-swing 560ms ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .type-picker-category,
+  .type-picker-subtype,
+  .type-picker-category .type-picker-icon svg,
+  .type-picker-icon--bag::after,
+  .type-picker-subtype-icon {
+    animation: none;
+    transition: none;
+    transform: none;
+    opacity: 1;
   }
 }

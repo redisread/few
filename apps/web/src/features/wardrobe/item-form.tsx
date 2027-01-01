@@ -1,3 +1,4 @@
+import { categoryIconKinds, garmentIconKinds } from "@few/api/garment-icons";
 import { categories, categoryLabels, garmentTypes } from "@few/api/garment-types";
 import type { Bootstrap, ItemDetail } from "@few/api/item-contracts";
 import { LoaderCircle, Save } from "lucide-react";
@@ -11,6 +12,7 @@ import { useDialogData } from "../../navigation/async-dialog";
 import { authenticated } from "../../navigation/loaders";
 import { RouteDialog } from "../../navigation/route-dialog";
 import { ImagePicker } from "../media/image-picker";
+import { GarmentIcon } from "./garment-icon";
 import { ItemOptionalFields } from "./item-optional-fields";
 import { TypeChangeDialog } from "./type-change-dialog";
 import { type ItemFormData, useItemForm } from "./use-item-form";
@@ -120,7 +122,11 @@ function ItemFormFields({ initial }: { initial: ItemFormData }) {
                     else if (selectedType) setTypeId(selectedType.id);
                   }}
                 >
-                  <span className="type-picker-icon">{categoryLabels[category].slice(0, 1)}</span>
+                  <span
+                    className={`type-picker-icon type-picker-icon--${categoryIconKinds[category]}`}
+                  >
+                    <GarmentIcon kind={categoryIconKinds[category]} />
+                  </span>
                   <span>{categoryLabels[category]}</span>
                   {hasSelected ? <small>{selectedType.name}</small> : null}
                 </button>
@@ -142,8 +148,13 @@ function ItemFormFields({ initial }: { initial: ItemFormData }) {
                     style={{ animationDelay: `${index * 28}ms` }}
                     onClick={() => setTypeId(type.id)}
                   >
-                    {type.id === typeId ? "✓ " : ""}
-                    {type.name}
+                    <GarmentIcon
+                      className="type-picker-subtype-icon"
+                      kind={garmentIconKinds[type.id]}
+                      size={16}
+                    />
+                    <span>{type.name}</span>
+                    {type.id === typeId ? <span aria-hidden="true">✓</span> : null}
                   </button>
                 ))}
             </fieldset>
