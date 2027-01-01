@@ -376,7 +376,11 @@ export function createClient(send: Send, expectedOwner?: string) {
           const reply = await response(imagePath(imageId), { signal: requestSignal });
           await expectOk(reply);
           const blob = await reply.blob();
-          if (!["image/jpeg", "image/png", "image/webp"].includes(blob.type)) {
+          const contentType = (blob.type || reply.headers.get("content-type") || "")
+            .split(";", 1)[0]
+            .trim()
+            .toLowerCase();
+          if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) {
             throw new ApiError(502, "图片格式不受支持");
           }
           return blob;

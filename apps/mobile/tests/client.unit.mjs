@@ -90,6 +90,20 @@ test("caches private images per owner and clears them explicitly", async () => {
   assert.equal(calls.length, 3);
 });
 
+test("accepts image MIME parameters and falls back to the response header", async () => {
+  clearImageCache();
+  const replies = [
+    new Response(new Blob(["png"], { type: "image/png; charset=binary" })),
+    new Response(new Blob(["webp"], { type: "" }), {
+      headers: { "content-type": "image/webp; charset=utf-8" },
+    }),
+  ];
+  const client = createClient(async () => replies.shift(), id);
+  assert.equal((await client.image(id, new AbortController().signal)).size, 3);
+  assert.equal((await client.image(secondId, new AbortController().signal)).size, 4);
+  clearImageCache();
+});
+
 test("aborting an image consumer does not cancel the shared cache fill", async () => {
   clearImageCache();
   let resolveReply;

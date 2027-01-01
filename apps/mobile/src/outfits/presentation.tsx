@@ -88,31 +88,38 @@ export function OutfitMembers(props: {
 export function OutfitPreview(props: OwnerProps & { items: OutfitItem[]; compact?: boolean }) {
   const groups = () =>
     categories.flatMap((category) => {
-      const members = props.items.filter((item) => item.category === category);
-      const item = members.find((member) => member.imageId) ?? members[0];
-      return item ? [{ category, item, extra: members.length - 1 }] : [];
+      const items = props.items.filter((item) => item.category === category);
+      return items.length ? [{ category, items }] : [];
     });
-  const firstImage = () => groups().find(({ item }) => item.imageId)?.item.id;
 
   return (
     <View class="flex-row flex-wrap gap-2">
       <Each of={groups()} key={(group) => group.category}>
         {(group) => (
-          <View class="w-24 gap-1 overflow-hidden rounded-lg border border-[#1a1d1f] bg-[#f0f3f1] p-1">
-            {group().item.imageId && (!props.compact || firstImage() === group().item.id) ? (
-              <OutfitImage
-                api={props.api}
-                onAccountChange={props.onAccountChange}
-                id={group().item.imageId ?? ""}
-                label={`${group().item.name}主图`}
-                thumbnail
-              />
-            ) : null}
+          <View class="w-24 gap-1 overflow-hidden rounded-xl border border-[#e4e8e4] bg-[#f0f3f1] p-1">
             <Text class="px-1 text-xs font-medium text-[#1a1d1f]">
               {categoryLabels[group().category]}
             </Text>
-            {props.compact ? <Text class="px-1 text-xs">{group().item.name}</Text> : null}
-            {group().extra ? <Text class="px-1 text-xs">另有 {group().extra} 件</Text> : null}
+            <Each of={group().items} key={(item) => item.id}>
+              {(item) => (
+                <View class="gap-1">
+                  {item().imageId ? (
+                    <OutfitImage
+                      api={props.api}
+                      onAccountChange={props.onAccountChange}
+                      id={item().imageId ?? ""}
+                      label={`${item().name}主图`}
+                      thumbnail
+                    />
+                  ) : (
+                    <View class="h-20 w-full items-center justify-center overflow-hidden rounded-xl bg-[#edf3f8]">
+                      <Text class="px-1 text-center text-xs text-[#454d52]">暂无图片</Text>
+                    </View>
+                  )}
+                  {props.compact ? <Text class="px-1 text-xs">{item().name}</Text> : null}
+                </View>
+              )}
+            </Each>
           </View>
         )}
       </Each>
@@ -159,13 +166,15 @@ export function OutfitImage(
     };
   });
   return (
-    <View>
+    <View
+      class={`${props.thumbnail ? "h-20" : "h-56"} w-full items-center justify-center overflow-hidden rounded-xl bg-[#edf3f8]`}
+    >
       {url() ? (
         <Image
           role="image"
           accessibilityLabel={props.label}
           src={url()}
-          class={props.thumbnail ? "h-14 w-full" : "h-56 w-full"}
+          class="h-full w-full"
           style={{ objectFit: "contain" }}
         />
       ) : loading() ? (
@@ -177,7 +186,9 @@ export function OutfitImage(
           <Text class={props.thumbnail ? "text-xs" : undefined}>图片不可用</Text>
           <TextAction label="重试图片" onPress={() => retry.update((value) => value + 1)} />
         </View>
-      ) : null}
+      ) : (
+        <Text class={props.thumbnail ? "text-xs" : undefined}>暂无图片</Text>
+      )}
     </View>
   );
 }
