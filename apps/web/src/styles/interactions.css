@@ -13,9 +13,21 @@
   gap: 10px;
   margin-left: auto;
 }
+.app-header-toggle {
+  flex: none;
+  margin-left: auto;
+}
+.app-header .app-navigation {
+  margin-left: 0;
+}
 .app-navigation svg {
   width: 18px;
   height: 18px;
+}
+@media (max-width: 767px) {
+  .app-header-toggle {
+    margin-left: auto;
+  }
 }
 .page-heading > div > p:not(.eyebrow) {
   font-size: 13px;

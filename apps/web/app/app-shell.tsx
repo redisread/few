@@ -17,9 +17,9 @@ export function AppShell() {
             Few 极简衣橱<small>YOUR PERSONAL WARDROBE</small>
           </span>
         </Link>
-        <div className="app-header-actions">
+        <PrimaryNavigation />
+        <div className="app-header-toggle">
           <SleepyThemeToggle />
-          <PrimaryNavigation />
         </div>
       </header>
       <div className="navigation-feedback" aria-live="polite" aria-atomic="true">

@@ -29,6 +29,24 @@ test("SleepyThemeToggle switches, persists, and exposes its accessible state", a
   await expect(restored).toHaveAttribute("aria-checked", "false");
 });
 
+test("SleepyThemeToggle stays at the far right of the app header", async ({ page }) => {
+  await page.goto("/login");
+  const authToggle = page.getByRole("switch", { name: "切换夜间模式" });
+  const authHeader = await page.locator(".auth-header").boundingBox();
+  const authBox = await authToggle.boundingBox();
+  if (!authHeader || !authBox) throw new Error("auth header geometry unavailable");
+  expect(authBox.x + authBox.width).toBeGreaterThan(authHeader.x + authHeader.width - 80);
+
+  await page.getByRole("button", { name: "进入演示", exact: true }).click();
+  await page.goto("/");
+  const appToggle = page.getByRole("switch", { name: "切换夜间模式" });
+  const appHeader = await page.locator(".app-header").boundingBox();
+  const appBox = await appToggle.boundingBox();
+  if (!appHeader || !appBox) throw new Error("app header geometry unavailable");
+  expect(appBox.x + appBox.width).toBeGreaterThan(appHeader.x + appHeader.width - 80);
+  expect(appBox.y + appBox.height).toBeLessThan(appHeader.y + appHeader.height);
+});
+
 test("SleepyThemeToggle respects reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   await page.goto("/login");
