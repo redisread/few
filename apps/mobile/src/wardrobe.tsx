@@ -326,7 +326,7 @@ export function Wardrobe(props: {
     const { category, type, seasons, scene } = filters();
     const query = { q: appliedSearch(), category, type, season: seasons.join(","), scene };
     try {
-      const result = await props.lifecycleApi.list(cursor, signal, query);
+      const result = await props.lifecycleApi.list(cursor, signal, { ...query, limit: 10 });
       signal.throwIfAborted();
       const previous = cursor ? list() : null;
       if (!previous) {

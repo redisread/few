@@ -304,8 +304,8 @@ export function createClient(send: Send, expectedOwner?: string) {
         post(revisionInputSchema.parse({ revision }), signal),
       );
     },
-    outfits(filter: OutfitFilter, cursor: string | null, signal?: AbortSignal) {
-      const query = new URLSearchParams({ filter });
+    outfits(filter: OutfitFilter, cursor: string | null, signal?: AbortSignal, limit = 8) {
+      const query = new URLSearchParams({ filter, limit: String(limit) });
       if (cursor) query.set("cursor", cursor);
       return json(`/api/outfits?${query}`, outfitsSchema, { signal });
     },

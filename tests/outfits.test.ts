@@ -44,6 +44,7 @@ it("创建完整穿搭、独立收藏与复制，状态先筛选再分页，清�
   expect((await listOutfits(env.DB, userId, { filter: "valid", limit: 1 })).outfits).toHaveLength(
     1,
   );
+  expect((await listOutfits(env.DB, userId, { filter: "valid", limit: 1 })).totalCount).toBe(2);
   expect((await listOutfits(env.DB, userId, { filter: "draft", limit: 1 })).outfits[0]?.name).toBe(
     "未命名穿搭",
   );
@@ -71,6 +72,12 @@ it("创建完整穿搭、独立收藏与复制，状态先筛选再分页，清�
   expect(
     (await listOutfits(env.DB, userId, { filter: "invalid", limit: 20 })).outfits,
   ).toHaveLength(2);
+  expect(
+    (await listOutfits(env.DB, userId, { filter: "invalid", limit: 1, page: 2 })).outfits,
+  ).toHaveLength(1);
+  expect(
+    (await listOutfits(env.DB, userId, { filter: "invalid", limit: 1, page: 2 })).totalCount,
+  ).toBe(2);
   expect(await getOutfit(env.DB, await owner(), outfit.id)).toBeNull();
   const invalidCopy = await copyOutfit(env.DB, userId, outfit.id, 7);
   expect((await getOutfit(env.DB, userId, invalidCopy.id))?.status).toBe("invalid");

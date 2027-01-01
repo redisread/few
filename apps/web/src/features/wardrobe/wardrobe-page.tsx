@@ -37,6 +37,8 @@ export function WardrobePage() {
   const context = useRouteLoaderData<typeof appLoader>("app");
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("q") ?? "");
+  const [columns, setColumns] = useState(5);
+  const gridRef = useRef<HTMLDivElement>(null);
   const submittedSearch = useRef(params.get("q") ?? "");
   useEffect(() => {
     const query = params.get("q") ?? "";
@@ -51,6 +53,7 @@ export function WardrobePage() {
       if (submittedSearch.current === search) return;
       const next = new URLSearchParams(params);
       next.delete("cursor");
+      next.delete("page");
       if (search) next.set("q", search);
       else next.delete("q");
       submittedSearch.current = search;
@@ -58,12 +61,50 @@ export function WardrobePage() {
     }, 250);
     return () => clearTimeout(timer);
   }, [search, params, setParams]);
+  useEffect(() => {
+    const node = gridRef.current;
+    if (!node) return;
+    const measure = () => {
+      const width = node.clientWidth;
+      const next = width < 768 ? 2 : Math.max(1, Math.floor((width + 16) / (178 + 16)));
+      setColumns(next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const mobile = typeof window !== "undefined" && window.innerWidth < 768;
+  const pageSize = mobile ? 10 : columns * 3;
+
+  useEffect(() => {
+    const currentLimit = Number(params.get("limit") ?? 0);
+    if (currentLimit === pageSize && (mobile || params.has("page"))) return;
+    const next = new URLSearchParams(params);
+    next.set("limit", String(pageSize));
+    if (mobile) next.delete("page");
+    else next.set("page", params.get("page") ?? "1");
+    setParams(next, { replace: true });
+  }, [mobile, pageSize, params, setParams]);
+
+  useEffect(() => {
+    if (mobile || !params.has("page")) return;
+    const totalPages = Math.max(1, Math.ceil(data.totalCount / pageSize));
+    const page = Math.max(1, Number(params.get("page")) || 1);
+    if (page > totalPages) {
+      const next = new URLSearchParams(params);
+      next.set("page", String(totalPages));
+      setParams(next, { replace: true });
+    }
+  }, [data.totalCount, mobile, pageSize, params, setParams]);
   function paginate(cursor: string) {
     const next = new URLSearchParams(params);
     if (cursor) next.set("cursor", cursor);
     else next.delete("cursor");
     setParams(next);
   }
+
   const filtered = ["q", "category", "season", "scene", "type"].some((key) => params.has(key));
   return (
     <>
@@ -120,7 +161,7 @@ export function WardrobePage() {
         )}
       </div>
       {data.items.length ? (
-        <div className="wardrobe-grid">
+        <div className="wardrobe-grid" ref={gridRef}>
           {data.items.map((item, index) => (
             <Link className="garment-card" key={item.id} to={href(`/items/${item.id}`)}>
               <div className="garment-art">
@@ -184,15 +225,51 @@ export function WardrobePage() {
         </section>
       )}
       <div className="flex justify-center gap-3 mt-8">
-        {params.has("cursor") && (
-          <Button variant="outline" onClick={() => paginate("")}>
-            回到第一页
-          </Button>
-        )}
-        {data.nextCursor && (
-          <Button variant="outline" onClick={() => paginate(data.nextCursor ?? "")}>
-            下一页
-          </Button>
+        {!mobile ? (
+          <>
+            <Button
+              variant="outline"
+              disabled={!Number(params.get("page")) || Number(params.get("page")) <= 1}
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                next.set("page", String(Math.max(1, Number(params.get("page") ?? "1") - 1)));
+                setParams(next);
+              }}
+            >
+              上一页
+            </Button>
+            <span className="self-center text-sm text-muted-foreground">
+              第 {Math.max(1, Number(params.get("page") ?? "1"))} /{" "}
+              {Math.max(1, Math.ceil(data.totalCount / pageSize))} 页 · 共 {data.totalCount} 件
+            </span>
+            <Button
+              variant="outline"
+              disabled={
+                Number(params.get("page") ?? "1") >=
+                Math.max(1, Math.ceil(data.totalCount / pageSize))
+              }
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                next.set("page", String(Number(params.get("page") ?? "1") + 1));
+                setParams(next);
+              }}
+            >
+              下一页
+            </Button>
+          </>
+        ) : (
+          <>
+            {params.has("cursor") && (
+              <Button variant="outline" onClick={() => paginate("")}>
+                回到第一页
+              </Button>
+            )}
+            {data.nextCursor && (
+              <Button variant="outline" onClick={() => paginate(data.nextCursor ?? "")}>
+                加载更多
+              </Button>
+            )}
+          </>
         )}
       </div>
     </>

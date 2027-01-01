@@ -1,6 +1,7 @@
 import type { OutfitList } from "@few/api/outfit-contracts";
 import { inspectOutfit, missingPartsText } from "@few/domain/outfit-rules";
 import { Plus, Star } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   type LoaderFunctionArgs,
@@ -30,6 +31,38 @@ export function Component() {
     refresh,
   } = useCollectionData(useLoaderData<typeof loader>(), loader);
   const [params, setParams] = useSearchParams();
+  const [columns, setColumns] = useState(4);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const mobile = typeof window !== "undefined" && window.innerWidth < 768;
+  const pageSize = mobile ? 8 : columns * 3;
+  useEffect(() => {
+    const node = gridRef.current;
+    if (!node) return;
+    const measure = () => setColumns(Math.max(1, Math.floor((node.clientWidth + 16) / (178 + 16))));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const currentLimit = Number(params.get("limit") ?? 0);
+    if (currentLimit === pageSize && (mobile || params.has("page"))) return;
+    const next = new URLSearchParams(params);
+    next.set("limit", String(pageSize));
+    if (mobile) next.delete("page");
+    else next.set("page", params.get("page") ?? "1");
+    setParams(next, { replace: true });
+  }, [mobile, pageSize, params, setParams]);
+  useEffect(() => {
+    if (mobile || !params.has("page")) return;
+    const totalPages = Math.max(1, Math.ceil(data.totalCount / pageSize));
+    const page = Math.max(1, Number(params.get("page")) || 1);
+    if (page > totalPages) {
+      const next = new URLSearchParams(params);
+      next.set("page", String(totalPages));
+      setParams(next, { replace: true });
+    }
+  }, [data.totalCount, mobile, pageSize, params, setParams]);
   return (
     <>
       <CollectionRefreshNotice error={refreshError} refresh={refresh} />
@@ -61,7 +94,7 @@ export function Component() {
         </Button>
       </div>
       {data.outfits.length ? (
-        <div className="outfit-grid">
+        <div className="outfit-grid" ref={gridRef}>
           {data.outfits.map((outfit) => (
             <article className="garment-card outfit-card" key={outfit.id}>
               <Link className="block" to={href(`/outfits/${outfit.id}`)}>
@@ -111,23 +144,65 @@ export function Component() {
         </div>
       )}
       <div className="flex justify-center gap-3 mt-8">
-        {params.has("cursor") && (
-          <Button
-            variant="outline"
-            onClick={() => setParams({ filter: params.get("filter") ?? "all" })}
-          >
-            回到第一页
-          </Button>
-        )}
-        {data.nextCursor && (
-          <Button
-            variant="outline"
-            onClick={() =>
-              setParams({ filter: params.get("filter") ?? "all", cursor: data.nextCursor ?? "" })
-            }
-          >
-            下一页
-          </Button>
+        {!mobile ? (
+          <>
+            <Button
+              variant="outline"
+              disabled={Number(params.get("page") ?? "1") <= 1}
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                next.set("page", String(Math.max(1, Number(params.get("page") ?? "1") - 1)));
+                setParams(next);
+              }}
+            >
+              上一页
+            </Button>
+            <span className="self-center text-sm text-muted-foreground">
+              第 {Math.max(1, Number(params.get("page") ?? "1"))} /{" "}
+              {Math.max(1, Math.ceil(data.totalCount / pageSize))} 页 · 共 {data.totalCount} 套
+            </span>
+            <Button
+              variant="outline"
+              disabled={
+                Number(params.get("page") ?? "1") >=
+                Math.max(1, Math.ceil(data.totalCount / pageSize))
+              }
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                next.set("page", String(Number(params.get("page") ?? "1") + 1));
+                setParams(next);
+              }}
+            >
+              下一页
+            </Button>
+          </>
+        ) : (
+          <>
+            {params.has("cursor") && (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  setParams({ filter: params.get("filter") ?? "all", limit: String(pageSize) })
+                }
+              >
+                回到第一页
+              </Button>
+            )}
+            {data.nextCursor && (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  setParams({
+                    filter: params.get("filter") ?? "all",
+                    cursor: data.nextCursor ?? "",
+                    limit: String(pageSize),
+                  })
+                }
+              >
+                加载更多
+              </Button>
+            )}
+          </>
         )}
       </div>
     </>
