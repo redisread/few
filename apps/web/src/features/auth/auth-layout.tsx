@@ -2,6 +2,7 @@ import { ArrowUpRight, Shirt, Sparkles } from "lucide-react";
 import * as m from "motion/react-m";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { SleepyThemeToggle } from "../../theme/theme";
 
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
@@ -21,6 +22,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <span className="hidden sm:block text-sm text-muted-foreground">
           用已有的衣服，搭出自己的风格。
         </span>
+        <SleepyThemeToggle />
       </header>
       <m.main
         className="auth-main"

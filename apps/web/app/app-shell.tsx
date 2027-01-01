@@ -1,6 +1,7 @@
 import { Link, Outlet, useLoaderData, useNavigation } from "react-router";
 import type { appLoader } from "../src/navigation/loaders";
 import { PrimaryNavigation } from "../src/navigation/primary-navigation";
+import { SleepyThemeToggle } from "../src/theme/theme";
 export function AppShell() {
   const { isDemo } = useLoaderData<typeof appLoader>();
   const navigation = useNavigation();
@@ -16,7 +17,10 @@ export function AppShell() {
             Few 极简衣橱<small>YOUR PERSONAL WARDROBE</small>
           </span>
         </Link>
-        <PrimaryNavigation />
+        <div className="app-header-actions">
+          <SleepyThemeToggle />
+          <PrimaryNavigation />
+        </div>
       </header>
       <div className="navigation-feedback" aria-live="polite" aria-atomic="true">
         {navigation.state !== "idle" && <span>正在加载…</span>}

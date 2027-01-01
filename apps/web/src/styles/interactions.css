@@ -1361,3 +1361,239 @@
     min-height: 44px;
   }
 }
+
+/* Sleepy dark-mode toggle. The shape stays semantic; the face and blanket carry the motion. */
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.sleepy-toggle {
+  display: inline-flex;
+  flex: none;
+  width: 58px;
+  height: 34px;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.sleepy-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+.sleepy-toggle-track {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12);
+}
+.sleepy-head {
+  position: absolute;
+  z-index: 2;
+  top: 1px;
+  left: 1px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.18);
+  transform-origin: center;
+}
+.sleepy-head svg {
+  width: 28px;
+  height: 24px;
+  overflow: visible;
+}
+.sleepy-eyes-sleep path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2.2;
+}
+.sleepy-eyes-groggy path {
+  fill: currentColor;
+  stroke: none;
+}
+.sleepy-toggle[data-theme="dark"] .sleepy-head {
+  background: #eef2ff;
+  color: #18181b;
+}
+.sleepy-blanket {
+  position: absolute;
+  z-index: 3;
+  inset: 0 auto 0 0;
+  width: 31px;
+  overflow: hidden;
+}
+.sleepy-blanket svg {
+  display: block;
+  width: 31px;
+  height: 30px;
+}
+.sleepy-eyes-sleep {
+  display: block;
+}
+.sleepy-eye-peek {
+  display: none;
+  fill: currentColor;
+  stroke: none;
+}
+.sleepy-toggle[data-theme="dark"]:is(:hover, :focus-visible) .sleepy-eye-peek {
+  display: block;
+}
+.sleepy-toggle[data-theme="dark"]:is(:hover, :focus-visible) .sleepy-eyes-sleep path:last-child {
+  opacity: 0;
+}
+[data-theme="dark"] .app-header,
+[data-theme="dark"] .auth-header {
+  background: var(--background);
+}
+[data-theme="dark"] .few-control:not([data-variant="ghost"]):not([data-variant="link"]),
+[data-theme="dark"] [data-slot="dialog-content"],
+[data-theme="dark"] [data-slot="sheet-content"] {
+  box-shadow: 3px 3px 0 #080a0b;
+}
+[data-theme="dark"] .few-control[data-variant="ghost"],
+[data-theme="dark"] .category-tabs [data-variant="ghost"] {
+  background: var(--card);
+  color: var(--foreground);
+}
+[data-theme="dark"] .status-valid,
+[data-theme="dark"] .status-draft,
+[data-theme="dark"] .status-invalid {
+  color: var(--foreground);
+}
+[data-theme="dark"] .status-valid {
+  background: #173832;
+}
+[data-theme="dark"] .status-draft {
+  background: #202a31;
+}
+[data-theme="dark"] .status-invalid {
+  background: #432622;
+}
+[data-theme="dark"] .demo-notice,
+[data-theme="dark"] .filter-count,
+[data-theme="dark"] .navigation-feedback span {
+  background: #3a321d;
+  color: #f8e7ad;
+}
+[data-theme="dark"] .outfit-preview.outfit-preview-compact,
+[data-theme="dark"] .outfit-preview-compact .outfit-preview-grid > div,
+[data-theme="dark"] .wardrobe-art,
+[data-theme="dark"] .art-tile,
+[data-theme="dark"] .auth-panel {
+  background: var(--card);
+}
+[data-theme="dark"] .outfit-preview-compact:has(.outfit-cover),
+[data-theme="dark"] .outfit-preview-compact .outfit-preview-grid > div {
+  background: #202a31;
+}
+[data-theme="dark"] .brand-symbol,
+[data-theme="dark"] .auth-panel-icon {
+  background: #173832;
+  color: #8be0ce;
+}
+[data-theme="dark"] img {
+  background-color: var(--muted);
+}
+[data-theme="dark"] .art-tile-bottom {
+  background: #202a31;
+}
+[data-theme="dark"] .highlight {
+  background-image: linear-gradient(transparent 58%, #285348 58%, #285348 94%, transparent 94%);
+}
+[data-theme="dark"] .text-muted-foreground,
+[data-theme="dark"] .text-\[\#454d52\],
+[data-theme="dark"] .text-\[\#687179\],
+[data-theme="dark"] .text-\[\#656d73\] {
+  color: var(--muted-foreground);
+}
+[data-theme="dark"] .text-\[\#1a1d1f\],
+[data-theme="dark"] .text-\[\#282923\],
+[data-theme="dark"] .text-black {
+  color: var(--foreground);
+}
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-\[\#ffffff\],
+[data-theme="dark"] .bg-\[\#fafbf9\],
+[data-theme="dark"] .bg-\[\#f0f3f1\],
+[data-theme="dark"] .bg-\[\#edf0ed\] {
+  background-color: var(--card);
+}
+[data-theme="dark"] .bg-\[\#ddf2ec\],
+[data-theme="dark"] .bg-\[\#bfe9dc\] {
+  background-color: var(--secondary);
+}
+[data-theme="dark"] .border-\[\#1a1d1f\],
+[data-theme="dark"] .border-\[\#c7d0cc\],
+[data-theme="dark"] .border-\[\#e4e8e4\] {
+  border-color: var(--border);
+}
+[data-theme="dark"] .shadow-\[2px_2px_0_\#1a1d1f\],
+[data-theme="dark"] .shadow-\[3px_3px_0_\#1a1d1f\] {
+  --tw-shadow-color: #080a0b;
+}
+@media (max-width: 767px) {
+  .app-header-actions {
+    gap: 6px;
+  }
+}
+[data-theme="dark"] input,
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  background: var(--popover);
+  border-color: var(--border);
+  color: var(--foreground);
+}
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: var(--muted-foreground);
+}
+[data-theme="dark"] .art-label {
+  color: #282923;
+}
+[data-theme="dark"] .auth-panel-icon {
+  border-color: #285348;
+}
+[data-theme="dark"] .mini-tags :where(span) {
+  background: #242a30;
+  border-color: #363e45;
+  color: #dce3e6;
+}
+[data-theme="dark"] .wardrobe-search {
+  background: var(--popover);
+  border-color: var(--border);
+  box-shadow: 2px 2px 0 #080a0b;
+}
+[data-theme="dark"] .wardrobe-search [data-slot="input"] {
+  color: var(--foreground);
+}
+[data-theme="dark"] .wardrobe-search [data-slot="input"]::placeholder {
+  color: var(--muted-foreground);
+}
+[data-theme="dark"] .auth-panel,
+[data-theme="dark"] .art-tile {
+  border-color: var(--border);
+  box-shadow: 4px 4px 0 #080a0b;
+}
+[data-theme="dark"] .art-tile-top {
+  color: #f2f1ec;
+}
+[data-theme="dark"] .art-tile-top svg {
+  color: #f2f1ec;
+  filter: drop-shadow(0 0 1px #f2f1ec);
+}
+[data-theme="dark"] .art-tile-top svg path {
+  stroke: #f2f1ec;
+}
