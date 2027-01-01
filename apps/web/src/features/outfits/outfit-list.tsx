@@ -18,11 +18,18 @@ import { OutfitCardActions } from "./outfit-card-actions";
 import { OutfitPreview } from "./outfit-preview";
 import { outfitStatusLabels } from "./outfit-status-labels";
 export const loader = ({ request }: LoaderFunctionArgs) =>
-  authenticated(() =>
-    api<OutfitList>(`/outfits${collectionSearch(new URL(request.url).search, true)}`, {
+  authenticated(() => {
+    const url = new URL(request.url);
+    if (!url.searchParams.has("limit")) {
+      url.searchParams.set(
+        "limit",
+        /Mobile|Android/i.test(request.headers.get("user-agent") ?? "") ? "8" : "12",
+      );
+    }
+    return api<OutfitList>(`/outfits${collectionSearch(url.search, true)}`, {
       signal: request.signal,
-    }),
-  );
+    });
+  });
 export function Component() {
   const href = useCollectionHref();
   const {
@@ -39,7 +46,7 @@ export function Component() {
   const [mobileLoading, setMobileLoading] = useState(false);
   const mobileSentinelRef = useRef<HTMLDivElement>(null);
   const mobile = isMobile;
-  const pageSize = mobile ? 8 : columns * 3;
+  const pageSize = Math.min(30, mobile ? 8 : columns * 3);
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
     const update = () => setIsMobile(media.matches);
@@ -97,7 +104,11 @@ export function Component() {
   }, []);
   useEffect(() => {
     const currentLimit = Number(params.get("limit") ?? 0);
-    if (currentLimit === pageSize && (mobile || params.has("page"))) return;
+    if (
+      currentLimit === pageSize ||
+      (currentLimit === 0 && !params.has("page") && !params.has("cursor"))
+    )
+      return;
     const next = new URLSearchParams(params);
     next.set("limit", String(pageSize));
     if (mobile) next.delete("page");

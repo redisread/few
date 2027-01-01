@@ -21,11 +21,18 @@ import { assetUrl } from "../media/upload-image";
 import { GarmentPlaceholder } from "./garment-placeholder";
 import { WardrobeFilters } from "./wardrobe-filters";
 export async function wardrobeLoader({ request }: LoaderFunctionArgs) {
-  return authenticated(() =>
-    api<ItemList>(`/items${collectionSearch(new URL(request.url).search, false)}`, {
+  return authenticated(() => {
+    const url = new URL(request.url);
+    if (!url.searchParams.has("limit")) {
+      url.searchParams.set(
+        "limit",
+        /Mobile|Android/i.test(request.headers.get("user-agent") ?? "") ? "10" : "15",
+      );
+    }
+    return api<ItemList>(`/items${collectionSearch(url.search, false)}`, {
       signal: request.signal,
-    }),
-  );
+    });
+  });
 }
 export function WardrobePage() {
   const href = useCollectionHref();
@@ -77,9 +84,12 @@ export function WardrobePage() {
     const node = gridRef.current;
     if (!node) return;
     const measure = () => {
-      const width = node.clientWidth;
-      const next = width < 768 ? 2 : Math.max(1, Math.floor((width + 16) / (178 + 16)));
-      setColumns(next);
+      const columns = getComputedStyle(node)
+        .gridTemplateColumns.trim()
+        .split(/\s+/)
+        .filter(Boolean).length;
+      const detected = columns || Math.max(1, Math.floor((node.clientWidth + 16) / (178 + 16)));
+      setColumns(detected);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -88,11 +98,15 @@ export function WardrobePage() {
   }, []);
 
   const mobile = isMobile;
-  const pageSize = mobile ? 10 : columns * 3;
+  const pageSize = Math.min(60, mobile ? 10 : columns * 3);
 
   useEffect(() => {
     const currentLimit = Number(params.get("limit") ?? 0);
-    if (currentLimit === pageSize && (mobile || params.has("page"))) return;
+    if (
+      currentLimit === pageSize ||
+      (currentLimit === 0 && !params.has("page") && !params.has("cursor"))
+    )
+      return;
     const next = new URLSearchParams(params);
     next.set("limit", String(pageSize));
     if (mobile) next.delete("page");
