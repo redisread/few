@@ -7,6 +7,13 @@ description: Few｜极简衣橱跨端视觉测试闭环指南。用于 apps/web�
 
 本 Skill 适用于 `redisread/few` 所有涉及 **Web（`apps/web`）或移动端（`apps/mobile`）UI、样式、布局、动效、品牌图标或交互状态** 的改动。核心目标：**用真实渲染证据发现视觉回归，把验收矩阵和截图对照放进 PR 描述，同时不把临时 PNG 提交到 Git 仓库。**
 
+## 硬红线（不可合并）
+
+- 只要 PR 涉及 Web / Mobile UI、样式、布局、动效或交互状态，PR 描述必须包含至少一张可直接渲染的 Markdown 图片：`![...](https://...)`。新增页面也必须附关键状态的实际渲染图。
+- **禁止**只写 `/tmp/...`、本机文件路径、截图文件名或“已截屏/已验收”文字；这些内容在 GitHub PR 中不可渲染，视为没有完成视觉闭环，审查阶段必须打回，禁止批准或合并。
+- 缺少 Android SDK、Xcode 模拟器或真机等客观限制，必须在「尚未验证」中明确列出；但已经执行的 Web、iOS 或 Android 截图必须全部上传并以内联 `![...](https://...)` 形式提供，不能用本地路径替代。
+- 截图不能提交进 Git 仓库。将本地截图上传到 GitHub PR 原生附件，取得 `https://github.com/user-attachments/assets/...` URL 后把 `![...](https://github.com/user-attachments/assets/...)` 原样粘贴到 PR 描述。
+
 视觉系统与业务规则以 [docs/design.md](../../../docs/design.md) 为准，本地开发与运行入口见 [docs/development.md](../../../docs/development.md) 与 [apps/mobile/README.md](../../../apps/mobile/README.md)。
 
 ## 1. 改动范围与测试层判定
@@ -143,11 +150,13 @@ adb exec-out screencap -p > /tmp/few-visual-shots/android-screen.png
 | 弹窗 / 加载态 | Web `390×844` (`reduced-motion`) | N/A (新增) | ![](https://...) | 通过 |
 ```
 
-### 5.3 图片附件存放与红线
+### 5.3 图片附件存放与硬红线
 
 - **严禁把临时测试截图 PNG 提交到 Git 仓库**（不要放进 `docs/`、`design/`、`tests/` 或任意已跟踪目录），避免污染代码历史与增大克隆体积。
-- 截图放在 `/tmp/few-visual-shots/`（或已忽略的 `test-results/`），通过以下任一方式附在 PR 描述中：
-  1. GitHub PR 描述 / 评论直接拖拽或上传图片生成的链接；
-  2. 项目允许的图床 / Stamp 附件链接；
-  3. 仅在评审方确认无法直链时，在对应协作线程附上临时截图并注明 PR SHA。
+- **PR 描述必须包含可直接渲染的 `![...](https://...)` 图片**。仅写 `/tmp/...` 本地路径、文件名、终端日志或“已截图”文字在 GitHub PR 中不可渲染，视为视觉闭环未完成；审查必须打回，禁止批准/合并。
+- 上传方式必须使用 GitHub 原生 PR 附件，不使用 Gist 或其他第三方图床：
+  - 人类/网页端：在 PR 编辑框点击 **Attach files** 或直接拖拽 `/tmp/few-visual-shots/*.png`；
+  - Agent/CLI：用本机已登录 Chrome 的 `opencli browser` 打开目标 PR，通过 `opencli browser upload` 或 `input[type="file"]` 上传本地 PNG，复制 GitHub 生成的 `https://github.com/user-attachments/assets/...` URL，再以内联 Markdown 写入 PR 描述。使用完关闭临时浏览器 session。
+- PR 描述中的图片必须是 `![...](https://github.com/user-attachments/assets/...)`，仅写 `/tmp/...`、文件名或“已截图”均无效。
+- 若某环境确有客观限制（如缺 Android SDK/Xcode），必须在 PR「尚未验证」显式列出原因；已执行的 Web/iOS/Android 截图仍必须全部上传并内联渲染，不能用本地路径替代。
 - 验收完毕后清理 `/tmp/few-visual-shots/`。
