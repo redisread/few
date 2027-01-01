@@ -11,6 +11,7 @@ const execFile = promisify(execFileCallback);
 export const GIST_DESCRIPTION = "few-pr-screenshots";
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
 const GITHUB_NOREPLY = "41898282+github-actions[bot]@users.noreply.github.com";
+const GIT_GH_CREDENTIAL_HELPER = "credential.helper=!gh auth git-credential";
 
 export function parseArgs(argv) {
   const paths = [];
@@ -138,7 +139,13 @@ async function main(argv = process.argv.slice(2)) {
   try {
     const gistId = await findOrCreateGist(args.gist, tempRoot);
     const cloneDir = join(tempRoot, "gist");
-    await run("git", ["clone", `https://gist.github.com/${gistId}.git`, cloneDir]);
+    await run("git", [
+      "-c",
+      GIT_GH_CREDENTIAL_HELPER,
+      "clone",
+      `https://gist.github.com/${gistId}.git`,
+      cloneDir,
+    ]);
 
     const timestamp = new Date()
       .toISOString()
@@ -167,16 +174,16 @@ async function main(argv = process.argv.slice(2)) {
       "-m",
       `Upload Few PR screenshots ${timestamp}`,
     ]);
-    await run("git", ["-C", cloneDir, "push", "origin", "HEAD"]);
+    await run("git", ["-c", GIT_GH_CREDENTIAL_HELPER, "-C", cloneDir, "push", "origin", "HEAD"]);
 
     const commitSha = await run("git", ["-C", cloneDir, "rev-parse", "HEAD"]);
     const user = await run("gh", ["api", "user", "--jq", ".login"]);
     const lines = [];
     for (const item of uploaded) {
       const url = buildRawUrl({ user, gistId, commitSha, filename: item.filename });
-      const response = await fetch(url, { method: "HEAD", redirect: "follow" });
-      if (response.status !== 200)
-        throw new Error(`Screenshot URL did not return HEAD 200: ${url} (${response.status})`);
+      const status = await run("curl", ["-fsSLI", "-o", "/dev/null", "-w", "%{http_code}", url]);
+      if (status !== "200")
+        throw new Error(`Screenshot URL did not return HEAD 200: ${url} (${status})`);
       lines.push(markdownForImage({ label: item.label, url }));
     }
     process.stdout.write(`${lines.join("\n")}\n`);
