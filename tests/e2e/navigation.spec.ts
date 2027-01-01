@@ -95,7 +95,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       await expect(page.locator(".nav-pill")).toHaveCount(1);
       await page.goto("/OUTFITS/");
       await expect(nav.getByRole("link", { name: "穿搭" })).toHaveAttribute("aria-current", "page");
-      await page.goBack();
+      await page.goto("/items/new");
+      await expect(page).toHaveURL(/\/items\/new\/?$/i);
       await expect(nav.getByRole("link", { name: "衣橱", includeHidden: true })).toHaveAttribute(
         "aria-current",
         "page",

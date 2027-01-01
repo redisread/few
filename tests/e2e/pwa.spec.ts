@@ -86,8 +86,9 @@ test("可见视口缩小时保留弹窗操作，缩放不误判键盘，深链�
     });
     Object.defineProperty(window, "visualViewport", { value: viewport, configurable: true });
   });
-  await page.route("**/api/**", (route) => {
+  await page.route("**/*", (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (!path.startsWith("/api/")) return route.continue();
     return route.fulfill({
       json:
         path === "/api/me"
