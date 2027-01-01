@@ -50,6 +50,9 @@ function ItemFormFields({ initial }: { initial: ItemFormData }) {
     refreshVersion,
   } = useItemForm(initial);
   const [expanded, setExpanded] = useState(Boolean(initial.item));
+  const [typeId, setTypeId] = useState(initial.item?.typeId ?? "");
+  const selectedType = garmentTypes.find((type) => type.id === typeId);
+  const expandedCategory = selectedType?.category ?? null;
   return (
     <RouteDialog
       title={initial.item ? "编辑衣物" : "添加衣物"}
@@ -98,28 +101,53 @@ function ItemFormFields({ initial }: { initial: ItemFormData }) {
           <Label htmlFor="item-type">
             衣物类型 <span aria-hidden="true">*</span>
           </Label>
-          <select
-            id="item-type"
-            name="typeId"
-            className="native-select w-full"
-            required
-            defaultValue={initial.item?.typeId ?? ""}
-          >
-            <option value="" disabled>
-              选择类型
-            </option>
-            {categories.map((category) => (
-              <optgroup label={categoryLabels[category]} key={category}>
-                {garmentTypes
-                  .filter((type) => type.category === category)
-                  .map((type) => (
-                    <option key={type.id} value={type.id}>
-                      {type.name}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
+          <input type="hidden" name="typeId" value={typeId} required />
+          <fieldset className="type-picker-grid">
+            <legend className="sr-only">衣物类型大类</legend>
+            {categories.map((category) => {
+              const expandedCategoryActive = expandedCategory === category;
+              const hasSelected = selectedType?.category === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  className={`type-picker-category ${expandedCategoryActive ? "is-expanded" : ""} ${hasSelected ? "has-selected" : ""}`}
+                  aria-expanded={expandedCategoryActive}
+                  onClick={() => {
+                    const first = garmentTypes.find((type) => type.category === category);
+                    if (!expandedCategoryActive && !hasSelected && first) setTypeId(first.id);
+                    else if (expandedCategoryActive) setTypeId("");
+                    else if (selectedType) setTypeId(selectedType.id);
+                  }}
+                >
+                  <span className="type-picker-icon">{categoryLabels[category].slice(0, 1)}</span>
+                  <span>{categoryLabels[category]}</span>
+                  {hasSelected ? <small>{selectedType.name}</small> : null}
+                </button>
+              );
+            })}
+          </fieldset>
+          {expandedCategory ? (
+            <fieldset
+              className="type-picker-tray"
+              aria-label={`${categoryLabels[expandedCategory]}细分款型`}
+            >
+              {garmentTypes
+                .filter((type) => type.category === expandedCategory)
+                .map((type, index) => (
+                  <button
+                    type="button"
+                    key={type.id}
+                    className={`type-picker-subtype ${type.id === typeId ? "is-selected" : ""}`}
+                    style={{ animationDelay: `${index * 28}ms` }}
+                    onClick={() => setTypeId(type.id)}
+                  >
+                    {type.id === typeId ? "✓ " : ""}
+                    {type.name}
+                  </button>
+                ))}
+            </fieldset>
+          ) : null}
         </div>
         <div id="item-optional" hidden={!expanded}>
           <ItemOptionalFields
