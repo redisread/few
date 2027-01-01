@@ -293,7 +293,7 @@ export function Outfits(
     const routeKind = route?.kind ?? screen().kind;
     return (
       <>
-        {routeKind === "list" ? (
+        {routeKind === "list" && !useNativeStack ? (
           <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
             穿搭
           </Text>
@@ -304,31 +304,33 @@ export function Outfits(
           <Feedback variant="error">复制结果未确认，请到「全部」查看</Feedback>
         ) : null}
         {mutating() ? <Text accessibilityLiveRegion="polite">保存中…</Text> : null}
-        <Each of={Array.of(trashId()).filter((id) => id !== null)} key={(id) => id}>
-          {(id) => (
-            <LifecycleDialog
-              title="移入回收站"
-              role="dialog"
-              busy={mutating()}
-              onClose={closeTrash}
-            >
-              <OutfitTrashPanel
-                id={id()}
-                api={props.api}
-                onAccountChange={props.onAccountChange}
-                onMutation={(pending) => {
-                  if (pending) {
-                    trashSubmitted = true;
-                    list.set(null);
-                  }
-                  mutating.set(pending);
-                }}
-                onCancel={closeTrash}
-                onDone={() => finishTrash(id())}
-              />
-            </LifecycleDialog>
-          )}
-        </Each>
+        {!useNativeStack || screen().kind === routeKind ? (
+          <Each of={Array.of(trashId()).filter((id) => id !== null)} key={(id) => id}>
+            {(id) => (
+              <LifecycleDialog
+                title="移入回收站"
+                role="dialog"
+                busy={mutating()}
+                onClose={closeTrash}
+              >
+                <OutfitTrashPanel
+                  id={id()}
+                  api={props.api}
+                  onAccountChange={props.onAccountChange}
+                  onMutation={(pending) => {
+                    if (pending) {
+                      trashSubmitted = true;
+                      list.set(null);
+                    }
+                    mutating.set(pending);
+                  }}
+                  onCancel={closeTrash}
+                  onDone={() => finishTrash(id())}
+                />
+              </LifecycleDialog>
+            )}
+          </Each>
+        ) : null}
         {routeKind === "edit" ? (
           <OutfitEditor
             api={props.api}

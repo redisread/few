@@ -806,14 +806,18 @@ export function Wardrobe(props: {
           : itemId()
             ? "detail"
             : "root");
-    const isCreatingEditor = route?.kind === "editor" && !route.id;
-    const isExistingEditor = route?.kind === "editor" && Boolean(route.id);
+    const isCreatingEditor = route
+      ? route.kind === "editor" && !route.id
+      : editing() && !editingItem();
+    const isExistingEditor = route
+      ? route.kind === "editor" && Boolean(route.id)
+      : Boolean(editingItem());
     const showingItemEditor = routeKind === "editor" && Boolean(isExistingEditor || editingItem());
     return (
       <>
         {!showingItemEditor && routeKind !== "history" ? (
           <View class="gap-5">
-            {routeKind === "root" ? (
+            {routeKind === "root" && !nativeNavigation ? (
               <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
                 我的衣橱
               </Text>
@@ -1181,7 +1185,7 @@ export function Wardrobe(props: {
             onScopeChange={historyScope.set}
             mutationPending={lifecycleBusy()}
           />
-        ) : lifecycle() ? (
+        ) : routeKind === "detail" && (lifecycle() === "clear" || lifecycle() === "delete") ? (
           <LifecycleDialog title="确认衣物操作" busy={lifecycleBusy()} onClose={closeLifecycle}>
             <ItemActionPanel
               api={props.lifecycleApi}
