@@ -1,5 +1,5 @@
-const MAX_ENTRIES = 40;
-const MAX_BYTES = 32 * 1024 * 1024;
+const MAX_ENTRIES = 120;
+const MAX_BYTES = 48 * 1024 * 1024;
 const MAX_ACTIVE_REQUESTS = 4;
 
 type ImageTransport = object;

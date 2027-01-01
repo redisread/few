@@ -29,7 +29,7 @@ const filters = [
 
 type List = Awaited<ReturnType<Client["outfits"]>>;
 type OutfitAction = "favorite" | "copy";
-type OutfitRow = Pick<Detail, "id" | "isFavorite" | "name">;
+type OutfitRow = Pick<Detail, "id" | "isFavorite" | "name" | "imageId">;
 type OutfitScreen =
   | { kind: "list" }
   | { kind: "detail"; id: string }
@@ -372,6 +372,14 @@ export function Outfits(
                     .map(({ name }) => name)}
                 />
                 {outfit().isFavorite ? <Text>已收藏</Text> : null}
+                {outfit().imageId ? (
+                  <OutfitImage
+                    api={props.api}
+                    onAccountChange={props.onAccountChange}
+                    id={outfit().imageId ?? ""}
+                    label={`${outfit().name}效果图`}
+                  />
+                ) : null}
                 {outfit().items.length ? (
                   <OutfitPreview
                     api={props.api}
