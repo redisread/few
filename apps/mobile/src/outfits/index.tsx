@@ -1,11 +1,13 @@
 import { mutationConflictCodes } from "@few/api/http";
-import { effect, signal, Text, untracked, View } from "nsh";
+import { effect, Scroll, signal, Text, untracked, View } from "nsh";
+import { createNavStack, NavPage, NavStack } from "nsh/base";
 import { observeWebAddress } from "../account-route.ts";
 import { ApiError, type Client, type OutfitFilter } from "../api.ts";
 import { LifecycleDialog } from "../lifecycle/dialog.tsx";
 import { type Navigation, observeAndroidBack } from "../navigation.ts";
 import { isAccountError } from "../owner.ts";
 import { mergeCursorItems } from "../pagination.ts";
+import { isNativeMobile } from "../platform.ts";
 import { Action, Feedback, headerRole, Surface } from "../ui.tsx";
 import { OutfitTrashPanel } from "./delete.tsx";
 import { OutfitEditor } from "./editor.tsx";
@@ -34,6 +36,10 @@ type OutfitScreen =
   | { kind: "list" }
   | { kind: "detail"; id: string }
   | { kind: "edit"; outfit: Detail | null };
+type OutfitRoute =
+  | { kind: "list" }
+  | { kind: "detail"; id: string }
+  | { kind: "edit"; id: string | null };
 
 export function Outfits(
   props: OwnerProps & {
@@ -43,6 +49,7 @@ export function Outfits(
 ) {
   const lifetime = new AbortController();
   let activeRead = new AbortController();
+  const nativeStack = createNavStack<OutfitRoute>([{ kind: "list" }]);
   const screen = signal<OutfitScreen>({ kind: "list" });
   const list = signal<List | null>(null);
   const filter = signal<OutfitFilter>("all");
@@ -55,6 +62,35 @@ export function Outfits(
   let trashSubmitted = false;
   const copyNeedsReview = props.copyNeedsReview;
   const disabled = () => busy() || mutating();
+  const useNativeStack = isNativeMobile;
+
+  function applyNativeRoute(route: OutfitRoute) {
+    if (route.kind === "list") {
+      screen.set({ kind: "list" });
+      detail.set(null);
+      return;
+    }
+    if (route.kind === "detail") {
+      const current = screen();
+      screen.set({ kind: "detail", id: route.id });
+      if (current.kind !== "detail" || current.id !== route.id) void open(route.id, false);
+      return;
+    }
+    const current = screen();
+    if (route.id && detail()?.id === route.id) screen.set({ kind: "edit", outfit: detail() });
+    else screen.set({ kind: "edit", outfit: null });
+    if (current.kind !== "edit") detail.set(route.id ? detail() : null);
+  }
+
+  function pushNativeRoute(route: OutfitRoute) {
+    if (!useNativeStack) return;
+    const routes = nativeStack.routes();
+    const current = routes[routes.length - 1];
+    if (current?.kind === route.kind) {
+      if (route.kind !== "detail" || (current.kind === "detail" && current.id === route.id)) return;
+    }
+    nativeStack.push(route);
+  }
 
   async function read<T>(operation: (abort: AbortSignal) => Promise<T>, apply: (data: T) => void) {
     activeRead.abort();
@@ -93,18 +129,25 @@ export function Outfits(
     }, list.set);
   }
 
-  function open(id: string, updateAddress = true) {
+  function open(id: string, updateAddress = true, pushRoute = true) {
+    if (useNativeStack && pushRoute) pushNativeRoute({ kind: "detail", id });
     detail.set(null);
     screen.set({ kind: "detail", id });
     if (updateAddress && outfitLocation()?.id !== id) setOutfitLocation(id);
     return read((abort) => props.api.outfit(id, abort), detail.set);
   }
 
-  function showList(updateAddress = true, nextFilter = filter()) {
+  function showList(updateAddress = true, nextFilter = filter(), popRoute = true) {
+    if (useNativeStack && popRoute && nativeStack.routes().length > 1) nativeStack.pop();
     screen.set({ kind: "list" });
     if (updateAddress && outfitLocation()?.id) setOutfitLocation(null);
     detail.set(null);
     return load(nextFilter);
+  }
+
+  function startEditor(outfit: Detail | null) {
+    if (useNativeStack) pushNativeRoute({ kind: "edit", id: outfit?.id ?? null });
+    screen.set({ kind: "edit", outfit });
   }
 
   function refreshActionView() {
@@ -215,6 +258,7 @@ export function Outfits(
       } else if (view.kind !== "list") showList(false);
     });
     const stopBack = observeAndroidBack(() => {
+      if (useNativeStack) return false;
       if (mutating()) return true;
       if (trashId()) {
         closeTrash();
@@ -235,185 +279,244 @@ export function Outfits(
   effect(() => {
     props.navigation.setAvailability(
       "outfits",
-      screen().kind === "edit" ? "hidden" : mutating() ? "disabled" : "available",
+      useNativeStack && screen().kind !== "list"
+        ? "hidden"
+        : screen().kind === "edit"
+          ? "hidden"
+          : mutating()
+            ? "disabled"
+            : "available",
     );
   });
 
-  return (
-    <>
-      <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
-        穿搭
-      </Text>
-      {error() ? <Feedback variant="error">{error()}</Feedback> : null}
-      {mutationNotice() ? <Feedback variant="error">{mutationNotice()}</Feedback> : null}
-      {copyNeedsReview() && !mutating() ? (
-        <Feedback variant="error">复制结果未确认，请到「全部」查看</Feedback>
-      ) : null}
-      {mutating() ? <Text accessibilityLiveRegion="polite">保存中…</Text> : null}
-      <Each of={Array.of(trashId()).filter((id) => id !== null)} key={(id) => id}>
-        {(id) => (
-          <LifecycleDialog title="移入回收站" role="dialog" busy={mutating()} onClose={closeTrash}>
-            <OutfitTrashPanel
-              id={id()}
-              api={props.api}
-              onAccountChange={props.onAccountChange}
-              onMutation={(pending) => {
-                if (pending) {
-                  trashSubmitted = true;
-                  list.set(null);
-                }
-                mutating.set(pending);
-              }}
-              onCancel={closeTrash}
-              onDone={() => finishTrash(id())}
-            />
-          </LifecycleDialog>
-        )}
-      </Each>
-      {screen().kind === "edit" ? (
-        <OutfitEditor
-          api={props.api}
-          onAccountChange={props.onAccountChange}
-          outfit={editorOutfit()}
-          onCancel={() => {
-            const id = editorOutfit()?.id;
-            if (id) open(id);
-            else showList();
-          }}
-          onSaved={open}
-        />
-      ) : screen().kind === "detail" ? (
-        <Surface class="gap-4 p-4">
-          <Action label="返回穿搭列表" onPress={() => showList()} disabled={disabled()} />
-          {detail() ? (
-            <Each of={detailRows()} key={(entry) => entry.id}>
-              {(entry) => (
-                <DetailView
+  const content = (route?: OutfitRoute) => {
+    const routeKind = route?.kind ?? screen().kind;
+    return (
+      <>
+        {routeKind === "list" && !useNativeStack ? (
+          <Text role={headerRole} class="text-2xl font-semibold text-[#1a1d1f]">
+            穿搭
+          </Text>
+        ) : null}
+        {error() ? <Feedback variant="error">{error()}</Feedback> : null}
+        {mutationNotice() ? <Feedback variant="error">{mutationNotice()}</Feedback> : null}
+        {copyNeedsReview() && !mutating() ? (
+          <Feedback variant="error">复制结果未确认，请到「全部」查看</Feedback>
+        ) : null}
+        {mutating() ? <Text accessibilityLiveRegion="polite">保存中…</Text> : null}
+        {!useNativeStack || screen().kind === routeKind ? (
+          <Each of={Array.of(trashId()).filter((id) => id !== null)} key={(id) => id}>
+            {(id) => (
+              <LifecycleDialog
+                title="移入回收站"
+                role="dialog"
+                busy={mutating()}
+                onClose={closeTrash}
+              >
+                <OutfitTrashPanel
+                  id={id()}
                   api={props.api}
                   onAccountChange={props.onAccountChange}
-                  outfit={entry()}
-                  disabled={disabled()}
-                  copyNeedsReview={copyNeedsReview()}
-                  onAction={(kind, outfit) => act(kind, outfit, outfit.revision)}
-                  onTrash={() => previewTrash(entry().id)}
-                  onEdit={(current) => screen.set({ kind: "edit", outfit: current })}
+                  onMutation={(pending) => {
+                    if (pending) {
+                      trashSubmitted = true;
+                      list.set(null);
+                    }
+                    mutating.set(pending);
+                  }}
+                  onCancel={closeTrash}
+                  onDone={() => finishTrash(id())}
                 />
+              </LifecycleDialog>
+            )}
+          </Each>
+        ) : null}
+        {routeKind === "edit" ? (
+          <OutfitEditor
+            api={props.api}
+            onAccountChange={props.onAccountChange}
+            outfit={route?.kind === "edit" && route.id ? detail() : editorOutfit()}
+            onCancel={() => {
+              if (useNativeStack && nativeStack.routes().length > 1) nativeStack.pop();
+              const id = editorOutfit()?.id;
+              if (id) void open(id, !useNativeStack, false);
+              else void showList(!useNativeStack, filter(), false);
+            }}
+            onSaved={(id) => {
+              if (useNativeStack) {
+                if (nativeStack.routes().length > 2) nativeStack.pop();
+                else nativeStack.replace({ kind: "detail", id });
+                void open(id, false, false);
+              } else {
+                void open(id, true, false);
+              }
+            }}
+          />
+        ) : routeKind === "detail" ? (
+          <Surface class="gap-4 p-4">
+            {!useNativeStack ? (
+              <Action label="返回穿搭列表" onPress={() => showList()} disabled={disabled()} />
+            ) : null}
+            {detail() ? (
+              <Each of={detailRows()} key={(entry) => entry.id}>
+                {(entry) => (
+                  <DetailView
+                    api={props.api}
+                    onAccountChange={props.onAccountChange}
+                    outfit={entry()}
+                    disabled={disabled()}
+                    copyNeedsReview={copyNeedsReview()}
+                    onAction={(kind, outfit) => act(kind, outfit, outfit.revision)}
+                    onTrash={() => previewTrash(entry().id)}
+                    onEdit={(current) => startEditor(current)}
+                  />
+                )}
+              </Each>
+            ) : busy() ? (
+              <Text accessibilityLiveRegion="polite">请稍候…</Text>
+            ) : (
+              <Action
+                label="重新读取穿搭"
+                disabled={disabled()}
+                onPress={() => {
+                  const view = screen();
+                  if (view.kind === "detail") open(view.id);
+                }}
+              />
+            )}
+          </Surface>
+        ) : (
+          <View class="gap-4">
+            <View class="flex-row flex-wrap gap-2">
+              <Action
+                label="新建穿搭"
+                disabled={disabled()}
+                primary
+                onPress={() => {
+                  error.set("");
+                  startEditor(null);
+                }}
+              />
+              <Action label="刷新穿搭" onPress={() => load()} disabled={disabled()} />
+              {copyNeedsReview() && !mutating() && filter() === "all" && list() && !error() ? (
+                <Action
+                  label="已核对副本"
+                  onPress={() => copyNeedsReview.set(false)}
+                  disabled={disabled()}
+                />
+              ) : null}
+            </View>
+            <View class="flex-row flex-wrap gap-2">
+              <Each of={filters} key={(entry) => entry.value}>
+                {(entry) => {
+                  const selected = () => filter() === entry().value;
+                  const label = () => {
+                    const count = list()?.counts[entry().count];
+                    return count === undefined ? entry().label : `${entry().label} ${count}`;
+                  };
+                  return (
+                    <Action
+                      label={label()}
+                      selected={selected()}
+                      primary={selected()}
+                      onPress={() => load(entry().value)}
+                      disabled={disabled()}
+                    />
+                  );
+                }}
+              </Each>
+            </View>
+            {busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
+            {list()?.outfits.length === 0 ? <Text>此筛选暂无穿搭</Text> : null}
+            <Each of={list()?.outfits} key={(outfit) => outfit.id}>
+              {(outfit) => (
+                <Surface class="gap-2 p-4">
+                  <Action
+                    label={outfit().name}
+                    onPress={() => open(outfit().id)}
+                    disabled={disabled()}
+                  />
+                  <OutfitStatusText
+                    status={outfit().status}
+                    missingGroups={outfit().missingGroups}
+                    clearedNames={outfit()
+                      .items.filter(({ cleared }) => cleared)
+                      .map(({ name }) => name)}
+                  />
+                  {outfit().isFavorite ? <Text>已收藏</Text> : null}
+                  {outfit().imageId ? (
+                    <OutfitImage
+                      api={props.api}
+                      onAccountChange={props.onAccountChange}
+                      id={outfit().imageId ?? ""}
+                      label={`${outfit().name}效果图`}
+                    />
+                  ) : null}
+                  {outfit().items.length ? (
+                    <OutfitPreview
+                      api={props.api}
+                      onAccountChange={props.onAccountChange}
+                      items={outfit().items}
+                      compact
+                    />
+                  ) : (
+                    <Text>尚未加入衣物</Text>
+                  )}
+                  <OutfitActions
+                    outfit={outfit()}
+                    disabled={disabled()}
+                    copyNeedsReview={copyNeedsReview()}
+                    identifyOutfit
+                    onTrash={() => previewTrash(outfit().id)}
+                    onAction={(kind) => {
+                      const revision = list()?.revision;
+                      if (revision !== undefined) void act(kind, outfit(), revision);
+                    }}
+                  />
+                </Surface>
               )}
             </Each>
-          ) : busy() ? (
-            <Text accessibilityLiveRegion="polite">请稍候…</Text>
-          ) : (
-            <Action
-              label="重新读取穿搭"
-              disabled={disabled()}
-              onPress={() => {
-                const view = screen();
-                if (view.kind === "detail") open(view.id);
-              }}
-            />
-          )}
-        </Surface>
-      ) : (
-        <View class="gap-4">
-          <View class="flex-row flex-wrap gap-2">
-            <Action
-              label="新建穿搭"
-              disabled={disabled()}
-              primary
-              onPress={() => {
-                error.set("");
-                screen.set({ kind: "edit", outfit: null });
-              }}
-            />
-            <Action label="刷新穿搭" onPress={() => load()} disabled={disabled()} />
-            {copyNeedsReview() && !mutating() && filter() === "all" && list() && !error() ? (
+            {list()?.nextCursor ? (
               <Action
-                label="已核对副本"
-                onPress={() => copyNeedsReview.set(false)}
+                label="加载更多"
+                onPress={() => load(filter(), list()?.nextCursor)}
                 disabled={disabled()}
               />
             ) : null}
           </View>
-          <View class="flex-row flex-wrap gap-2">
-            <Each of={filters} key={(entry) => entry.value}>
-              {(entry) => {
-                const selected = () => filter() === entry().value;
-                const label = () => {
-                  const count = list()?.counts[entry().count];
-                  return count === undefined ? entry().label : `${entry().label} ${count}`;
-                };
-                return (
-                  <Action
-                    label={label()}
-                    selected={selected()}
-                    primary={selected()}
-                    onPress={() => load(entry().value)}
-                    disabled={disabled()}
-                  />
-                );
-              }}
-            </Each>
-          </View>
-          {busy() ? <Text accessibilityLiveRegion="polite">请稍候…</Text> : null}
-          {list()?.outfits.length === 0 ? <Text>此筛选暂无穿搭</Text> : null}
-          <Each of={list()?.outfits} key={(outfit) => outfit.id}>
-            {(outfit) => (
-              <Surface class="gap-2 p-4">
-                <Action
-                  label={outfit().name}
-                  onPress={() => open(outfit().id)}
-                  disabled={disabled()}
-                />
-                <OutfitStatusText
-                  status={outfit().status}
-                  missingGroups={outfit().missingGroups}
-                  clearedNames={outfit()
-                    .items.filter(({ cleared }) => cleared)
-                    .map(({ name }) => name)}
-                />
-                {outfit().isFavorite ? <Text>已收藏</Text> : null}
-                {outfit().imageId ? (
-                  <OutfitImage
-                    api={props.api}
-                    onAccountChange={props.onAccountChange}
-                    id={outfit().imageId ?? ""}
-                    label={`${outfit().name}效果图`}
-                  />
-                ) : null}
-                {outfit().items.length ? (
-                  <OutfitPreview
-                    api={props.api}
-                    onAccountChange={props.onAccountChange}
-                    items={outfit().items}
-                    compact
-                  />
-                ) : (
-                  <Text>尚未加入衣物</Text>
-                )}
-                <OutfitActions
-                  outfit={outfit()}
-                  disabled={disabled()}
-                  copyNeedsReview={copyNeedsReview()}
-                  identifyOutfit
-                  onTrash={() => previewTrash(outfit().id)}
-                  onAction={(kind) => {
-                    const revision = list()?.revision;
-                    if (revision !== undefined) void act(kind, outfit(), revision);
-                  }}
-                />
-              </Surface>
-            )}
-          </Each>
-          {list()?.nextCursor ? (
-            <Action
-              label="加载更多"
-              onPress={() => load(filter(), list()?.nextCursor)}
-              disabled={disabled()}
-            />
-          ) : null}
-        </View>
+        )}
+      </>
+    );
+  };
+
+  if (!useNativeStack) return content();
+
+  return (
+    <NavStack
+      state={nativeStack}
+      class="flex-1"
+      testID="few-outfits-navigation"
+      onChange={({ routes }) => {
+        const route = routes[routes.length - 1] ?? { kind: "list" as const };
+        applyNativeRoute(route);
+      }}
+    >
+      {(route) => (
+        <NavPage
+          title={route.kind === "list" ? "穿搭" : route.kind === "detail" ? "穿搭详情" : "编辑穿搭"}
+          headerLargeTitle={route.kind === "list"}
+          headerTransparent={route.kind === "list"}
+          headerBackgroundOnScroll={route.kind === "list"}
+          headerShadowVisible={false}
+          hidesBottomBarWhenPushed={route.kind !== "list"}
+          popOnSwipe={!mutating()}
+        >
+          <Scroll class="flex-1" keyboardDismissMode="on-drag" contentInset={{ bottom: 96 }}>
+            <View class="w-full max-w-2xl self-center gap-5 px-5 pb-10 pt-5">{content(route)}</View>
+          </Scroll>
+        </NavPage>
       )}
-    </>
+    </NavStack>
   );
 }
 
