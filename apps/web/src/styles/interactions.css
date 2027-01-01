@@ -1954,6 +1954,19 @@
   overflow: hidden;
   pointer-events: none;
 }
+.liquid-nav-shell.is-compact .app-navigation {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  gap: 0;
+  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.liquid-nav-shell.is-compact .app-navigation a:not([data-selected="true"]) {
+  display: none;
+}
 .liquid-nav-shell.is-compact .app-navigation a[data-selected="true"] {
   width: 48px;
   min-width: 48px;
@@ -1995,6 +2008,9 @@
   }
   .liquid-nav-shell .app-navigation {
     position: static;
+    bottom: auto;
+    margin: 0;
+    align-items: center;
     flex: 1;
     display: flex;
     min-width: 0;

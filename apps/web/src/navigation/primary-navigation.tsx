@@ -63,7 +63,7 @@ function LiquidMorphCanvas({
 precision mediump float;
 out vec4 color;
 uniform vec2 size; uniform vec3 card; uniform vec4 rect1; uniform vec4 rect2; uniform float progress;
-float sdBox(vec2 p, vec2 b, float r){vec2 q=abs(p)-b+r;return length(max(q,0.))-r+min(max(q.x,q.y),0.);}
+float sdBox(vec2 p, vec2 b, float r){r=min(r,min(b.x,b.y));vec2 q=abs(p)-b+r;return length(max(q,0.))-r+min(max(q.x,q.y),0.);}
 float smin(float a,float b,float k){if(k<0.001)return min(a,b);float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 void main(){vec2 p=gl_FragCoord.xy;float d1=sdBox(p-rect1.xy,rect1.zw,20.);float d2=sdBox(p-rect2.xy,rect2.zw,22.);float k=38.*sin(3.14159265*progress);float d=smin(d1,d2,k);float a=1.-smoothstep(-2.,2.,d);float edge=1.-smoothstep(-5.,1.,d);float alpha=a*.96;color=vec4((card+edge*.035)*alpha,alpha);}`,
     );
@@ -118,9 +118,11 @@ void main(){vec2 p=gl_FragCoord.xy;float d1=sdBox(p-rect1.xy,rect1.zw,20.);float
       const toShaderRect = (
         element: Element | null,
         fallback: [number, number, number, number],
-      ) => {
+      ): [number, number, number, number] => {
         if (!element) return fallback;
         const r = element.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0)
+          return [-1e5, -1e5, 0, 0] as [number, number, number, number];
         return [
           (r.left + r.width / 2 - shellRect.left) * devicePixelRatio,
           (shellRect.bottom - r.top - r.height / 2) * devicePixelRatio,
@@ -144,7 +146,7 @@ void main(){vec2 p=gl_FragCoord.xy;float d1=sdBox(p-rect1.xy,rect1.zw,20.);float
       velocity += delta * 0.15;
       velocity *= 0.85;
       value += velocity * 0.15;
-      ctx["useProgram"](program);
+      Reflect.apply(ctx.useProgram, ctx, [program]);
       ctx.clearColor(0, 0, 0, 0);
       ctx.clear(ctx.COLOR_BUFFER_BIT);
       ctx.uniform2f(ctx.getUniformLocation(program, "size"), canvas.width, canvas.height);
