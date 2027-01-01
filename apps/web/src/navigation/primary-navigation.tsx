@@ -26,31 +26,58 @@ const contextFor = (path: string | null) => {
   return { label: "纸娃娃组合穿搭", to: "/outfits/new?studio=1" };
 };
 
-function LiquidMorphCanvas({ compact }: { compact: boolean }) {
+function LiquidMorphCanvas({
+  compact,
+  onReady,
+}: {
+  compact: boolean;
+  onReady: (ready: boolean) => void;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const target = useRef(compact ? 1 : 0);
+  useEffect(() => {
+    target.current = compact ? 1 : 0;
+  }, [compact]);
   useEffect(() => {
     const canvas = ref.current;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ctx = canvas?.getContext("webgl2", { alpha: true, antialias: true });
-    if (!canvas || !ctx) return;
+    if (!canvas || !ctx || reduced) {
+      onReady(false);
+      return;
+    }
     const vertex = ctx.createShader(ctx.VERTEX_SHADER);
     const fragment = ctx.createShader(ctx.FRAGMENT_SHADER);
-    if (!vertex || !fragment) return;
-    ctx.shaderSource(
-      vertex,
-      `#version 300 es\nin vec2 p;\nvoid main(){gl_Position=vec4(p,0.,1.);}`,
-    );
+    if (!vertex || !fragment) {
+      onReady(false);
+      return;
+    }
+    ctx.shaderSource(vertex, `#version 300 es\nin vec2 p; void main(){gl_Position=vec4(p,0.,1.);}`);
     ctx.shaderSource(
       fragment,
-      `#version 300 es\nprecision mediump float;\nout vec4 color;\nuniform vec2 size; uniform float k;\nfloat box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))-r+min(max(q.x,q.y),0.);}\nvoid main(){vec2 p=(gl_FragCoord.xy/size-.5)*size;float d=box(p,vec2(size.x*.38,20.),20.+k*.12);float a=1.-smoothstep(-2.,1.,d);color=vec4(0.,0.,0.,.06*a);}`,
+      `#version 300 es
+precision mediump float;
+out vec4 color;
+uniform vec2 size; uniform float progress; uniform vec3 card;
+float sdBox(vec2 p, vec2 b, float r){vec2 q=abs(p)-b+r;return length(max(q,0.))-r+min(max(q.x,q.y),0.);}
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+void main(){vec2 p=(gl_FragCoord.xy-size*.5);float w=size.x;float y1=mix(-25.,15.,progress);float y2=mix(35.,15.,progress);float d1=sdBox(p-vec2(-w*.08,y1),vec2(w*.38,20.),20.);float d2=sdBox(p-vec2(w*.08,y2),vec2(w*.32,22.),22.);float k=38.*sin(3.14159265*progress);float d=smin(d1,d2,k);float a=1.-smoothstep(-2.,2.,d);float edge=1.-smoothstep(-5.,1.,d);color=vec4(card+edge*.035,a*.96);}`,
     );
     ctx.compileShader(vertex);
     ctx.compileShader(fragment);
     const program = ctx.createProgram();
-    if (!program) return;
+    if (!program) {
+      onReady(false);
+      return;
+    }
     ctx.attachShader(program, vertex);
     ctx.attachShader(program, fragment);
     ctx.linkProgram(program);
     const buffer = ctx.createBuffer();
+    if (!buffer) {
+      onReady(false);
+      return;
+    }
     ctx.bindBuffer(ctx.ARRAY_BUFFER, buffer);
     ctx.bufferData(
       ctx.ARRAY_BUFFER,
@@ -60,20 +87,40 @@ function LiquidMorphCanvas({ compact }: { compact: boolean }) {
     const loc = ctx.getAttribLocation(program, "p");
     ctx.enableVertexAttribArray(loc);
     ctx.vertexAttribPointer(loc, 2, ctx.FLOAT, false, 0, 0);
+    const color =
+      getComputedStyle(document.documentElement).getPropertyValue("--card").trim() || "#ffffff";
+    const hex = color.match(/[0-9a-f]{6}/i)?.[0] ?? "ffffff";
+    const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    let frame = 0;
+    let value = target.current;
+    let velocity = 0;
     const draw = () => {
       const rect = canvas.getBoundingClientRect();
       canvas.width = rect.width * devicePixelRatio;
       canvas.height = rect.height * devicePixelRatio;
       ctx.viewport(0, 0, canvas.width, canvas.height);
+      const delta = target.current - value;
+      velocity += delta * 0.15;
+      velocity *= 0.85;
+      value += velocity * 0.15;
       ctx["useProgram"](program);
       ctx.uniform2f(ctx.getUniformLocation(program, "size"), canvas.width, canvas.height);
-      ctx.uniform1f(ctx.getUniformLocation(program, "k"), compact ? 38 : 0);
+      ctx.uniform1f(ctx.getUniformLocation(program, "progress"), Math.max(0, Math.min(1, value)));
+      ctx.uniform3f(ctx.getUniformLocation(program, "card"), rgb[0] ?? 1, rgb[1] ?? 1, rgb[2] ?? 1);
       ctx.drawArrays(ctx.TRIANGLE_STRIP, 0, 4);
+      frame = requestAnimationFrame(draw);
     };
+    onReady(true);
     draw();
-    window.addEventListener("resize", draw);
-    return () => window.removeEventListener("resize", draw);
-  }, [compact]);
+    return () => {
+      cancelAnimationFrame(frame);
+      ctx.deleteBuffer(buffer);
+      ctx.deleteProgram(program);
+      ctx.deleteShader(vertex);
+      ctx.deleteShader(fragment);
+      onReady(false);
+    };
+  }, [onReady]);
   return <canvas className="liquid-morph-canvas" aria-hidden="true" tabIndex={-1} ref={ref} />;
 }
 
@@ -84,6 +131,7 @@ export function PrimaryNavigation() {
   const current = section(location.pathname);
   const selected = section(navigation.location?.pathname ?? location.pathname);
   const [compact, setCompact] = useState(false);
+  const [webgl, setWebgl] = useState(false);
   const context = contextFor(current);
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 96);
@@ -96,8 +144,9 @@ export function PrimaryNavigation() {
       <div
         className={`liquid-nav-shell ${compact ? "is-compact" : "is-rest"}`}
         data-morph={compact ? "split" : "rest"}
+        data-webgl={webgl ? "true" : "false"}
       >
-        <LiquidMorphCanvas compact={compact} />
+        <LiquidMorphCanvas compact={compact} onReady={setWebgl} />
         <Link className="liquid-context-pill" to={context.to} onClick={() => setCompact(false)}>
           <span>{context.label}</span>
           <span aria-hidden="true">→</span>

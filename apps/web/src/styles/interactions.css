@@ -1900,6 +1900,12 @@
   position: relative;
   z-index: 1;
 }
+.liquid-nav-shell[data-webgl="true"] .liquid-context-pill,
+.liquid-nav-shell[data-webgl="true"] .app-navigation,
+.liquid-nav-shell[data-webgl="true"] .liquid-primary-action {
+  background: transparent;
+  box-shadow: none;
+}
 
 .liquid-context-pill,
 .liquid-primary-action {
@@ -2001,7 +2007,7 @@
     min-width: 0;
     flex: 1;
   }
-  .liquid-nav-shell .app-navigation a[data-selected="true"] {
+  .liquid-nav-shell.is-compact .app-navigation a[data-selected="true"] {
     flex: 0 0 48px;
     width: 48px;
     min-width: 48px;
