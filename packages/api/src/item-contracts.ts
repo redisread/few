@@ -25,6 +25,7 @@ export const itemQuerySchema = z.strictObject({
     .optional(),
   scene: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(60).default(30),
+  page: z.coerce.number().int().positive().max(10000).optional(),
   cursor: z.string().max(200).optional(),
 });
 export type ItemQuery = z.infer<typeof itemQuerySchema>;

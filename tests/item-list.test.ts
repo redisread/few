@@ -40,6 +40,20 @@ it("游标列表无重复，组合属性不放大条数，通配符当文字查�
   expect(next.totalCount).toBe(3);
   expect(next.nextCursor).toBeNull();
   expect(new Set([...first.items, ...next.items].map((item) => item.id)).size).toBe(3);
+  const pageTwo = await listItems(env.DB, userId, { limit: 2, page: 2, season: "spring" });
+  expect(pageTwo.items).toHaveLength(1);
+  expect(pageTwo.totalCount).toBe(3);
+  expect(pageTwo.nextCursor).toBeNull();
+  const cursorWins = await listItems(env.DB, userId, {
+    limit: 2,
+    page: 99,
+    cursor: first.nextCursor ?? undefined,
+    season: "spring",
+  });
+  expect(cursorWins.items).toHaveLength(1);
+  expect(
+    (await listItems(env.DB, userId, { limit: 2, page: 99, season: "spring" })).items,
+  ).toHaveLength(0);
   expect((await listItems(env.DB, userId, { limit: 30, q: "%_!" })).items).toHaveLength(1);
   expect((await listItems(env.DB, userId, { limit: 30, category: "shoes" })).items).toHaveLength(0);
   await expect(listItems(env.DB, userId, { limit: 30, cursor: "garbage" })).rejects.toThrow(

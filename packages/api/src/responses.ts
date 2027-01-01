@@ -32,6 +32,7 @@ const counts = z.object({
 export const outfitsSchema = z.object({
   outfits: z.array(outfit),
   counts,
+  totalCount: count,
   revision: revisionSchema,
   nextCursor: z.string().nullable(),
 });

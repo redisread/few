@@ -1,7 +1,7 @@
 import { garmentTypes, seasonLabels } from "@few/api/garment-types";
 import type { ItemList } from "@few/api/item-contracts";
 import { History, Plus, Search, Shirt } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Form,
   Link,
@@ -21,11 +21,18 @@ import { assetUrl } from "../media/upload-image";
 import { GarmentPlaceholder } from "./garment-placeholder";
 import { WardrobeFilters } from "./wardrobe-filters";
 export async function wardrobeLoader({ request }: LoaderFunctionArgs) {
-  return authenticated(() =>
-    api<ItemList>(`/items${collectionSearch(new URL(request.url).search, false)}`, {
+  return authenticated(() => {
+    const url = new URL(request.url);
+    if (!url.searchParams.has("limit")) {
+      url.searchParams.set(
+        "limit",
+        /Mobile|Android/i.test(request.headers.get("user-agent") ?? "") ? "10" : "15",
+      );
+    }
+    return api<ItemList>(`/items${collectionSearch(url.search, false)}`, {
       signal: request.signal,
-    }),
-  );
+    });
+  });
 }
 export function WardrobePage() {
   const href = useCollectionHref();
@@ -37,7 +44,21 @@ export function WardrobePage() {
   const context = useRouteLoaderData<typeof appLoader>("app");
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("q") ?? "");
+  const [columns, setColumns] = useState(5);
+  const [isMobile, setIsMobile] = useState(false);
+  const [mobileItems, setMobileItems] = useState(data.items);
+  const [mobileNextCursor, setMobileNextCursor] = useState(data.nextCursor);
+  const [mobileLoading, setMobileLoading] = useState(false);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const mobileSentinelRef = useRef<HTMLDivElement>(null);
   const submittedSearch = useRef(params.get("q") ?? "");
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   useEffect(() => {
     const query = params.get("q") ?? "";
     if (query !== submittedSearch.current) {
@@ -51,6 +72,7 @@ export function WardrobePage() {
       if (submittedSearch.current === search) return;
       const next = new URLSearchParams(params);
       next.delete("cursor");
+      next.delete("page");
       if (search) next.set("q", search);
       else next.delete("q");
       submittedSearch.current = search;
@@ -58,12 +80,93 @@ export function WardrobePage() {
     }, 250);
     return () => clearTimeout(timer);
   }, [search, params, setParams]);
+  useEffect(() => {
+    const node = gridRef.current;
+    if (!node) return;
+    const measure = () => {
+      const columns = getComputedStyle(node)
+        .gridTemplateColumns.trim()
+        .split(/\s+/)
+        .filter(Boolean).length;
+      const detected = columns || Math.max(1, Math.floor((node.clientWidth + 16) / (178 + 16)));
+      setColumns(detected);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const mobile = isMobile;
+  const pageSize = Math.min(60, mobile ? 10 : columns * 3);
+
+  useEffect(() => {
+    const currentLimit = Number(params.get("limit") ?? 0);
+    if (
+      currentLimit === pageSize ||
+      (currentLimit === 0 && !params.has("page") && !params.has("cursor"))
+    )
+      return;
+    const next = new URLSearchParams(params);
+    next.set("limit", String(pageSize));
+    if (mobile) next.delete("page");
+    else next.set("page", params.get("page") ?? "1");
+    setParams(next, { replace: true });
+  }, [mobile, pageSize, params, setParams]);
+
+  useEffect(() => {
+    if (!mobile) return;
+    setMobileItems(data.items);
+    setMobileNextCursor(data.nextCursor);
+  }, [data, mobile]);
+
+  const loadMoreMobile = useCallback(async () => {
+    if (!mobile || !mobileNextCursor || mobileLoading) return;
+    setMobileLoading(true);
+    try {
+      const next = new URLSearchParams(params);
+      next.set("cursor", mobileNextCursor);
+      next.set("limit", "10");
+      const result = await api<ItemList>(`/items?${next}`, {});
+      setMobileItems((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...result.items.filter((item) => !seen.has(item.id))];
+      });
+      setMobileNextCursor(result.nextCursor);
+    } finally {
+      setMobileLoading(false);
+    }
+  }, [mobile, mobileNextCursor, mobileLoading, params]);
+  useEffect(() => {
+    if (!mobile || !mobileSentinelRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void loadMoreMobile();
+      },
+      { rootMargin: "320px" },
+    );
+    observer.observe(mobileSentinelRef.current);
+    return () => observer.disconnect();
+  }, [loadMoreMobile, mobile]);
+  useEffect(() => {
+    if (mobile || !params.has("page")) return;
+    const totalPages = Math.max(1, Math.ceil(data.totalCount / pageSize));
+    const page = Math.max(1, Number(params.get("page")) || 1);
+    if (page > totalPages) {
+      const next = new URLSearchParams(params);
+      next.set("page", String(totalPages));
+      setParams(next, { replace: true });
+    }
+  }, [data.totalCount, mobile, pageSize, params, setParams]);
+
   function paginate(cursor: string) {
     const next = new URLSearchParams(params);
     if (cursor) next.set("cursor", cursor);
     else next.delete("cursor");
     setParams(next);
   }
+
+  const visibleItems = mobile ? mobileItems : data.items;
   const filtered = ["q", "category", "season", "scene", "type"].some((key) => params.has(key));
   return (
     <>
@@ -119,9 +222,9 @@ export function WardrobePage() {
           </Button>
         )}
       </div>
-      {data.items.length ? (
-        <div className="wardrobe-grid">
-          {data.items.map((item, index) => (
+      {visibleItems.length ? (
+        <div className="wardrobe-grid" ref={gridRef}>
+          {visibleItems.map((item, index) => (
             <Link className="garment-card" key={item.id} to={href(`/items/${item.id}`)}>
               <div className="garment-art">
                 {item.imageId ? (
@@ -183,16 +286,57 @@ export function WardrobePage() {
           )}
         </section>
       )}
+      {mobile ? <div ref={mobileSentinelRef} className="h-1" aria-hidden="true" /> : null}
       <div className="flex justify-center gap-3 mt-8">
-        {params.has("cursor") && (
-          <Button variant="outline" onClick={() => paginate("")}>
-            回到第一页
-          </Button>
-        )}
-        {data.nextCursor && (
-          <Button variant="outline" onClick={() => paginate(data.nextCursor ?? "")}>
-            下一页
-          </Button>
+        {!mobile ? (
+          <>
+            <Button
+              variant="outline"
+              disabled={!Number(params.get("page")) || Number(params.get("page")) <= 1}
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                next.set("page", String(Math.max(1, Number(params.get("page") ?? "1") - 1)));
+                setParams(next);
+              }}
+            >
+              上一页
+            </Button>
+            <span className="self-center text-sm text-muted-foreground">
+              第 {Math.max(1, Number(params.get("page") ?? "1"))} /{" "}
+              {Math.max(1, Math.ceil(data.totalCount / pageSize))} 页 · 共 {data.totalCount} 件
+            </span>
+            <Button
+              variant="outline"
+              disabled={
+                Number(params.get("page") ?? "1") >=
+                Math.max(1, Math.ceil(data.totalCount / pageSize))
+              }
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                next.set("page", String(Number(params.get("page") ?? "1") + 1));
+                setParams(next);
+              }}
+            >
+              下一页
+            </Button>
+          </>
+        ) : (
+          <>
+            {params.has("cursor") && (
+              <Button variant="outline" onClick={() => paginate("")}>
+                回到第一页
+              </Button>
+            )}
+            {mobileNextCursor && (
+              <Button
+                variant="outline"
+                onClick={() => void loadMoreMobile()}
+                disabled={mobileLoading}
+              >
+                {mobileLoading ? "加载中…" : "加载更多"}
+              </Button>
+            )}
+          </>
         )}
       </div>
     </>

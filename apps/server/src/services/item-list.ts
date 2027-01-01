@@ -58,6 +58,8 @@ export async function listItems(
   );
   const filtered = sql.join([...predicates], sql` AND `);
   if (query.cursor) predicates.push(cursorCondition(query.cursor));
+  else if (query.page && query.page > 1) predicates.push(sql`1=1`);
+  const offset = !query.cursor && query.page ? (query.page - 1) * query.limit : 0;
   const totalsQuery = isFiltered
     ? sql`SELECT (SELECT COUNT(*) FROM items i JOIN garment_types t ON t.id=i.type_id WHERE ${active}) AS currentCount, (SELECT COUNT(*) FROM items i JOIN garment_types t ON t.id=i.type_id WHERE ${filtered}) AS totalCount`
     : sql`SELECT COUNT(*) AS currentCount FROM items i WHERE ${active}`;
@@ -65,7 +67,7 @@ export async function listItems(
     prepared(
       db,
       sql`SELECT (SELECT json_group_array(season) FROM item_seasons s WHERE s.user_id=i.user_id AND s.item_id=i.id) AS seasons, (SELECT json_group_array(scene_id) FROM item_scenes s WHERE s.user_id=i.user_id AND s.item_id=i.id) AS sceneIds, (SELECT asset_id FROM item_images im WHERE im.user_id=i.user_id AND im.item_id=i.id AND im.position=0) AS imageId,i.id,i.name,i.type_id AS typeId,t.category,i.color_name AS colorName,i.color_hex AS colorHex,i.brand,i.price_fen AS priceFen,i.updated_at AS updatedAt
-      FROM items i JOIN garment_types t ON t.id=i.type_id WHERE ${sql.join(predicates, sql` AND `)} ORDER BY i.updated_at DESC,i.id ASC LIMIT ${query.limit + 1}`,
+      FROM items i JOIN garment_types t ON t.id=i.type_id WHERE ${sql.join(predicates, sql` AND `)} ORDER BY i.updated_at DESC,i.id ASC LIMIT ${query.limit + 1} OFFSET ${offset}`,
     ),
     prepared(db, sql`SELECT revision FROM wardrobe_revisions WHERE user_id=${userId}`),
     prepared(db, totalsQuery),

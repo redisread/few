@@ -102,7 +102,9 @@ export async function listOutfits(
       sql`(o.updated_at<${cursor[0]} OR (o.updated_at=${cursor[0]} AND o.id>${cursor[1]}))`,
     );
   }
-  const matching = sql`FROM outfits o WHERE ${sql.join(where, sql` AND `)} ORDER BY o.updated_at DESC,o.id LIMIT ${query.limit + 1}`;
+  const offset = !query.cursor && query.page ? (query.page - 1) * query.limit : 0;
+  const matching = sql`FROM outfits o WHERE ${sql.join(where, sql` AND `)} ORDER BY o.updated_at DESC,o.id LIMIT ${query.limit + 1} OFFSET ${offset}`;
+  const countQuery = sql`SELECT COUNT(*) AS totalCount FROM outfits o WHERE ${sql.join(where.slice(0, query.cursor ? -1 : undefined), sql` AND `)}`;
   const results = await db.batch<Record<string, unknown>>([
     prepared(db, sql`SELECT ${fields} ${matching}`),
     prepared(
@@ -111,6 +113,7 @@ export async function listOutfits(
     ),
     prepared(db, sql`SELECT revision FROM wardrobe_revisions WHERE user_id=${userId}`),
     prepared(db, outfitIntegrityQuery(userId)),
+    prepared(db, countQuery),
     prepared(
       db,
       sql`SELECT ${statusSql()} AS status, COUNT(*) AS count, SUM(o.is_favorite) AS favorite FROM outfits o WHERE o.user_id=${userId} AND ${live} GROUP BY status`,
@@ -123,7 +126,8 @@ export async function listOutfits(
   const visible = rows.slice(0, query.limit);
   const last = visible.at(-1);
   const counts = { total: 0, valid: 0, invalid: 0, draft: 0, favorite: 0 };
-  const summary = results[4];
+  const summary = results[5];
+  const totalCount = Number(results[4]?.results[0]?.totalCount ?? 0);
   if (!summary) throw new Error("穿搭计数快照不完整");
   for (const row of summary.results as {
     status: "valid" | "draft" | "invalid";
@@ -137,6 +141,7 @@ export async function listOutfits(
   return {
     counts,
     outfits: visible.map((row) => assemble(row, members, revision)),
+    totalCount,
     revision,
     nextCursor:
       rows.length > query.limit && last ? btoa(JSON.stringify([last.updatedAt, last.id])) : null,

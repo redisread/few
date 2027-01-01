@@ -1,6 +1,6 @@
 import { useLocation } from "react-router";
 
-const keys = ["q", "category", "season", "scene", "type", "cursor", "limit", "filter"];
+const keys = ["q", "category", "season", "scene", "type", "cursor", "page", "limit", "filter"];
 export function collectionSearch(search: string, outfit = false) {
   const source = new URLSearchParams(search);
   const target = new URLSearchParams();

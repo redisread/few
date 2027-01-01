@@ -1,6 +1,7 @@
 import type { OutfitList } from "@few/api/outfit-contracts";
 import { inspectOutfit, missingPartsText } from "@few/domain/outfit-rules";
 import { Plus, Star } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Link,
   type LoaderFunctionArgs,
@@ -17,11 +18,18 @@ import { OutfitCardActions } from "./outfit-card-actions";
 import { OutfitPreview } from "./outfit-preview";
 import { outfitStatusLabels } from "./outfit-status-labels";
 export const loader = ({ request }: LoaderFunctionArgs) =>
-  authenticated(() =>
-    api<OutfitList>(`/outfits${collectionSearch(new URL(request.url).search, true)}`, {
+  authenticated(() => {
+    const url = new URL(request.url);
+    if (!url.searchParams.has("limit")) {
+      url.searchParams.set(
+        "limit",
+        /Mobile|Android/i.test(request.headers.get("user-agent") ?? "") ? "8" : "12",
+      );
+    }
+    return api<OutfitList>(`/outfits${collectionSearch(url.search, true)}`, {
       signal: request.signal,
-    }),
-  );
+    });
+  });
 export function Component() {
   const href = useCollectionHref();
   const {
@@ -30,6 +38,93 @@ export function Component() {
     refresh,
   } = useCollectionData(useLoaderData<typeof loader>(), loader);
   const [params, setParams] = useSearchParams();
+  const [columns, setColumns] = useState(4);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [mobileItems, setMobileItems] = useState(data.outfits);
+  const [mobileNextCursor, setMobileNextCursor] = useState(data.nextCursor);
+  const [mobileLoading, setMobileLoading] = useState(false);
+  const mobileSentinelRef = useRef<HTMLDivElement>(null);
+  const mobile = isMobile;
+  const pageSize = Math.min(30, mobile ? 8 : columns * 3);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (!mobile) return;
+    setMobileItems(data.outfits);
+    setMobileNextCursor(data.nextCursor);
+  }, [data, mobile]);
+  const loadMoreMobile = useCallback(async () => {
+    if (!mobile || !mobileNextCursor || mobileLoading) return;
+    setMobileLoading(true);
+    try {
+      const next = new URLSearchParams(params);
+      next.set("cursor", mobileNextCursor);
+      next.set("limit", "8");
+      const result = await api<OutfitList>(`/outfits?${next}`, {});
+      setMobileItems((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...result.outfits.filter((item) => !seen.has(item.id))];
+      });
+      setMobileNextCursor(result.nextCursor);
+    } finally {
+      setMobileLoading(false);
+    }
+  }, [mobile, mobileNextCursor, mobileLoading, params]);
+  useEffect(() => {
+    if (!mobile || !mobileSentinelRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void loadMoreMobile();
+      },
+      { rootMargin: "320px" },
+    );
+    observer.observe(mobileSentinelRef.current);
+    return () => observer.disconnect();
+  }, [loadMoreMobile, mobile]);
+  useEffect(() => {
+    const node = gridRef.current;
+    if (!node) return;
+    const measure = () => {
+      const columns = getComputedStyle(node)
+        .gridTemplateColumns.trim()
+        .split(/\s+/)
+        .filter(Boolean).length;
+      setColumns(columns || Math.max(1, Math.floor((node.clientWidth + 16) / (264 + 16))));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const currentLimit = Number(params.get("limit") ?? 0);
+    if (
+      currentLimit === pageSize ||
+      (currentLimit === 0 && !params.has("page") && !params.has("cursor"))
+    )
+      return;
+    const next = new URLSearchParams(params);
+    next.set("limit", String(pageSize));
+    if (mobile) next.delete("page");
+    else next.set("page", params.get("page") ?? "1");
+    setParams(next, { replace: true });
+  }, [mobile, pageSize, params, setParams]);
+  useEffect(() => {
+    if (mobile || !params.has("page")) return;
+    const totalPages = Math.max(1, Math.ceil(data.totalCount / pageSize));
+    const page = Math.max(1, Number(params.get("page")) || 1);
+    if (page > totalPages) {
+      const next = new URLSearchParams(params);
+      next.set("page", String(totalPages));
+      setParams(next, { replace: true });
+    }
+  }, [data.totalCount, mobile, pageSize, params, setParams]);
   return (
     <>
       <CollectionRefreshNotice error={refreshError} refresh={refresh} />
@@ -63,9 +158,9 @@ export function Component() {
           </Link>
         </Button>
       </div>
-      {data.outfits.length ? (
-        <div className="outfit-grid">
-          {data.outfits.map((outfit) => (
+      {(mobile ? mobileItems.length : data.outfits.length) ? (
+        <div className="outfit-grid" ref={gridRef}>
+          {(mobile ? mobileItems : data.outfits).map((outfit) => (
             <article className="garment-card outfit-card" key={outfit.id}>
               <Link className="block" to={href(`/outfits/${outfit.id}`)}>
                 <OutfitPreview compact items={outfit.items} imageId={outfit.imageId} />
@@ -113,24 +208,62 @@ export function Component() {
           )}
         </div>
       )}
+      {mobile ? <div ref={mobileSentinelRef} className="h-1" aria-hidden="true" /> : null}
       <div className="flex justify-center gap-3 mt-8">
-        {params.has("cursor") && (
-          <Button
-            variant="outline"
-            onClick={() => setParams({ filter: params.get("filter") ?? "all" })}
-          >
-            回到第一页
-          </Button>
-        )}
-        {data.nextCursor && (
-          <Button
-            variant="outline"
-            onClick={() =>
-              setParams({ filter: params.get("filter") ?? "all", cursor: data.nextCursor ?? "" })
-            }
-          >
-            下一页
-          </Button>
+        {!mobile ? (
+          <>
+            <Button
+              variant="outline"
+              disabled={Number(params.get("page") ?? "1") <= 1}
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                next.set("page", String(Math.max(1, Number(params.get("page") ?? "1") - 1)));
+                setParams(next);
+              }}
+            >
+              上一页
+            </Button>
+            <span className="self-center text-sm text-muted-foreground">
+              第 {Math.max(1, Number(params.get("page") ?? "1"))} /{" "}
+              {Math.max(1, Math.ceil(data.totalCount / pageSize))} 页 · 共 {data.totalCount} 套
+            </span>
+            <Button
+              variant="outline"
+              disabled={
+                Number(params.get("page") ?? "1") >=
+                Math.max(1, Math.ceil(data.totalCount / pageSize))
+              }
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                next.set("page", String(Number(params.get("page") ?? "1") + 1));
+                setParams(next);
+              }}
+            >
+              下一页
+            </Button>
+          </>
+        ) : (
+          <>
+            {params.has("cursor") && (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  setParams({ filter: params.get("filter") ?? "all", limit: String(pageSize) })
+                }
+              >
+                回到第一页
+              </Button>
+            )}
+            {mobileNextCursor && (
+              <Button
+                variant="outline"
+                onClick={() => void loadMoreMobile()}
+                disabled={mobileLoading}
+              >
+                {mobileLoading ? "加载中…" : "加载更多"}
+              </Button>
+            )}
+          </>
         )}
       </div>
     </>
