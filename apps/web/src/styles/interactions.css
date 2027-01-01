@@ -1901,8 +1901,7 @@
   z-index: 1;
 }
 .liquid-nav-shell[data-webgl="true"] .liquid-context-pill,
-.liquid-nav-shell[data-webgl="true"] .app-navigation,
-.liquid-nav-shell[data-webgl="true"] .liquid-primary-action {
+.liquid-nav-shell[data-webgl="true"] .app-navigation {
   background: transparent;
   box-shadow: none;
 }

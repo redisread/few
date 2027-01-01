@@ -11,7 +11,7 @@ const tabs = [
   { path: "/account", label: "我的", icon: UserRound },
 ] as const;
 
-function section(pathname: string) {
+export function section(pathname: string) {
   if (["/", "/items/*", "/clearances"].some((pattern) => matchPath(pattern, pathname))) return "/";
   if (matchPath("/outfits/*", pathname)) return "/outfits";
   if (matchPath("/stats", pathname)) return "/stats";
@@ -19,12 +19,16 @@ function section(pathname: string) {
   return null;
 }
 
-const contextFor = (path: string | null) => {
+export const contextFor = (path: string | null) => {
   if (path === "/outfits") return { label: "纸娃娃组合穿搭", to: "/outfits/new?studio=1" };
   if (path === "/stats") return { label: "衣橱概览", to: "/" };
   if (path === "/account") return { label: "账户与回收站", to: "/account" };
   return { label: "纸娃娃组合穿搭", to: "/outfits/new?studio=1" };
 };
+
+export function morphState(scrollY: number) {
+  return scrollY > 96 ? "split" : "rest";
+}
 
 function LiquidMorphCanvas({
   compact,
@@ -60,7 +64,7 @@ precision mediump float;
 out vec4 color;
 uniform vec2 size; uniform float progress; uniform vec3 card;
 float sdBox(vec2 p, vec2 b, float r){vec2 q=abs(p)-b+r;return length(max(q,0.))-r+min(max(q.x,q.y),0.);}
-float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float smin(float a,float b,float k){if(k<0.001)return min(a,b);float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 void main(){vec2 p=(gl_FragCoord.xy-size*.5);float w=size.x;float y1=mix(-25.,15.,progress);float y2=mix(35.,15.,progress);float d1=sdBox(p-vec2(-w*.08,y1),vec2(w*.38,20.),20.);float d2=sdBox(p-vec2(w*.08,y2),vec2(w*.32,22.),22.);float k=38.*sin(3.14159265*progress);float d=smin(d1,d2,k);float a=1.-smoothstep(-2.,2.,d);float edge=1.-smoothstep(-5.,1.,d);color=vec4(card+edge*.035,a*.96);}`,
     );
     ctx.compileShader(vertex);
@@ -87,18 +91,29 @@ void main(){vec2 p=(gl_FragCoord.xy-size*.5);float w=size.x;float y1=mix(-25.,15
     const loc = ctx.getAttribLocation(program, "p");
     ctx.enableVertexAttribArray(loc);
     ctx.vertexAttribPointer(loc, 2, ctx.FLOAT, false, 0, 0);
-    const color =
-      getComputedStyle(document.documentElement).getPropertyValue("--card").trim() || "#ffffff";
-    const hex = color.match(/[0-9a-f]{6}/i)?.[0] ?? "ffffff";
-    const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
     let frame = 0;
     let value = target.current;
     let velocity = 0;
+    let lastWidth = 0;
+    let lastHeight = 0;
+    const readCardRgb = () => {
+      const color =
+        getComputedStyle(document.documentElement).getPropertyValue("--card").trim() || "#ffffff";
+      const hex = color.match(/[0-9a-f]{6}/i)?.[0] ?? "ffffff";
+      return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    };
     const draw = () => {
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * devicePixelRatio;
-      canvas.height = rect.height * devicePixelRatio;
-      ctx.viewport(0, 0, canvas.width, canvas.height);
+      const width = Math.max(1, Math.round(rect.width * devicePixelRatio));
+      const height = Math.max(1, Math.round(rect.height * devicePixelRatio));
+      if (width !== lastWidth || height !== lastHeight) {
+        canvas.width = width;
+        canvas.height = height;
+        lastWidth = width;
+        lastHeight = height;
+        ctx.viewport(0, 0, width, height);
+      }
+      const rgb = readCardRgb();
       const delta = target.current - value;
       velocity += delta * 0.15;
       velocity *= 0.85;
@@ -134,7 +149,7 @@ export function PrimaryNavigation() {
   const [webgl, setWebgl] = useState(false);
   const context = contextFor(current);
   useEffect(() => {
-    const onScroll = () => setCompact(window.scrollY > 96);
+    const onScroll = () => setCompact(morphState(window.scrollY) === "split");
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
