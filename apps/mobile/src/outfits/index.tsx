@@ -37,12 +37,12 @@ type OutfitScreen =
   | { kind: "list" }
   | { kind: "detail"; id: string }
   | { kind: "edit"; outfit: Detail | null }
-  | { kind: "studio" };
+  | { kind: "studio"; outfit: Detail | null };
 type OutfitRoute =
   | { kind: "list" }
   | { kind: "detail"; id: string }
   | { kind: "edit"; id: string | null }
-  | { kind: "studio" };
+  | { kind: "studio"; id: string | null };
 
 export function Outfits(
   props: OwnerProps & {
@@ -80,7 +80,8 @@ export function Outfits(
       return;
     }
     if (route.kind === "studio") {
-      screen.set({ kind: "studio" });
+      const target = route.id && detail()?.id === route.id ? detail() : null;
+      screen.set({ kind: "studio", outfit: target });
       return;
     }
     const current = screen();
@@ -157,9 +158,20 @@ export function Outfits(
     screen.set({ kind: "edit", outfit });
   }
 
-  function startStudio() {
-    if (useNativeStack) nativeStack.push({ kind: "studio" });
-    screen.set({ kind: "studio" });
+  function startStudio(outfit: Detail | null = null) {
+    if (useNativeStack) nativeStack.push({ kind: "studio", id: outfit?.id ?? null });
+    screen.set({ kind: "studio", outfit });
+  }
+
+  async function editFromList(id: string) {
+    if (disabled()) return;
+    await read(
+      (abort) => props.api.outfit(id, abort),
+      (loaded) => {
+        detail.set(loaded);
+        startStudio(loaded);
+      },
+    );
   }
 
   function refreshActionView() {
@@ -347,6 +359,10 @@ export function Outfits(
           <OutfitStudio
             api={props.api}
             onAccountChange={props.onAccountChange}
+            outfit={(() => {
+              const current = screen();
+              return current.kind === "studio" ? current.outfit : null;
+            })()}
             onDone={() => {
               if (useNativeStack && nativeStack.routes().length > 1) nativeStack.pop();
               screen.set({ kind: "list" });
@@ -355,6 +371,10 @@ export function Outfits(
             onBack={() => {
               if (useNativeStack && nativeStack.routes().length > 1) nativeStack.pop();
               screen.set({ kind: "list" });
+            }}
+            onAdvancedEdit={(currentOutfit) => {
+              if (currentOutfit) detail.set(currentOutfit);
+              startEditor(currentOutfit);
             }}
           />
         ) : routeKind === "edit" ? (
@@ -395,6 +415,7 @@ export function Outfits(
                     onAction={(kind, outfit) => act(kind, outfit, outfit.revision)}
                     onTrash={() => previewTrash(entry().id)}
                     onEdit={(current) => startEditor(current)}
+                    onStudioEdit={(current) => startStudio(current)}
                   />
                 )}
               </Each>
@@ -414,7 +435,12 @@ export function Outfits(
         ) : (
           <View class="gap-4">
             <View class="flex-row flex-wrap gap-2">
-              <Action label="打开穿搭组合台" disabled={disabled()} onPress={startStudio} primary />
+              <Action
+                label="打开穿搭组合台"
+                disabled={disabled()}
+                onPress={() => startStudio()}
+                primary
+              />
               <Action
                 label="新建穿搭"
                 disabled={disabled()}
@@ -494,6 +520,7 @@ export function Outfits(
                     disabled={disabled()}
                     copyNeedsReview={copyNeedsReview()}
                     identifyOutfit
+                    onEdit={() => void editFromList(outfit().id)}
                     onTrash={() => previewTrash(outfit().id)}
                     onAction={(kind) => {
                       const revision = list()?.revision;
@@ -560,6 +587,7 @@ function OutfitActions(props: {
   disabled: boolean;
   copyNeedsReview: boolean;
   identifyOutfit?: boolean;
+  onEdit?: () => void;
   onTrash: () => void;
   onAction: (kind: OutfitAction) => void;
 }) {
@@ -568,6 +596,14 @@ function OutfitActions(props: {
     props.identifyOutfit ? `${label}，${props.outfit.name}` : label;
   return (
     <View class="flex-row flex-wrap gap-2">
+      {props.onEdit ? (
+        <Action
+          label="编辑"
+          accessibilityLabel={accessibleLabel("编辑")}
+          disabled={props.disabled}
+          onPress={props.onEdit}
+        />
+      ) : null}
       <Action
         label={favoriteLabel()}
         accessibilityLabel={accessibleLabel(favoriteLabel())}
@@ -597,6 +633,7 @@ function DetailView(
     copyNeedsReview: boolean;
     onAction: (kind: OutfitAction, outfit: Detail) => void;
     onEdit: (outfit: Detail) => void;
+    onStudioEdit: (outfit: Detail) => void;
     onTrash: () => void;
   },
 ) {
@@ -628,12 +665,19 @@ function DetailView(
         onAction={(kind) => props.onAction(kind, props.outfit)}
         onTrash={props.onTrash}
       />
-      <Action
-        label="编辑穿搭"
-        onPress={() => props.onEdit(props.outfit)}
-        disabled={props.disabled}
-        primary
-      />
+      <View class="flex-row flex-wrap gap-2">
+        <Action
+          label="纸娃娃编辑"
+          onPress={() => props.onStudioEdit(props.outfit)}
+          disabled={props.disabled}
+          primary
+        />
+        <Action
+          label="编辑穿搭"
+          onPress={() => props.onEdit(props.outfit)}
+          disabled={props.disabled}
+        />
+      </View>
     </View>
   );
 }

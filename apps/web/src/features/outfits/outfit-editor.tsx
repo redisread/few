@@ -37,7 +37,14 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
 }
 export function Component() {
   const data = useDialogData<typeof loader>();
-  if (data.studio) return <PaperDollStudio revision={data.revision} />;
+  if (data.studio)
+    return (
+      <PaperDollStudio
+        key={data.outfit?.id ?? "new"}
+        revision={data.outfit?.revision ?? data.revision}
+        outfit={data.outfit}
+      />
+    );
   return <Editor key={data.outfit?.id ?? "new"} data={data} />;
 }
 function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {

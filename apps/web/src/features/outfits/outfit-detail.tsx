@@ -67,9 +67,12 @@ export function Component() {
         <>
           <div className="flex flex-wrap gap-3">
             <Button asChild>
+              <Link to={href(`/outfits/${outfit.id}/edit?studio=1`)}>纸娃娃编辑</Link>
+            </Button>
+            <Button variant="outline" asChild>
               <Link to={href(`/outfits/${outfit.id}/edit`)}>
                 <Pencil />
-                编辑穿搭
+                高级表单编辑
               </Link>
             </Button>
             <Button variant="outline" disabled={pending} onClick={() => act("favorite")}>
