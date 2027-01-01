@@ -102,11 +102,7 @@ export function WardrobePage() {
 
   useEffect(() => {
     const currentLimit = Number(params.get("limit") ?? 0);
-    if (
-      currentLimit === pageSize ||
-      (currentLimit === 0 && !params.has("page") && !params.has("cursor"))
-    )
-      return;
+    if (currentLimit === pageSize) return;
     const next = new URLSearchParams(params);
     next.set("limit", String(pageSize));
     if (mobile) next.delete("page");
