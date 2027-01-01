@@ -1,4 +1,6 @@
 import {
+  type Category,
+  categories,
   categoryLabels,
   type GarmentTypeId,
   garmentTypes,
@@ -6,7 +8,7 @@ import {
   seasons,
 } from "@few/api/garment-types";
 import { effect, signal, Text, View, type ViewRef } from "nsh";
-import { ColorSwatch, Combobox, type ComboboxRef } from "nsh/base";
+import { ColorSwatch } from "nsh/base";
 import { DateField } from "../date-field.tsx";
 import { Action, Field, headerRole } from "../ui.tsx";
 import type { ItemEditFields, ItemField, ItemFieldErrors } from "./edit-input.ts";
@@ -26,31 +28,6 @@ const swatches = [
   ["棕色", "#99745B"],
   ["紫色", "#AB94BF"],
 ] as const;
-
-const typeAliases: Partial<Record<GarmentTypeId, string[]>> = {
-  top_tshirt: ["t-shirt", "tee", "tshirt"],
-  top_shirt: ["button-up", "blouse"],
-  top_sweatshirt: ["hoodie"],
-  top_sweater: ["knit", "jumper"],
-  top_outerwear: ["jacket", "coat"],
-  bottom_trousers: ["pants"],
-  bottom_skirt: ["skirt"],
-  onepiece_jumpsuit: ["romper"],
-  shoes_sneakers: ["trainers"],
-  shoes_casual: ["loafers"],
-  underwear_underpants: ["briefs"],
-  underwear_underwear: ["bra"],
-  accessory_bag: ["handbag"],
-  accessory_hat: ["cap"],
-  accessory_jewelry: ["jewellery"],
-};
-
-const typeItems = garmentTypes.map((entry) => ({
-  value: entry.id,
-  title: entry.name,
-  group: categoryLabels[entry.category],
-  keywords: [entry.id, entry.id.replaceAll("_", " "), ...(typeAliases[entry.id] ?? [])],
-}));
 
 function validHex(value: string) {
   return /^#[0-9a-f]{6}$/i.test(value);
@@ -74,7 +51,11 @@ export function ItemFormFields(props: {
         !swatches.some(([, hex]) => hex === props.fields.colorHex)),
   );
   const fieldRefs = new Map<ItemField, ViewRef>();
-  let typeCombobox: ComboboxRef | undefined;
+  const expandedCategory = signal<Category | null>(
+    props.fields.typeId
+      ? (garmentTypes.find((entry) => entry.id === props.fields.typeId)?.category ?? null)
+      : null,
+  );
   const errors = () => props.errors ?? {};
 
   function change<K extends keyof ItemEditFields>(key: K, value: ItemEditFields[K]) {
@@ -91,10 +72,8 @@ export function ItemFormFields(props: {
     if (!request || !field) return;
     setTimeout(() => {
       const ref = fieldRefs.get(field);
-      if (field === "typeId") typeCombobox?.focus();
-      else ref?.focus();
-      const reveal = typeCombobox?.node.reveal.bind(typeCombobox.node);
-      const targetReveal = field === "typeId" ? reveal : ref?.reveal.bind(ref);
+      ref?.focus();
+      const targetReveal = ref?.reveal.bind(ref);
       targetReveal?.({ vertical: "nearest" });
       setTimeout(() => targetReveal?.({ vertical: "nearest" }), 50);
     }, 0);
@@ -107,6 +86,10 @@ export function ItemFormFields(props: {
   });
 
   const typeError = () => errors().typeId;
+  const selectedCategory = () =>
+    props.fields.typeId
+      ? (garmentTypes.find((entry) => entry.id === props.fields.typeId)?.category ?? null)
+      : null;
   const customColorVisible = () =>
     customColorOpen() || Boolean(errors().colorHex) || props.firstError?.() === "colorHex";
 
@@ -125,28 +108,49 @@ export function ItemFormFields(props: {
       />
       <View class="gap-2">
         <Text class="font-medium text-[#1a1d1f]">衣物类型 *</Text>
-        <Combobox
-          ref={(ref) => {
-            typeCombobox = ref;
-            fieldRefs.set("typeId", ref.node);
-          }}
-          testID="few-input-item-type"
-          inputTestID="few-input-item-type-search"
-          accessibilityLabel="衣物类型"
-          accessibilityState={{ invalid: Boolean(typeError()) }}
-          items={typeItems}
-          value={props.fields.typeId ? [props.fields.typeId] : []}
-          placeholder="选择衣物类型"
-          disabled={props.disabled}
-          presentation="popover"
-          popupClass="rounded-[14px] border border-[#e4e8e4] bg-[#fafbf9] p-2 shadow-[0_8px_24px_rgba(26,29,31,0.12)]"
-          listClass="max-h-[55vh] overflow-y-auto"
-          groupClass="px-2 pb-1 pt-2 text-sm font-semibold text-[#454d52]"
-          itemClass="min-h-11 rounded-[6px] px-3 py-2 text-[#1a1d1f] focus:bg-[#e5ece8] selected:bg-[#dbe7e0]"
-          onChange={({ value }) =>
-            change("typeId", (value[0] as GarmentTypeId | undefined) ?? null)
-          }
-        />
+        <View class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <Each of={categories} key={(category) => category}>
+            {(category) => {
+              const expanded = () => expandedCategory() === category();
+              const hasSelected = () => selectedCategory() === category();
+              return (
+                <Action
+                  label={categoryLabels[category()]}
+                  selected={expanded()}
+                  primary={hasSelected()}
+                  disabled={props.disabled}
+                  onPress={() => expandedCategory.set(expanded() ? null : category())}
+                />
+              );
+            }}
+          </Each>
+        </View>
+        {expandedCategory() ? (
+          <View class="rounded-[18px] border border-[#b8dbd2] bg-[#f0f3f1] p-3">
+            <View class="flex-row flex-wrap gap-2">
+              <Each
+                of={garmentTypes.filter((entry) => entry.category === expandedCategory())}
+                key={(entry) => entry.id}
+              >
+                {(entry) => {
+                  const selected = () => props.fields.typeId === entry().id;
+                  return (
+                    <Action
+                      label={selected() ? `✓ ${entry().name}` : entry().name}
+                      selected={selected()}
+                      primary={selected()}
+                      disabled={props.disabled}
+                      onPress={() => {
+                        change("typeId", entry().id as GarmentTypeId);
+                        expandedCategory.set(entry().category);
+                      }}
+                    />
+                  );
+                }}
+              </Each>
+            </View>
+          </View>
+        ) : null}
         {typeError() ? (
           <Text role="alert" class="text-sm text-[#a43125]">
             {typeError()}
