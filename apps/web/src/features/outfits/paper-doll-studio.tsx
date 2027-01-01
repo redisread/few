@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { Button } from "../../components/ui/button";
 import { api } from "../../lib/http";
 import { useCollectionHref } from "../../navigation/collection-navigation";
@@ -95,9 +95,6 @@ export function PaperDollStudio({ revision }: { revision: number }) {
           <p>选择三层衣物，左右滑动换一套组合</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" asChild>
-            <Link to={href("/outfits")}>返回</Link>
-          </Button>
           <Button variant="outline" onClick={() => setMode(mode === "rails" ? "closet" : "rails")}>
             {mode === "rails" ? "衣橱速选" : "组合轨道"}
           </Button>
