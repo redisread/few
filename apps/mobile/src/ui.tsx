@@ -122,6 +122,7 @@ export function Feedback(props: {
 
 export function Action(props: {
   label: string;
+  leading?: Parameters<typeof View>[0]["children"];
   accessibilityLabel?: string;
   onPress: () => void;
   disabled?: boolean;
@@ -246,9 +247,9 @@ export function Action(props: {
       onPress={() => {
         if (!isDisabled()) props.onPress();
       }}
-      class={`${props.full ? "w-full" : ""} min-h-12 items-center justify-center border px-4 py-3 ${shape()} ${
-        !isDisabled() && variant() === "ghost" ? "active:bg-[#ddf2ec]" : ""
-      }`}
+      class={`${props.full ? "w-full" : ""} min-h-12 items-center justify-center border px-4 py-3 ${
+        props.leading ? "flex-row gap-2" : ""
+      } ${shape()} ${!isDisabled() && variant() === "ghost" ? "active:bg-[#ddf2ec]" : ""}`}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
       style={{
@@ -267,6 +268,7 @@ export function Action(props: {
           : {}),
       }}
     >
+      {props.leading}
       <Text
         class={`font-semibold ${props.wrapLabel ? "min-w-0 max-w-full" : ""}`}
         style={{

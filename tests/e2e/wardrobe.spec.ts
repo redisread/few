@@ -36,7 +36,9 @@ test("真实数据库：登录、添加衣物、刷新详情、搜索与窄屏�
   await expect(page.getByRole("heading", { name: "我的衣橱" })).toBeVisible();
   await page.getByRole("link", { name: "添加第一件衣物" }).click();
   await page.getByLabel("衣物名称").fill("白色亚麻衬衫 100%");
-  await page.getByLabel("衣物类型").selectOption("top_shirt");
+  const itemDialog = page.getByRole("dialog", { name: "添加衣物" });
+  await itemDialog.getByRole("button", { name: "上装", exact: true }).click();
+  await itemDialog.getByRole("button", { name: "衬衫", exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "broken.png",
     mimeType: "image/png",
