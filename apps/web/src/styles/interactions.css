@@ -2007,3 +2007,94 @@
     min-height: 88px;
   }
 }
+
+/* Type picker icon gestures stay at the end so their intentional specificity wins cleanly. */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--bag::after {
+  animation: type-picker-sparkle-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--tshirt
+  svg {
+  animation: type-picker-wiggle-pop 520ms ease-in-out;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--trousers
+  svg {
+  animation: type-picker-sway-hop 560ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--dress
+  svg {
+  animation: type-picker-twirl-sway 600ms ease-in-out;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--sneakers
+  svg {
+  animation: type-picker-sneaker-hop 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--socks
+  svg {
+  animation: type-picker-cozy-wobble 560ms ease-in-out;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: icon gestures intentionally override the base navigation icon rules */
+:is(
+    .type-picker-category:hover,
+    .type-picker-category.is-expanded,
+    .type-picker-category.has-selected
+  )
+  .type-picker-icon--bag
+  svg {
+  animation: type-picker-bag-swing 560ms ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .type-picker-category,
+  .type-picker-subtype,
+  .type-picker-category .type-picker-icon svg,
+  .type-picker-subtype-icon {
+    animation: none;
+    transition: none;
+    transform: none;
+    opacity: 1;
+  }
+  :is(
+      .type-picker-category:hover,
+      .type-picker-category.is-expanded,
+      .type-picker-category.has-selected
+    )
+    .type-picker-icon--bag::after {
+    animation: none;
+    transform: none;
+    opacity: 1;
+  }
+}
