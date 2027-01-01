@@ -156,7 +156,7 @@ adb exec-out screencap -p > /tmp/few-visual-shots/android-screen.png
 - **PR 描述必须包含可直接渲染的 `![...](https://...)` 图片**。仅写 `/tmp/...` 本地路径、文件名、终端日志或“已截图”文字在 GitHub PR 中不可渲染，视为视觉闭环未完成；审查必须打回，禁止批准/合并。
 - 上传方式必须使用 GitHub 原生 PR 附件，不使用 Gist 或其他第三方图床：
   - 人类/网页端：在 PR 编辑框点击 **Attach files** 或直接拖拽 `/tmp/few-visual-shots/*.png`；
-  - Agent/CLI：用本机已登录 Chrome 的 `opencli browser` 打开目标 PR，通过 `opencli browser upload` 或 `input[type="file"]` 上传本地 PNG，复制 GitHub 生成的 `https://github.com/user-attachments/assets/...` URL，再以内联 Markdown 写入 PR 描述。使用完关闭临时浏览器 session。
+  - Agent/CLI：PR 创建仍走 Stamp；创建后使用已登录 `gh >= 2.99.0` 的原生附件参数，例如 `gh pr edit <N> -R redisread/few --body-file <body.md> --attach '/tmp/few-visual-shots/before.png#Before' --attach '/tmp/few-visual-shots/after.png#After'`，或 `gh pr comment <N> -R redisread/few --attach ...`。GitHub CLI 会把本地图片上传为 `https://github.com/user-attachments/assets/...` 并改写正文/评论中的图片引用；使用前确认 `gh --version`，不要用浏览器自动化上传。
 - PR 描述中的图片必须是 `![...](https://github.com/user-attachments/assets/...)`，仅写 `/tmp/...`、文件名或“已截图”均无效。
 - 若某环境确有客观限制（如缺 Android SDK/Xcode），必须在 PR「尚未验证」显式列出原因；已执行的 Web/iOS/Android 截图仍必须全部上传并内联渲染，不能用本地路径替代。
 - 验收完毕后清理 `/tmp/few-visual-shots/`。
