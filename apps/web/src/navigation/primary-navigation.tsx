@@ -62,10 +62,10 @@ function LiquidMorphCanvas({
       `#version 300 es
 precision mediump float;
 out vec4 color;
-uniform vec2 size; uniform float progress; uniform vec3 card;
+uniform vec2 size; uniform vec3 card; uniform vec4 rect1; uniform vec4 rect2; uniform float progress;
 float sdBox(vec2 p, vec2 b, float r){vec2 q=abs(p)-b+r;return length(max(q,0.))-r+min(max(q.x,q.y),0.);}
 float smin(float a,float b,float k){if(k<0.001)return min(a,b);float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
-void main(){vec2 p=(gl_FragCoord.xy-size*.5);float w=size.x;float y1=mix(-25.,15.,progress);float y2=mix(35.,15.,progress);float d1=sdBox(p-vec2(-w*.08,y1),vec2(w*.38,20.),20.);float d2=sdBox(p-vec2(w*.08,y2),vec2(w*.32,22.),22.);float k=38.*sin(3.14159265*progress);float d=smin(d1,d2,k);float a=1.-smoothstep(-2.,2.,d);float edge=1.-smoothstep(-5.,1.,d);color=vec4(card+edge*.035,a*.96);}`,
+void main(){vec2 p=gl_FragCoord.xy;float d1=sdBox(p-rect1.xy,rect1.zw,20.);float d2=sdBox(p-rect2.xy,rect2.zw,22.);float k=38.*sin(3.14159265*progress);float d=smin(d1,d2,k);float a=1.-smoothstep(-2.,2.,d);float edge=1.-smoothstep(-5.,1.,d);float alpha=a*.96;color=vec4((card+edge*.035)*alpha,alpha);}`,
     );
     ctx.compileShader(vertex);
     ctx.compileShader(fragment);
@@ -114,12 +114,42 @@ void main(){vec2 p=(gl_FragCoord.xy-size*.5);float w=size.x;float y1=mix(-25.,15
         ctx.viewport(0, 0, width, height);
       }
       const rgb = readCardRgb();
+      const shellRect = canvas.getBoundingClientRect();
+      const toShaderRect = (
+        element: Element | null,
+        fallback: [number, number, number, number],
+      ) => {
+        if (!element) return fallback;
+        const r = element.getBoundingClientRect();
+        return [
+          (r.left + r.width / 2 - shellRect.left) * devicePixelRatio,
+          (shellRect.bottom - r.top - r.height / 2) * devicePixelRatio,
+          (r.width / 2) * devicePixelRatio,
+          (r.height / 2) * devicePixelRatio,
+        ] as [number, number, number, number];
+      };
+      const rect1 = toShaderRect(document.querySelector(".liquid-context-pill"), [
+        width * 0.5,
+        height * 0.7,
+        width * 0.3,
+        20 * devicePixelRatio,
+      ]);
+      const rect2 = toShaderRect(document.querySelector(".app-navigation"), [
+        width * 0.5,
+        height * 0.35,
+        width * 0.3,
+        22 * devicePixelRatio,
+      ]);
       const delta = target.current - value;
       velocity += delta * 0.15;
       velocity *= 0.85;
       value += velocity * 0.15;
       ctx["useProgram"](program);
+      ctx.clearColor(0, 0, 0, 0);
+      ctx.clear(ctx.COLOR_BUFFER_BIT);
       ctx.uniform2f(ctx.getUniformLocation(program, "size"), canvas.width, canvas.height);
+      ctx.uniform4f(ctx.getUniformLocation(program, "rect1"), ...rect1);
+      ctx.uniform4f(ctx.getUniformLocation(program, "rect2"), ...rect2);
       ctx.uniform1f(ctx.getUniformLocation(program, "progress"), Math.max(0, Math.min(1, value)));
       ctx.uniform3f(ctx.getUniformLocation(program, "card"), rgb[0] ?? 1, rgb[1] ?? 1, rgb[2] ?? 1);
       ctx.drawArrays(ctx.TRIANGLE_STRIP, 0, 4);
