@@ -53,6 +53,9 @@ export function Component() {
             </Button>
           ))}
         </nav>
+        <Button asChild variant="outline">
+          <Link to={href("/outfits/new?studio=1")}>纸娃娃组合台</Link>
+        </Button>
         <Button asChild className="few-button">
           <Link to={href("/outfits/new")}>
             <Plus />

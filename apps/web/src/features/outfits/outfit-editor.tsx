@@ -18,6 +18,7 @@ import { InlineItemRail } from "./inline-item-rail";
 import { ItemSelector } from "./item-selector";
 import { OutfitPreview } from "./outfit-preview";
 import { outfitStatusLabels } from "./outfit-status-labels";
+import { PaperDollStudio } from "./paper-doll-studio";
 export async function loader({ params, request }: LoaderFunctionArgs) {
   return authenticated(async () => {
     const [bootstrap, result] = await Promise.all([
@@ -27,11 +28,16 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
         : Promise.resolve(null),
     ]);
     const outfit = result?.outfit ?? null;
-    return { ...bootstrap, outfit };
+    return {
+      ...bootstrap,
+      outfit,
+      studio: new URL(request.url).searchParams.get("studio") === "1",
+    };
   });
 }
 export function Component() {
   const data = useDialogData<typeof loader>();
+  if (data.studio) return <PaperDollStudio revision={data.revision} />;
   return <Editor key={data.outfit?.id ?? "new"} data={data} />;
 }
 function Editor({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
