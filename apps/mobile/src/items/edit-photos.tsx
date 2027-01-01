@@ -1,3 +1,4 @@
+import { detectImageMime } from "@few/api/background-removal";
 import { effect, Image, Picker, signal, Text, View } from "nsh";
 import type { Client } from "../api.ts";
 import { type CropSettings, defaultCrop } from "../photo-crop.ts";
@@ -43,13 +44,14 @@ export function createEditPhotos(
     for (const url of previews) URL.revokeObjectURL(url);
   });
 
-  async function prepare(photo: Photo, source: Blob, crop: CropSettings, jpeg: Blob) {
-    const bytes = new Uint8Array(await jpeg.arrayBuffer());
+  async function prepare(photo: Photo, source: Blob, crop: CropSettings, rendered: Blob) {
+    const bytes = new Uint8Array(await rendered.arrayBuffer());
     abort.throwIfAborted();
     if (!bytes.length || bytes.length > MAX_PHOTO_BYTES) throw Error("图片最大 8 MB，请换一张");
-    const url = URL.createObjectURL(jpeg);
+    const contentType = detectImageMime(bytes);
+    const url = URL.createObjectURL(rendered);
     previews.add(url);
-    return { ...photo, source, url, crop, draft: { key: photo.key, bytes } };
+    return { ...photo, source, url, crop, draft: { key: photo.key, bytes, contentType } };
   }
 
   async function add(camera: boolean, replacing?: Photo) {
@@ -74,7 +76,7 @@ export function createEditPhotos(
           { key: crypto.randomUUID(), crop: defaultCrop },
           file,
           defaultCrop,
-          await renderPhoto(file),
+          await renderPhoto(file, defaultCrop, { removeBackground: true }),
         );
         if (replacing) {
           release(replacing.url);
