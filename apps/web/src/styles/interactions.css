@@ -1612,13 +1612,21 @@
 .paper-doll-studio {
   display: grid;
   gap: 18px;
-  padding: 18px 0 28px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 20px;
 }
 .paper-doll-studio-head {
   display: flex;
+  min-width: 0;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+}
+.paper-doll-studio-head > div {
+  min-width: 0;
 }
 .paper-doll-studio-head h1 {
   margin: 0;
@@ -1630,15 +1638,23 @@
 }
 .paper-doll-rails {
   display: grid;
+  width: 100%;
+  min-width: 0;
   gap: 2px;
   min-height: 430px;
   align-content: center;
 }
+.paper-doll-rail {
+  min-width: 0;
+  overflow: hidden;
+}
 .paper-doll-rail-track {
   display: flex;
+  width: 100%;
+  min-width: 0;
   gap: 10px;
   overflow-x: auto;
-  padding: 4px 20%;
+  padding: 4px max(16px, calc(50% - 56px));
   scrollbar-width: none;
 }
 .paper-doll-rail-track::-webkit-scrollbar {
@@ -1671,6 +1687,9 @@
 }
 .paper-doll-split {
   display: grid;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
   grid-template-columns: minmax(0, 44%) minmax(0, 56%);
   min-height: 520px;
   gap: 14px;

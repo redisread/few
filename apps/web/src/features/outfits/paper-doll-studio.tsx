@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "../../components/ui/button";
 import { api } from "../../lib/http";
@@ -25,6 +25,7 @@ export function PaperDollStudio({ revision }: { revision: number }) {
   const [mode, setMode] = useState<"rails" | "closet">("rails");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const railRefs = useRef<Partial<Record<Track, HTMLDivElement | null>>>({});
   useEffect(() => {
     void api<{ items: Item[] }>("/items?limit=60")
       .then(({ items: next }) => {
@@ -41,6 +42,16 @@ export function PaperDollStudio({ revision }: { revision: number }) {
     () => tracks.map((track) => selected[track.id]).filter(Boolean) as Item[],
     [selected],
   );
+  useEffect(() => {
+    for (const item of selectedItems) {
+      const rail = railRefs.current[item.category];
+      rail?.querySelector<HTMLButtonElement>(`[data-item-id="${item.id}"]`)?.scrollIntoView({
+        inline: "center",
+        block: "nearest",
+        behavior: "smooth",
+      });
+    }
+  }, [selectedItems]);
   const choose = (item: Item) => setSelected((current) => ({ ...current, [item.category]: item }));
   const shuffle = () => {
     setSelected((current) => ({
@@ -96,7 +107,13 @@ export function PaperDollStudio({ revision }: { revision: number }) {
       {mode === "rails" ? (
         <div className="paper-doll-rails">
           {tracks.map((track) => (
-            <div className="paper-doll-rail" key={track.id}>
+            <div
+              className="paper-doll-rail"
+              key={track.id}
+              ref={(node) => {
+                railRefs.current[track.id] = node;
+              }}
+            >
               <div className="paper-doll-rail-track">
                 {items
                   .filter((item) => item.category === track.id)
@@ -105,6 +122,7 @@ export function PaperDollStudio({ revision }: { revision: number }) {
                       type="button"
                       className={selected[track.id]?.id === item.id ? "is-selected" : ""}
                       key={item.id}
+                      data-item-id={item.id}
                       onClick={() => choose(item)}
                       aria-label={item.name}
                     >
