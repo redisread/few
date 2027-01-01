@@ -1900,6 +1900,19 @@
   position: relative;
   z-index: 1;
 }
+.liquid-nav-shell {
+  max-width: calc(100vw - 24px);
+}
+.liquid-context-pill {
+  white-space: nowrap;
+}
+.liquid-nav-shell .app-navigation a {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.liquid-nav-shell .app-navigation .nav-label {
+  white-space: nowrap;
+}
 .liquid-nav-shell[data-webgl="true"] .liquid-context-pill,
 .liquid-nav-shell[data-webgl="true"] .app-navigation {
   background: transparent;
