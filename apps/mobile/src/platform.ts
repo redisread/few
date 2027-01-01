@@ -1,3 +1,4 @@
+import { detectImageMime } from "@few/api/background-removal";
 import { expectedOwnerHeader } from "@few/api/http";
 import { host, platform, UrlScheme } from "nsh";
 import { originFromAddress } from "./connection-origin.ts";
@@ -78,19 +79,29 @@ export async function send(path: string, init: RequestInit): Promise<Response> {
   });
 }
 
-export function photoRenderer(file: Blob) {
-  if (isWeb) return (settings: CropSettings) => renderWebPhoto(file, settings);
+export type RenderPhotoOptions = {
+  /** Automatically remove solid/light backgrounds on web/JS; native cutout hook can extend few.photo. */
+  removeBackground?: boolean;
+};
+
+export function photoRenderer(file: Blob, options: RenderPhotoOptions = {}) {
+  if (isWeb) return (settings: CropSettings) => renderWebPhoto(file, settings, options);
   if (file.size > 40 * 1024 * 1024) throw new Error("原图超过 40 MB");
   const data = file.arrayBuffer().then((array) => byteString(new Uint8Array(array)));
   return async (settings: CropSettings) => {
     const result = await host.call("few.photo", { data: await data, ...settings });
     if (typeof result !== "string") throw new Error("原生图片处理不可用");
-    return new Blob([fromBase64(result)], { type: "image/jpeg" });
+    const bytes = fromBase64(result);
+    return new Blob([bytes], { type: detectImageMime(bytes) });
   };
 }
 
-export function renderPhoto(file: Blob, settings: CropSettings = defaultCrop) {
-  return photoRenderer(file)(settings);
+export function renderPhoto(
+  file: Blob,
+  settings: CropSettings = defaultCrop,
+  options: RenderPhotoOptions = {},
+) {
+  return photoRenderer(file, options)(settings);
 }
 
 export function connectionAvailable() {

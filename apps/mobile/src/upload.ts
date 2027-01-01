@@ -5,6 +5,7 @@ export const MAX_PHOTOS = 5;
 export type UploadPhoto = {
   key: string;
   bytes: Uint8Array;
+  contentType?: "image/jpeg" | "image/png" | "image/webp";
   slot?: string;
   ready?: string;
 };
@@ -42,14 +43,14 @@ export async function uploadPhotos(
       ready = slot;
     } else {
       try {
-        ready = await api.uploadAsset(slot, photo.bytes, signal);
+        ready = await api.uploadAsset(slot, photo.bytes, signal, photo.contentType);
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 409 || !photo.slot) throw error;
         // A slot rejected after an earlier attempt may have finished or been consumed.
         // Recheck before allocating one replacement for a missing photo.
         ready = (await api.hasAsset(slot, signal))
           ? slot
-          : await api.uploadAsset(await allocate(), photo.bytes, signal);
+          : await api.uploadAsset(await allocate(), photo.bytes, signal, photo.contentType);
       }
     }
     signal.throwIfAborted();

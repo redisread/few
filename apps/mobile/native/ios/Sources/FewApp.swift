@@ -140,12 +140,19 @@ final class FewViewController: UIViewController, UIImagePickerControllerDelegate
         let top = (height - cropHeight) * y / 100
         let scale = min(1, 2048 / max(cropWidth, cropHeight), sqrt(4_000_000 / (cropWidth * cropHeight)))
         let output = CGSize(width: pixelLength(cropWidth * scale), height: pixelLength(cropHeight * scale))
+        let hasAlpha: Bool = {
+            guard let alphaInfo = image.cgImage?.alphaInfo else { return false }
+            return alphaInfo == .first || alphaInfo == .last || alphaInfo == .premultipliedFirst || alphaInfo == .premultipliedLast
+        }()
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        format.opaque = true
-        let jpeg = UIGraphicsImageRenderer(size: output, format: format).jpegData(withCompressionQuality: 0.88) { renderer in
-            UIColor.white.setFill()
-            renderer.fill(CGRect(origin: .zero, size: output))
+        format.opaque = !hasAlpha
+        let renderer = UIGraphicsImageRenderer(size: output, format: format)
+        let draw: (UIGraphicsImageRendererContext) -> Void = { renderer in
+            if !hasAlpha {
+                UIColor.white.setFill()
+                renderer.fill(CGRect(origin: .zero, size: output))
+            }
             let context = renderer.cgContext
             context.scaleBy(x: output.width / cropWidth, y: output.height / cropHeight)
             context.translateBy(x: width / 2 - left, y: height / 2 - top)
@@ -153,7 +160,8 @@ final class FewViewController: UIViewController, UIImagePickerControllerDelegate
             let size = image.size
             image.draw(in: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height))
         }
-        guard jpeg.count <= 8 * 1024 * 1024 else { throw BridgeError.badResponse }
-        return jpeg.base64EncodedString()
+        let encoded = hasAlpha ? renderer.pngData(actions: draw) : renderer.jpegData(withCompressionQuality: 0.88, actions: draw)
+        guard encoded.count <= 8 * 1024 * 1024 else { throw BridgeError.badResponse }
+        return encoded.base64EncodedString()
     }
 }

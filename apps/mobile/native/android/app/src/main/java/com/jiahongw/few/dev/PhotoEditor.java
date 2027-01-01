@@ -93,9 +93,12 @@ final class PhotoEditor {
         int h = pixelLength(cropHeight * scale);
         Bitmap output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
 
-        try (var jpeg = new ByteArrayOutputStream()) {
+        boolean preserveAlpha = photo.hasAlpha();
+        try (var out = new ByteArrayOutputStream()) {
             var canvas = new Canvas(output);
-            canvas.drawColor(Color.WHITE);
+            if (!preserveAlpha) {
+                canvas.drawColor(Color.WHITE);
+            }
             canvas.scale((float) (w / cropWidth), (float) (h / cropHeight));
             canvas.translate((float) (width / 2 - left), (float) (height / 2 - top));
             canvas.rotate(crop.turns() * 90);
@@ -103,10 +106,12 @@ final class PhotoEditor {
             float halfHeight = photo.getHeight() / 2f;
             canvas.drawBitmap(photo, null, new RectF(-halfWidth, -halfHeight, halfWidth, halfHeight),
                 new Paint(Paint.FILTER_BITMAP_FLAG));
-            if (!output.compress(Bitmap.CompressFormat.JPEG, 88, jpeg) || jpeg.size() > FewTransport.MAX_BYTES) {
+            Bitmap.CompressFormat format = preserveAlpha ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG;
+            int quality = preserveAlpha ? 100 : 88;
+            if (!output.compress(format, quality, out) || out.size() > FewTransport.MAX_BYTES) {
                 throw new IllegalStateException("处理后的图片过大");
             }
-            return Base64.encodeToString(jpeg.toByteArray(), Base64.NO_WRAP);
+            return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
         } finally {
             output.recycle();
         }

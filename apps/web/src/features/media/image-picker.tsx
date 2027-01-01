@@ -20,6 +20,7 @@ export function ImagePicker({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [failed, setFailed] = useState<File[]>([]);
+  const [autoCutout, setAutoCutout] = useState(true);
   async function add(files: File[]) {
     if (files.length + value.length > maxCount) {
       setError(`最多添加${maxCount}张图片，请减少选择数量。`);
@@ -34,7 +35,7 @@ export function ImagePicker({
     try {
       for (const file of files) {
         try {
-          const blob = await processImage(file);
+          const blob = await processImage(file, { removeBackground: autoCutout });
           next.push(await uploadImage(blob));
           onChange([...next]);
         } catch (cause) {
@@ -64,14 +65,26 @@ export function ImagePicker({
           }}
         />
       )}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-2">
         <h2 className="text-sm font-medium">
           图片{" "}
           <span className="text-muted-foreground">
             {value.length}/{maxCount}
           </span>
         </h2>
-        <p className="text-xs text-muted-foreground">第一张为主图</p>
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+            <input
+              type="checkbox"
+              className="accent-primary"
+              checked={autoCutout}
+              disabled={busy}
+              onChange={(event) => setAutoCutout(event.target.checked)}
+            />
+            自动抠图去底
+          </label>
+          <p className="text-xs text-muted-foreground">第一张为主图</p>
+        </div>
       </div>
       <div className={`image-picker-grid ${value.length ? "" : "image-picker-empty"}`}>
         {value.map((id, index) => (
@@ -138,7 +151,7 @@ export function ImagePicker({
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        支持 JPEG、PNG、WebP；照片会压缩并移除位置信息。无图时使用衣物品类占位图。
+        支持 JPEG、PNG、WebP；默认自动去除纯色/浅色背景并保存透明底 PNG，关闭开关可保留原图。
       </p>
       {error && (
         <p role="alert" className="feedback-error">

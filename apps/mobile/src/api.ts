@@ -73,7 +73,7 @@ type Input = {
 
 export function createClient(send: Send, expectedOwner?: string) {
   async function response(path: string, input: Input = {}) {
-    const timeout = AbortSignal.timeout(input.type === "image/jpeg" ? 60_000 : 15_000);
+    const timeout = AbortSignal.timeout(input.type?.startsWith("image/") ? 60_000 : 15_000);
     const headers = new Headers();
     if (input.type) headers.set("Content-Type", input.type);
     if (expectedOwner) headers.set(expectedOwnerHeader, expectedOwner);
@@ -345,10 +345,15 @@ export function createClient(send: Send, expectedOwner?: string) {
     async allocateAsset(signal: AbortSignal) {
       return (await json("/api/assets", assetSchema, post({}, signal))).id;
     },
-    async uploadAsset(id: string, bytes: Uint8Array, signal: AbortSignal) {
+    async uploadAsset(
+      id: string,
+      bytes: Uint8Array,
+      signal: AbortSignal,
+      contentType: "image/jpeg" | "image/png" | "image/webp" = "image/jpeg",
+    ) {
       const asset = await json(imagePath(id), assetSchema, {
         method: "PUT",
-        type: "image/jpeg",
+        type: contentType,
         body: bytes,
         signal,
       });
