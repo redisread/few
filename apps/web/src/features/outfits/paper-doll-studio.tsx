@@ -86,7 +86,7 @@ export function PaperDollStudio({
   const scaleDrag = useRef<ScaleState | null>(null);
   useEffect(() => setName(outfit?.name ?? ""), [outfit?.name]);
   useEffect(() => {
-    void api<{ items: Item[] }>("/items?limit=200")
+    void api<{ items: Item[] }>("/items?limit=60")
       .then(({ items: loaded }) => {
         setItems(loaded);
         const existing = (outfit?.items ?? []).map((item, index) => {
