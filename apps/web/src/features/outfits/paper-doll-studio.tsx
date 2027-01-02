@@ -27,9 +27,13 @@ const canvasSize = 560;
 const minScale = 0.5;
 const maxScale = 2;
 const initialPositions = [
-  { x: 50, y: 24 },
-  { x: 50, y: 54 },
-  { x: 50, y: 80 },
+  { x: 50, y: 20 },
+  { x: 50, y: 49 },
+  { x: 50, y: 76 },
+  { x: 24, y: 34 },
+  { x: 76, y: 34 },
+  { x: 24, y: 66 },
+  { x: 76, y: 66 },
 ] as const;
 const canvasMinOffset = 12;
 const canvasMaxOffset = 88;

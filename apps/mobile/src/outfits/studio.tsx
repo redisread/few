@@ -69,9 +69,13 @@ const maxCanvasX = 88;
 const minCanvasY = 12;
 const maxCanvasY = 88;
 const initialPositions = [
-  { x: 50, y: 24 },
-  { x: 50, y: 54 },
-  { x: 50, y: 80 },
+  { x: 50, y: 20 },
+  { x: 50, y: 49 },
+  { x: 50, y: 76 },
+  { x: 24, y: 34 },
+  { x: 76, y: 34 },
+  { x: 24, y: 66 },
+  { x: 76, y: 66 },
 ] as const;
 
 function clamp(value: number, min: number, max: number) {
@@ -580,7 +584,7 @@ export function OutfitStudio(
             </Text>
             {orderedItems().map((piece) => (
               <InteractiveView
-                class={`absolute w-[120px] overflow-hidden rounded-2xl border-2 bg-white p-1 ${selectedKey() === piece.key ? "border-[#128a76] shadow-lg" : "border-transparent"}`}
+                class={`absolute w-[104px] overflow-hidden rounded-2xl border-2 bg-white p-1 ${selectedKey() === piece.key ? "border-[#128a76] shadow-lg" : "border-transparent"}`}
                 style={{
                   left: `${piece.x}%`,
                   top: `${piece.y}%`,
