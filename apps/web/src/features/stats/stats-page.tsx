@@ -6,15 +6,17 @@ import {
   seasons,
 } from "@few/api/garment-types";
 import { dispositionLabels, dispositions } from "@few/api/lifecycle";
-import { type CountGroup, statsQuerySchema, type WardrobeStats } from "@few/api/stats";
+import type { CountGroup, WardrobeStats } from "@few/api/stats";
 import { useState } from "react";
-import { Link, type LoaderFunctionArgs, useLoaderData, useSearchParams } from "react-router";
+import { Link, useLoaderData } from "react-router";
 import { Button } from "../../components/ui/button";
-import { Input } from "../../components/ui/input";
 import { api } from "../../lib/http";
 import { authenticated } from "../../navigation/loaders";
-export const loader = ({ request }: LoaderFunctionArgs) =>
-  authenticated(() => api<WardrobeStats>(`/stats${new URL(request.url).search}`));
+
+type StatsTab = "overview" | "clearances";
+
+export const loader = () => authenticated(() => api<WardrobeStats>("/stats"));
+
 function Distribution({
   title,
   rows,
@@ -128,15 +130,10 @@ function Distribution({
     </section>
   );
 }
-function rangeStart(days: number) {
-  const date = new Date();
-  date.setDate(date.getDate() - days + 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
+
 export function Component() {
   const data = useLoaderData<typeof loader>();
-  const [params, setParams] = useSearchParams();
-  const [error, setError] = useState("");
+  const [tab, setTab] = useState<StatsTab>("overview");
   const seasonRows = data.current.bySeason.map((row) => ({
     ...row,
     name: seasons.includes(row.id as (typeof seasons)[number])
@@ -149,214 +146,185 @@ export function Component() {
       ? dispositionLabels[row.id as (typeof dispositions)[number]]
       : row.name,
   }));
+
+  const tabs: { id: StatsTab; label: string }[] = [
+    { id: "overview", label: "衣橱概览" },
+    { id: "clearances", label: "清理回顾" },
+  ];
+
   return (
     <>
       <h1 className="sr-only">衣橱统计</h1>
-      <section aria-label="当前衣橱" className="metric-grid mb-6">
-        {[
-          ["在用衣物", data.current.count],
-          ["穿搭总数", data.outfits.total],
-          ["收藏穿搭", data.outfits.favorite],
-          ["已清理", data.totalClearances],
-        ].map(([label, count]) => (
-          <div className="metric-card" key={label}>
-            <h2>{label}</h2>
-            <p>
-              {count}
-              <small>{label === "在用衣物" || label === "已清理" ? "件" : "套"}</small>
-            </p>
+      <div
+        role="tablist"
+        aria-label="统计分类"
+        className="inline-flex w-full sm:w-auto items-center gap-1 rounded-full border bg-muted p-1 mb-6"
+      >
+        {tabs.map((item) => {
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              id={`stats-tab-${item.id}`}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-controls={`stats-panel-${item.id}`}
+              onClick={() => setTab(item.id)}
+              className={
+                active
+                  ? "flex-1 sm:flex-initial min-h-9 rounded-full bg-primary px-5 py-1.5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors"
+                  : "flex-1 sm:flex-initial min-h-9 rounded-full px-5 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              }
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === "overview" ? (
+        <div
+          id="stats-panel-overview"
+          role="tabpanel"
+          aria-labelledby="stats-tab-overview"
+          className="space-y-6"
+        >
+          <section aria-label="当前衣橱" className="metric-grid">
+            {[
+              {
+                label: "在用衣物",
+                count: data.current.count,
+                unit: "件",
+                tone: "bg-[#ddf2ec] dark:bg-[#143028]",
+              },
+              {
+                label: "穿搭总数",
+                count: data.outfits.total,
+                unit: "套",
+                tone: "bg-[#e4effa] dark:bg-[#16283a]",
+              },
+              {
+                label: "收藏穿搭",
+                count: data.outfits.favorite,
+                unit: "套",
+                tone: "bg-[#fcf0c8] dark:bg-[#312814]",
+              },
+              {
+                label: "已清理",
+                count: data.totalClearances,
+                unit: "件",
+                tone: "bg-[#fbe8e4] dark:bg-[#331e1b]",
+              },
+            ].map((card) => (
+              <div
+                key={card.label}
+                className={`rounded-[18px] border-2 border-foreground dark:border-foreground/75 p-[18px] shadow-[3px_3px_var(--foreground)] dark:shadow-[3px_3px_rgba(255,255,255,0.2)] text-foreground ${card.tone}`}
+              >
+                <h2 className="text-xs font-bold">{card.label}</h2>
+                <p className="text-[32px] font-extrabold leading-tight mt-1 tabular-nums">
+                  {card.count}
+                  <small className="text-[11px] font-normal ml-1.5">{card.unit}</small>
+                </p>
+              </div>
+            ))}
+          </section>
+
+          {!data.current.count && (
+            <div className="info-note">
+              暂无在用衣物。
+              <Link className="text-link" to="/items/new">
+                去添加衣物
+              </Link>
+            </div>
+          )}
+
+          <div className="stats-stack">
+            <Distribution
+              title="大类构成"
+              rows={categories.map((category) => ({
+                id: category,
+                name: categoryLabels[category],
+                count: data.current.byType
+                  .filter(
+                    (row) => garmentTypes.find((type) => type.id === row.id)?.category === category,
+                  )
+                  .reduce((sum, row) => sum + row.count, 0),
+              }))}
+              total={data.current.count}
+            />
+            <Distribution
+              title="类型数量 Top 8"
+              rows={[...data.current.byType]
+                .filter((row) => row.count > 0)
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 8)}
+              total={data.current.count}
+            />
           </div>
-        ))}
-      </section>
-      {!data.current.count && (
-        <div className="info-note">
-          暂无在用衣物。
-          <Link className="text-link" to="/items/new">
-            去添加衣物
-          </Link>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <Distribution title="季节分布" rows={seasonRows} total={data.current.count} />
+            <Distribution title="场景分布" rows={data.current.byScene} total={data.current.count} />
+          </div>
+
+          <section aria-label="价格统计" className="rounded-2xl border p-5 bg-card space-y-4">
+            <h2 className="text-xl font-bold">价格统计</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border p-5 bg-card">
+                <h3 className="text-sm font-medium text-muted-foreground">已录入价格总额</h3>
+                <p className="text-3xl font-bold mt-2 tabular-nums">
+                  {data.current.totalPriceFen === null
+                    ? "暂无已填价格"
+                    : `¥${(data.current.totalPriceFen / 100).toFixed(2)}`}
+                </p>
+              </div>
+              <div className="rounded-2xl border p-5 bg-card">
+                <h3 className="text-sm font-medium text-muted-foreground">价格记录</h3>
+                <p className="text-xl font-semibold mt-2 tabular-nums">
+                  {data.current.priceCoverage === null
+                    ? "暂无覆盖率"
+                    : `覆盖率 ${Math.round(data.current.priceCoverage * 100)}%`}
+                </p>
+                <p className="text-sm text-muted-foreground mt-1 tabular-nums">
+                  {data.current.pricedCount} / {data.current.count} 件已填写
+                </p>
+              </div>
+            </div>
+            <progress
+              className="price-meter"
+              max={data.current.count || 1}
+              value={data.current.pricedCount}
+              aria-label="价格填写覆盖率"
+            />
+          </section>
+        </div>
+      ) : (
+        <div
+          id="stats-panel-clearances"
+          role="tabpanel"
+          aria-labelledby="stats-tab-clearances"
+          className="space-y-6"
+        >
+          <section aria-label="清理回顾" className="space-y-5">
+            <div className="rounded-2xl border bg-card p-5 flex items-baseline justify-between gap-4">
+              <h2 className="text-base font-semibold text-muted-foreground">已清理总数</h2>
+              <output aria-label="当前清理数量" className="text-3xl font-bold tabular-nums">
+                {data.clearances.count}
+                <small className="text-sm font-normal text-muted-foreground ml-1">件</small>
+              </output>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Distribution
+                title="清理类型"
+                rows={data.clearances.byType}
+                total={data.clearances.count}
+              />
+              <Distribution title="清理去向" rows={dispositionRows} total={data.clearances.count} />
+            </div>
+          </section>
         </div>
       )}
-      <div className="stats-stack">
-        <Distribution
-          title="大类构成"
-          rows={categories.map((category) => ({
-            id: category,
-            name: categoryLabels[category],
-            count: data.current.byType
-              .filter(
-                (row) => garmentTypes.find((type) => type.id === row.id)?.category === category,
-              )
-              .reduce((sum, row) => sum + row.count, 0),
-          }))}
-          total={data.current.count}
-        />
-        <Distribution
-          title="类型数量 Top 8"
-          rows={[...data.current.byType]
-            .filter((row) => row.count > 0)
-            .sort((a, b) => b.count - a.count)
-            .slice(0, 8)}
-          total={data.current.count}
-        />
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Distribution title="季节分布" rows={seasonRows} total={data.current.count} />
-        <Distribution title="场景分布" rows={data.current.byScene} total={data.current.count} />
-      </div>
-      <p className="text-sm text-muted-foreground my-4">
-        季节与场景支持多选，各项数量相加可能超过衣物总数。
-      </p>
-      <section aria-label="价格统计" className="rounded-2xl border p-5 my-6 bg-card">
-        <h2 className="text-xl font-bold mb-4">价格统计</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          {" "}
-          <div className="rounded-2xl border p-5 bg-card">
-            <h2>已录入价格总额</h2>
-            <p className="text-3xl font-bold my-3">
-              {data.current.totalPriceFen === null
-                ? "暂无已填价格"
-                : `¥${(data.current.totalPriceFen / 100).toFixed(2)}`}
-            </p>
-            <p className="text-sm text-muted-foreground">仅计算当前衣物，未填价格不当作零。</p>
-          </div>
-          <div className="rounded-2xl border p-5 bg-card">
-            <h2>价格记录</h2>
-            <p className="text-xl font-semibold my-3">
-              {data.current.priceCoverage === null
-                ? "暂无覆盖率"
-                : `价格填写覆盖率 ${Math.round(data.current.priceCoverage * 100)}%`}
-            </p>
-            <p>
-              {data.current.pricedCount} / {data.current.count} 件已填写
-            </p>
-          </div>
-        </div>
-        <progress
-          className="price-meter"
-          max={data.current.count || 1}
-          value={data.current.pricedCount}
-          aria-label="价格填写覆盖率"
-        />
-        <p className="text-sm">
-          {data.current.count - data.current.pricedCount} 件未填写价格，不计为 0 元。
-        </p>
-      </section>
-      <section aria-label="清理回顾" className="space-y-5">
-        <div>
-          <h2 className="text-2xl font-bold">清理回顾</h2>
-          <p className="text-muted-foreground mt-2">
-            统计当前已清理且未删除的衣物，恢复后会退出此统计。
-          </p>
-        </div>
-        <div className="segmented">
-          {[
-            ["全部", 0],
-            ["近30天", 30],
-            ["近90天", 90],
-          ].map(([label, days]) => (
-            <Button
-              key={label}
-              variant={
-                !params.has("to") &&
-                (days ? params.get("from") === rangeStart(Number(days)) : !params.has("from"))
-                  ? "default"
-                  : "outline"
-              }
-              aria-pressed={
-                !params.has("to") &&
-                (days ? params.get("from") === rangeStart(Number(days)) : !params.has("from"))
-              }
-              onClick={() => {
-                if (!days) setParams({});
-                else {
-                  const date = new Date();
-                  date.setDate(date.getDate() - Number(days) + 1);
-                  const from = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-                  setParams({ from });
-                }
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-        <details>
-          <summary className="text-sm cursor-pointer">自定义清理日期</summary>
-          <form
-            className="flex flex-wrap gap-4 items-end"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = new FormData(event.currentTarget);
-              const input = {
-                ...(form.get("from") ? { from: String(form.get("from")) } : {}),
-                ...(form.get("to") ? { to: String(form.get("to")) } : {}),
-              };
-              const parsed = statsQuerySchema.safeParse(input);
-              if (!parsed.success) {
-                setError("请检查清理起止日期，开始日期不能晚于结束日期。");
-                return;
-              }
-              setError("");
-              setParams(parsed.data);
-            }}
-          >
-            <label htmlFor="stats-from">
-              清理开始日期
-              <Input
-                id="stats-from"
-                name="from"
-                type="date"
-                key={params.get("from")}
-                defaultValue={params.get("from") ?? ""}
-              />
-            </label>
-            <label htmlFor="stats-to">
-              清理结束日期
-              <Input
-                id="stats-to"
-                name="to"
-                type="date"
-                key={params.get("to")}
-                defaultValue={params.get("to") ?? ""}
-              />
-            </label>
-            <Button type="submit">筛选清理日期</Button>
-          </form>
-        </details>
-        {error && (
-          <p role="alert" className="feedback-error">
-            {error}
-          </p>
-        )}
-        <output aria-label="当前清理数量" className="block text-3xl font-bold">
-          {data.clearances.count} 件
-        </output>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Distribution
-            title="清理类型"
-            rows={data.clearances.byType}
-            total={data.clearances.count}
-          />
-          <Distribution title="清理去向" rows={dispositionRows} total={data.clearances.count} />
-        </div>
-      </section>
-      <section aria-label="穿搭概览" className="rounded-2xl border p-5 my-8 bg-card">
-        <h2 className="text-xl font-semibold">穿搭概览</h2>
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-5 mt-5">
-          {[
-            ["有效", data.outfits.valid],
-            ["失效", data.outfits.invalid],
-            ["草稿", data.outfits.draft],
-            ["收藏", data.outfits.favorite],
-          ].map(([label, count]) => (
-            <div key={label}>
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="text-3xl font-bold mt-2">{count}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="text-sm text-muted-foreground mt-5">收藏包含失效穿搭，已删除内容不计入。</p>
-      </section>
     </>
   );
 }
