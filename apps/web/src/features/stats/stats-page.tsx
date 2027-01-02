@@ -173,7 +173,7 @@ export function Component() {
               onClick={() => setTab(item.id)}
               className={
                 active
-                  ? "flex-1 sm:flex-initial min-h-9 rounded-full bg-card px-5 py-1.5 text-sm font-semibold text-foreground shadow-sm transition-colors"
+                  ? "flex-1 sm:flex-initial min-h-9 rounded-full bg-primary px-5 py-1.5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors"
                   : "flex-1 sm:flex-initial min-h-9 rounded-full px-5 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
               }
             >
@@ -192,16 +192,39 @@ export function Component() {
         >
           <section aria-label="当前衣橱" className="metric-grid">
             {[
-              ["在用衣物", data.current.count],
-              ["穿搭总数", data.outfits.total],
-              ["收藏穿搭", data.outfits.favorite],
-              ["已清理", data.totalClearances],
-            ].map(([label, count]) => (
-              <div className="metric-card" key={label}>
-                <h2>{label}</h2>
-                <p>
-                  {count}
-                  <small>{label === "在用衣物" || label === "已清理" ? "件" : "套"}</small>
+              {
+                label: "在用衣物",
+                count: data.current.count,
+                unit: "件",
+                tone: "bg-[#ddf2ec] dark:bg-[#143028]",
+              },
+              {
+                label: "穿搭总数",
+                count: data.outfits.total,
+                unit: "套",
+                tone: "bg-[#e4effa] dark:bg-[#16283a]",
+              },
+              {
+                label: "收藏穿搭",
+                count: data.outfits.favorite,
+                unit: "套",
+                tone: "bg-[#fcf0c8] dark:bg-[#312814]",
+              },
+              {
+                label: "已清理",
+                count: data.totalClearances,
+                unit: "件",
+                tone: "bg-[#fbe8e4] dark:bg-[#331e1b]",
+              },
+            ].map((card) => (
+              <div
+                key={card.label}
+                className={`rounded-[18px] border-2 border-foreground dark:border-foreground/75 p-[18px] shadow-[3px_3px_var(--foreground)] dark:shadow-[3px_3px_rgba(255,255,255,0.2)] text-foreground ${card.tone}`}
+              >
+                <h2 className="text-xs font-bold">{card.label}</h2>
+                <p className="text-[32px] font-extrabold leading-tight mt-1 tabular-nums">
+                  {card.count}
+                  <small className="text-[11px] font-normal ml-1.5">{card.unit}</small>
                 </p>
               </div>
             ))}
