@@ -15,12 +15,43 @@ type Item = {
   imageId: string | null;
 };
 type Layer = Item & { x: number; y: number; scale: number; z: number };
+type DragState = { id: string; dx: number; dy: number; followPointer?: boolean };
+type ScaleState = {
+  id: string;
+  centerX: number;
+  centerY: number;
+  startDistance: number;
+  startScale: number;
+};
 const canvasSize = 560;
+const minScale = 0.5;
+const maxScale = 2;
 const initialPositions = [
+  { x: 22, y: 18 },
   { x: 50, y: 18 },
-  { x: 50, y: 48 },
-  { x: 50, y: 76 },
+  { x: 78, y: 18 },
+  { x: 30, y: 40 },
+  { x: 58, y: 40 },
+  { x: 82, y: 40 },
+  { x: 22, y: 64 },
+  { x: 50, y: 64 },
+  { x: 78, y: 64 },
+  { x: 30, y: 82 },
+  { x: 58, y: 82 },
+  { x: 82, y: 82 },
 ] as const;
+
+function normalizeLayers(layers: Layer[]) {
+  return [...layers]
+    .sort((left, right) => left.z - right.z)
+    .map((layer, index) => ({ ...layer, z: index }));
+}
+
+function containSize(sourceWidth: number, sourceHeight: number, boxSize: number) {
+  if (!sourceWidth || !sourceHeight) return { width: boxSize, height: boxSize };
+  const ratio = Math.min(boxSize / sourceWidth, boxSize / sourceHeight);
+  return { width: sourceWidth * ratio, height: sourceHeight * ratio };
+}
 
 function categoryLabel(category: string) {
   return garmentTypes.find((type) => type.category === category)?.category === category
@@ -54,7 +85,8 @@ export function PaperDollStudio({
   const [name, setName] = useState(outfit?.name ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const drag = useRef<{ id: string; dx: number; dy: number } | null>(null);
+  const drag = useRef<DragState | null>(null);
+  const scaleDrag = useRef<ScaleState | null>(null);
   useEffect(() => setName(outfit?.name ?? ""), [outfit?.name]);
   useEffect(() => {
     void api<{ items: Item[] }>("/items?limit=200")
@@ -87,9 +119,10 @@ export function PaperDollStudio({
     setLayers((current) => {
       const existing = current.find((layer) => layer.id === item.id);
       if (existing) return current;
-      const index = current.length;
+      const ordered = normalizeLayers(current);
+      const index = ordered.length;
       const position = initialPositions[index % initialPositions.length] ?? initialPositions[0];
-      return [...current, { ...item, x: position.x, y: position.y, scale: 1, z: index }];
+      return [...ordered, { ...item, x: position.x, y: position.y, scale: 1, z: index }];
     });
     setSelectedId(item.id);
   }
@@ -98,18 +131,57 @@ export function PaperDollStudio({
       current.map((layer) => (layer.id === id ? { ...layer, ...patch } : layer)),
     );
   }
-  function onPointerDown(event: React.PointerEvent, layer: Layer) {
+  function beginCanvasDrag(event: React.PointerEvent, layer: Layer) {
     const rect = canvasRef.current?.getBoundingClientRect();
-    if (!rect) return;
+    if (!rect || event.button !== 0) return;
+    event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
       id: layer.id,
       dx: event.clientX - rect.left - (layer.x / 100) * rect.width,
       dy: event.clientY - rect.top - (layer.y / 100) * rect.height,
     };
+    scaleDrag.current = null;
+    setSelectedId(layer.id);
+  }
+  function beginPaletteDrag(event: React.PointerEvent, item: Item) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    addItem(item);
+    drag.current = { id: item.id, dx: 0, dy: 0, followPointer: true };
+    scaleDrag.current = null;
+  }
+  function beginScaleDrag(event: React.PointerEvent, layer: Layer) {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect || event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const centerX = rect.left + (layer.x / 100) * rect.width;
+    const centerY = rect.top + (layer.y / 100) * rect.height;
+    scaleDrag.current = {
+      id: layer.id,
+      centerX,
+      centerY,
+      startDistance: Math.max(1, Math.hypot(event.clientX - centerX, event.clientY - centerY)),
+      startScale: layer.scale,
+    };
+    drag.current = null;
     setSelectedId(layer.id);
   }
   function onPointerMove(event: React.PointerEvent) {
+    const scale = scaleDrag.current;
+    if (scale) {
+      const distance = Math.hypot(event.clientX - scale.centerX, event.clientY - scale.centerY);
+      updateLayer(scale.id, {
+        scale: Math.max(
+          minScale,
+          Math.min(maxScale, scale.startScale * (distance / scale.startDistance)),
+        ),
+      });
+      return;
+    }
     if (!drag.current) return;
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -125,6 +197,22 @@ export function PaperDollStudio({
   }
   function onPointerUp() {
     drag.current = null;
+    scaleDrag.current = null;
+  }
+  function reorderLayer(id: string, direction: "up" | "down" | "front" | "back") {
+    const ordered = normalizeLayers(layers);
+    const index = ordered.findIndex((layer) => layer.id === id);
+    if (index < 0) return;
+    const nextIndex =
+      direction === "front"
+        ? ordered.length - 1
+        : direction === "back"
+          ? 0
+          : Math.max(0, Math.min(ordered.length - 1, index + (direction === "up" ? 1 : -1)));
+    const [moved] = ordered.splice(index, 1);
+    if (!moved) return;
+    ordered.splice(nextIndex, 0, moved);
+    setLayers(ordered.map((layer, layerIndex) => ({ ...layer, z: layerIndex })));
   }
   function shuffle() {
     const picked = ["top", "bottom", "shoes"]
@@ -133,25 +221,29 @@ export function PaperDollStudio({
         const item = options[Math.floor(Math.random() * options.length)];
         return item ? { ...item, ...initialPositions[index], scale: 1, z: index } : null;
       })
-      .filter(Boolean) as Layer[];
-    setLayers(picked);
+      .filter((layer): layer is Layer => layer !== null);
+    setLayers(normalizeLayers(picked));
     setSelectedId(picked[0]?.id ?? null);
   }
   async function synthesizeCover(current: Layer[]) {
-    const images = await Promise.all(
-      current
-        .filter((item) => item.imageId)
-        .map(async (item) => {
-          try {
-            const image = new Image();
-            image.src = assetUrl(item.imageId!);
-            await image.decode();
-            return { item, image };
-          } catch {
-            return null;
-          }
-        }),
-    );
+    const images = (
+      await Promise.all(
+        current
+          .filter((item) => item.imageId)
+          .map(async (item) => {
+            const imageId = item.imageId;
+            if (!imageId) return null;
+            try {
+              const image = new Image();
+              image.src = assetUrl(imageId);
+              await image.decode();
+              return { item, image };
+            } catch {
+              return null;
+            }
+          }),
+      )
+    ).filter((entry): entry is { item: Layer; image: HTMLImageElement } => entry !== null);
     if (!images.length) return outfit?.imageId ?? null;
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = canvasSize;
@@ -159,16 +251,15 @@ export function PaperDollStudio({
     if (!context) return outfit?.imageId ?? null;
     context.fillStyle = "#fbf4e5";
     context.fillRect(0, 0, canvasSize, canvasSize);
-    for (const entry of images.sort((a, b) => a!.item.z - b!.item.z)) {
-      if (!entry) continue;
-      const { item, image } = entry;
-      const size = 210 * item.scale;
+    for (const { item, image } of images.sort((a, b) => a.item.z - b.item.z)) {
+      const boxSize = 210 * item.scale;
+      const { width, height } = containSize(image.naturalWidth, image.naturalHeight, boxSize);
       context.drawImage(
         image,
-        (item.x / 100) * canvasSize - size / 2,
-        (item.y / 100) * canvasSize - size / 2,
-        size,
-        size,
+        (item.x / 100) * canvasSize - width / 2,
+        (item.y / 100) * canvasSize - height / 2,
+        width,
+        height,
       );
     }
     try {
@@ -196,10 +287,7 @@ export function PaperDollStudio({
           revision,
           outfit: {
             name: name.trim() || "纸娃娃搭配",
-            itemIds: layers
-              .slice()
-              .sort((a, b) => a.z - b.z)
-              .map((item) => item.id),
+            itemIds: normalizeLayers(layers).map((item) => item.id),
             imageId,
           },
         }),
@@ -256,7 +344,8 @@ export function PaperDollStudio({
                     zIndex: layer.z,
                     transform: `translate(-50%, -50%) scale(${layer.scale})`,
                   }}
-                  onPointerDown={(event) => onPointerDown(event, layer)}
+                  onPointerDown={(event) => beginCanvasDrag(event, layer)}
+                  onClick={() => setSelectedId(layer.id)}
                   aria-label={layer.name}
                 >
                   {layer.imageId ? (
@@ -264,10 +353,24 @@ export function PaperDollStudio({
                   ) : (
                     <span>{layer.name}</span>
                   )}
+                  {selectedId === layer.id ? (
+                    <span
+                      className="paper-doll-scale-handle"
+                      role="slider"
+                      tabIndex={0}
+                      aria-label={`调整${layer.name}大小`}
+                      aria-valuemin={minScale}
+                      aria-valuemax={maxScale}
+                      aria-valuenow={Math.round(layer.scale * 100) / 100}
+                      onPointerDown={(event) => beginScaleDrag(event, layer)}
+                    >
+                      ↘
+                    </span>
+                  ) : null}
                 </button>
               ))}
             {!layers.length ? (
-              <p className="paper-doll-canvas-empty">从右侧衣橱点击衣物加入画布</p>
+              <p className="paper-doll-canvas-empty">从右侧衣橱点击或拖动衣物到画布</p>
             ) : null}
           </div>
           <div className="paper-doll-canvas-tools">
@@ -278,35 +381,43 @@ export function PaperDollStudio({
                   size="sm"
                   variant="outline"
                   onClick={() =>
-                    updateLayer(selected.id, { scale: Math.max(0.5, selected.scale - 0.1) })
+                    updateLayer(selected.id, { scale: Math.max(minScale, selected.scale - 0.1) })
                   }
                 >
-                  −
+                  缩小
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() =>
-                    updateLayer(selected.id, { scale: Math.min(2, selected.scale + 0.1) })
+                    updateLayer(selected.id, { scale: Math.min(maxScale, selected.scale + 0.1) })
                   }
                 >
-                  ＋
+                  放大
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => reorderLayer(selected.id, "up")}>
+                  上移
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => updateLayer(selected.id, { z: Math.max(0, selected.z - 1) })}
+                  onClick={() => reorderLayer(selected.id, "down")}
                 >
                   下移
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() =>
-                    updateLayer(selected.id, { z: Math.max(...layers.map((item) => item.z)) + 1 })
-                  }
+                  onClick={() => reorderLayer(selected.id, "front")}
                 >
                   置顶
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => reorderLayer(selected.id, "back")}
+                >
+                  置底
                 </Button>
                 <Button
                   size="sm"
@@ -324,7 +435,12 @@ export function PaperDollStudio({
             )}
           </div>
         </div>
-        <aside className="paper-doll-canvas-closet">
+        <aside
+          className="paper-doll-canvas-closet"
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
           <div className="paper-doll-category-tabs">
             <button
               type="button"
@@ -350,12 +466,20 @@ export function PaperDollStudio({
                 type="button"
                 key={item.id}
                 className={layers.some((layer) => layer.id === item.id) ? "is-selected" : ""}
+                onPointerDown={(event) => beginPaletteDrag(event, item)}
                 onClick={() => addItem(item)}
               >
-                {item.imageId ? <img src={assetUrl(item.imageId)} alt={item.name} /> : null}
+                {item.imageId ? (
+                  <img src={assetUrl(item.imageId)} alt={item.name} draggable={false} />
+                ) : (
+                  <span className="paper-doll-item-placeholder">暂无图片</span>
+                )}
                 <span>{item.name}</span>
               </button>
             ))}
+            {!visibleItems.length ? (
+              <p className="paper-doll-closet-empty">衣橱暂无可用单品</p>
+            ) : null}
           </div>
         </aside>
       </div>

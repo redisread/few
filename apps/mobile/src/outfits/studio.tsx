@@ -23,10 +23,13 @@ type PointerTarget = {
 };
 type PointerLike = Point & {
   preventDefault?: () => void;
+  stopPropagation?: () => void;
 };
 type PaperImage = {
   onload: (() => void) | null;
   onerror: (() => void) | null;
+  naturalWidth?: number;
+  naturalHeight?: number;
   src: string;
 };
 type PaperContext = {
@@ -85,7 +88,7 @@ function rectFrom(value: unknown): Rect | null {
 
 function canvasRect(): Rect | null {
   if (!isWeb || !browserGlobals.document) return null;
-  return rectFrom(browserGlobals.document.querySelector(".relative.h-96"));
+  return rectFrom(browserGlobals.document.querySelector("[data-paper-doll-canvas]"));
 }
 
 function canvasPosition(point: Point, rect: Rect | null) {
@@ -97,13 +100,18 @@ function canvasPosition(point: Point, rect: Rect | null) {
 }
 
 function initialPosition(index: number) {
-  const columns = 4;
-  const column = index % columns;
-  const row = Math.floor(index / columns);
+  const column = index % 3;
+  const row = Math.floor(index / 3);
   return {
-    x: 18 + column * 21,
-    y: 18 + (row % 4) * 19,
+    x: 22 + column * 28 + (row % 2 ? 4 : 0),
+    y: 18 + (row % 4) * 21,
   };
+}
+
+function containSize(sourceWidth: number, sourceHeight: number, boxSize: number) {
+  if (!sourceWidth || !sourceHeight) return { width: boxSize, height: boxSize };
+  const ratio = Math.min(boxSize / sourceWidth, boxSize / sourceHeight);
+  return { width: sourceWidth * ratio, height: sourceHeight * ratio };
 }
 
 function toStudioItem(item: Item, index: number): StudioItem {
@@ -154,24 +162,39 @@ async function synthesizeCover(
   context.fillStyle = "#faf9f4";
   context.fillRect(0, 0, canvas.width, canvas.height);
 
-  let drawn = 0;
-  for (const piece of [...pieces].sort((left, right) => left.z - right.z)) {
-    if (!piece.item.imageId) continue;
-    try {
-      const image = await loadedImage(await api.image(piece.item.imageId, signal), signal);
-      const width = 220 * piece.scale;
-      const height = 220 * piece.scale;
-      context.save();
-      context.translate((piece.x / 100) * canvas.width, (piece.y / 100) * canvas.height);
-      context.globalAlpha = 0.96;
-      context.drawImage(image, -width / 2, -height / 2, width, height);
-      context.restore();
-      drawn += 1;
-    } catch {
-      // One unavailable garment image should not prevent saving the collage.
-    }
+  const images = (
+    await Promise.all(
+      [...pieces]
+        .sort((left, right) => left.z - right.z)
+        .filter(({ item }) => item.imageId)
+        .map(async (piece) => {
+          const imageId = piece.item.imageId;
+          if (!imageId) return null;
+          try {
+            const image = await loadedImage(await api.image(imageId, signal), signal);
+            return { piece, image };
+          } catch (cause) {
+            if (signal.aborted) throw cause;
+            return null;
+          }
+        }),
+    )
+  ).filter((entry): entry is { piece: StudioItem; image: PaperImage } => entry !== null);
+  if (!images.length) return null;
+
+  for (const { piece, image } of images) {
+    const boxSize = 220 * piece.scale;
+    const { width, height } = containSize(
+      image.naturalWidth ?? 0,
+      image.naturalHeight ?? 0,
+      boxSize,
+    );
+    context.save();
+    context.translate((piece.x / 100) * canvas.width, (piece.y / 100) * canvas.height);
+    context.globalAlpha = 0.96;
+    context.drawImage(image, -width / 2, -height / 2, width, height);
+    context.restore();
   }
-  if (!drawn) return null;
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/jpeg", 0.86),
@@ -317,6 +340,39 @@ export function OutfitStudio(
     if (point) beginDrag(piece.key, event);
   }
 
+  function beginScaleDrag(key: string, event: unknown) {
+    if (!isWeb || busy()) return;
+    const point = pointerPoint(event);
+    const source = canvasItems().find((piece) => piece.key === key);
+    const rect = canvasRect();
+    if (!point || !source || !rect) return;
+    const centerX = rect.left + (source.x / 100) * rect.width;
+    const centerY = rect.top + (source.y / 100) * rect.height;
+    const startDistance = Math.max(1, Math.hypot(point.clientX - centerX, point.clientY - centerY));
+    (event as PointerLike).preventDefault?.();
+    (event as PointerLike).stopPropagation?.();
+    const move = (nextEvent: Event) => {
+      const next = pointerPoint(nextEvent);
+      if (!next) return;
+      const distance = Math.hypot(next.clientX - centerX, next.clientY - centerY);
+      updatePiece(key, (piece) => ({
+        ...piece,
+        scale:
+          Math.round(clamp(source.scale * (distance / startDistance), minScale, maxScale) * 100) /
+          100,
+      }));
+    };
+    const end = () => {
+      browserGlobals.removeEventListener("pointermove", move);
+      browserGlobals.removeEventListener("pointerup", end);
+      browserGlobals.removeEventListener("pointercancel", end);
+    };
+    browserGlobals.addEventListener("pointermove", move);
+    browserGlobals.addEventListener("pointerup", end, { once: true });
+    browserGlobals.addEventListener("pointercancel", end, { once: true });
+    selectedKey.set(key);
+  }
+
   function removeSelected() {
     const key = selectedKey();
     if (!key) return;
@@ -394,12 +450,11 @@ export function OutfitStudio(
     try {
       const expectedRevision = revision() ?? (await props.api.bootstrap(saveSignal)).revision;
       let imageId = original?.imageId ?? null;
-      if (!imageId) {
-        try {
-          imageId = await synthesizeCover(props.api, orderedItems(), saveSignal);
-        } catch {
-          imageId = null;
-        }
+      try {
+        const regenerated = await synthesizeCover(props.api, orderedItems(), saveSignal);
+        if (regenerated) imageId = regenerated;
+      } catch {
+        // Keep the existing cover when a browser cannot regenerate it.
       }
       const saved = await props.api.saveOutfit(
         original?.id ?? null,
@@ -442,8 +497,8 @@ export function OutfitStudio(
 
   return (
     <View class="gap-4">
-      <View class="flex-row items-start justify-between gap-3">
-        <View class="min-w-0">
+      <View class="flex-row flex-wrap items-start justify-between gap-3">
+        <View class="min-w-0 flex-1">
           <Text class="text-2xl font-semibold">
             {original ? "编辑纸娃娃穿搭" : "纸娃娃自由拼贴工作台"}
           </Text>
@@ -458,10 +513,10 @@ export function OutfitStudio(
               disabled={busy()}
             />
           ) : null}
-          <Action
-            label={mode() === "canvas" ? "衣橱速选" : "返回画布"}
-            onPress={() => mode.set(mode() === "canvas" ? "closet" : "canvas")}
-          />
+          <View class="flex-row flex-wrap gap-2">
+            <Action label="画布" onPress={() => mode.set("canvas")} primary={mode() === "canvas"} />
+            <Action label="衣橱" onPress={() => mode.set("closet")} primary={mode() === "closet"} />
+          </View>
         </View>
       </View>
       <Field
@@ -477,10 +532,11 @@ export function OutfitStudio(
       {mode() === "canvas" ? (
         <>
           <View
-            class="relative h-96 w-full overflow-hidden rounded-[18px] border-2 border-[#1a1d1f] bg-[#faf9f4]"
+            class="relative min-h-[min(78vw,42rem)] w-full overflow-hidden rounded-[18px] border-2 border-[#1a1d1f] bg-[#faf9f4]"
+            data-paper-doll-canvas="true"
             style={
               {
-                minHeight: 384,
+                minHeight: 360,
                 maxHeight: 672,
                 touchAction: "none",
               } as unknown as Parameters<typeof View>[0]["style"]
@@ -504,6 +560,14 @@ export function OutfitStudio(
               >
                 <ItemImage item={piece.item} />
                 <Text class="truncate px-1 py-1 text-center text-xs">{piece.item.name}</Text>
+                {selectedKey() === piece.key ? (
+                  <InteractiveView
+                    class="absolute -bottom-2 -right-2 h-7 w-7 items-center justify-center rounded-full border-2 border-[#128a76] bg-white"
+                    onPointerDown={(event) => beginScaleDrag(piece.key, event)}
+                  >
+                    <Text class="text-[#128a76]">↘</Text>
+                  </InteractiveView>
+                ) : null}
               </InteractiveView>
             ))}
           </View>
