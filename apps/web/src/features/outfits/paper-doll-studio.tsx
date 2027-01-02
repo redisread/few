@@ -27,19 +27,12 @@ const canvasSize = 560;
 const minScale = 0.5;
 const maxScale = 2;
 const initialPositions = [
-  { x: 22, y: 18 },
-  { x: 50, y: 18 },
-  { x: 78, y: 18 },
-  { x: 30, y: 40 },
-  { x: 58, y: 40 },
-  { x: 82, y: 40 },
-  { x: 22, y: 64 },
-  { x: 50, y: 64 },
-  { x: 78, y: 64 },
-  { x: 30, y: 82 },
-  { x: 58, y: 82 },
-  { x: 82, y: 82 },
+  { x: 50, y: 24 },
+  { x: 50, y: 54 },
+  { x: 50, y: 80 },
 ] as const;
+const canvasMinOffset = 12;
+const canvasMaxOffset = 88;
 
 function normalizeLayers(layers: Layer[]) {
   return [...layers]
@@ -185,13 +178,19 @@ export function PaperDollStudio({
     if (!drag.current) return;
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
+    const insideCanvas =
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom;
+    if (drag.current.followPointer && !insideCanvas) return;
     const x = Math.max(
-      8,
-      Math.min(92, ((event.clientX - rect.left - drag.current.dx) / rect.width) * 100),
+      canvasMinOffset,
+      Math.min(canvasMaxOffset, ((event.clientX - rect.left - drag.current.dx) / rect.width) * 100),
     );
     const y = Math.max(
-      8,
-      Math.min(92, ((event.clientY - rect.top - drag.current.dy) / rect.height) * 100),
+      canvasMinOffset,
+      Math.min(canvasMaxOffset, ((event.clientY - rect.top - drag.current.dy) / rect.height) * 100),
     );
     updateLayer(drag.current.id, { x, y });
   }
@@ -370,7 +369,7 @@ export function PaperDollStudio({
                 </button>
               ))}
             {!layers.length ? (
-              <p className="paper-doll-canvas-empty">从右侧衣橱点击或拖动衣物到画布</p>
+              <p className="paper-doll-canvas-empty">点击衣橱中的衣物，或将其拖到这里</p>
             ) : null}
           </div>
           <div className="paper-doll-canvas-tools">

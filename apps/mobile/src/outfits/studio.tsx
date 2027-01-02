@@ -64,10 +64,15 @@ const InteractiveView = View as unknown as (props: InteractiveViewProps) => Retu
 
 const minScale = 0.65;
 const maxScale = 1.8;
-const minCanvasX = 9;
-const maxCanvasX = 91;
-const minCanvasY = 10;
-const maxCanvasY = 84;
+const minCanvasX = 12;
+const maxCanvasX = 88;
+const minCanvasY = 12;
+const maxCanvasY = 88;
+const initialPositions = [
+  { x: 50, y: 24 },
+  { x: 50, y: 54 },
+  { x: 50, y: 80 },
+] as const;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -100,12 +105,16 @@ function canvasPosition(point: Point, rect: Rect | null) {
 }
 
 function initialPosition(index: number) {
-  const column = index % 3;
-  const row = Math.floor(index / 3);
-  return {
-    x: 22 + column * 28 + (row % 2 ? 4 : 0),
-    y: 18 + (row % 4) * 21,
-  };
+  return initialPositions[index % initialPositions.length] ?? initialPositions[0];
+}
+
+function isInsideRect(point: Point, rect: Rect) {
+  return (
+    point.clientX >= rect.left &&
+    point.clientX <= rect.left + rect.width &&
+    point.clientY >= rect.top &&
+    point.clientY <= rect.top + rect.height
+  );
 }
 
 function containSize(sourceWidth: number, sourceHeight: number, boxSize: number) {
@@ -301,7 +310,7 @@ export function OutfitStudio(
     );
   }
 
-  function beginDrag(key: string, event: unknown) {
+  function beginDrag(key: string, event: unknown, followPointer = false) {
     if (!isWeb || busy()) return;
     const point = pointerPoint(event);
     if (!point) return;
@@ -315,8 +324,15 @@ export function OutfitStudio(
     const move = (nextEvent: Event) => {
       const next = pointerPoint(nextEvent);
       if (!next) return;
-      const width = rect?.width || 320;
-      const height = rect?.height || 420;
+      const currentRect = canvasRect() ?? rect;
+      if (followPointer) {
+        if (!currentRect || !isInsideRect(next, currentRect)) return;
+        const position = canvasPosition(next, currentRect);
+        updatePiece(key, (piece) => ({ ...piece, x: position.x, y: position.y }));
+        return;
+      }
+      const width = currentRect?.width || 320;
+      const height = currentRect?.height || 420;
       updatePiece(key, (piece) => ({
         ...piece,
         x: clamp(startX + ((next.clientX - point.clientX) / width) * 100, minCanvasX, maxCanvasX),
@@ -336,8 +352,9 @@ export function OutfitStudio(
   function beginPaletteDrag(item: Item, event: unknown) {
     if (busy()) return;
     const point = pointerPoint(event);
-    const piece = addItem(item, point ? canvasPosition(point, canvasRect()) : undefined);
-    if (point) beginDrag(piece.key, event);
+    const rect = canvasRect();
+    const piece = addItem(item, point && rect ? canvasPosition(point, rect) : undefined);
+    if (point) beginDrag(piece.key, event, true);
   }
 
   function beginScaleDrag(key: string, event: unknown) {
@@ -417,12 +434,26 @@ export function OutfitStudio(
   }
 
   function shuffle() {
-    const next = canvasItems().map((piece) => {
+    const current = canvasItems();
+    if (!current.length) {
+      const picked = (["top", "bottom", "shoes"] as Category[])
+        .map((category, index) => {
+          const options = itemsByCategory(category);
+          const item = options[Math.floor(Math.random() * options.length)];
+          return item ? toStudioItem(item, index) : null;
+        })
+        .filter((piece): piece is StudioItem => piece !== null);
+      canvasItems.set(picked.map((piece, index) => ({ ...piece, z: index })));
+      selectedKey.set(picked[0]?.key ?? null);
+      return;
+    }
+
+    const next = current.map((piece) => {
       const choices = itemsByCategory(piece.item.category).filter(
         (item) => item.id !== piece.item.id,
       );
       const item = choices[Math.floor(Math.random() * choices.length)] ?? piece.item;
-      const position = initialPosition(Math.floor(Math.random() * 16));
+      const position = initialPosition(Math.floor(Math.random() * initialPositions.length));
       return {
         ...piece,
         item,
@@ -532,22 +563,24 @@ export function OutfitStudio(
       {mode() === "canvas" ? (
         <>
           <View
-            class="relative min-h-[min(78vw,42rem)] w-full overflow-hidden rounded-[18px] border-2 border-[#1a1d1f] bg-[#faf9f4]"
+            class="relative h-[300px] min-h-[280px] w-full overflow-hidden rounded-[18px] border-2 border-[#1a1d1f] bg-[#faf9f4]"
             data-paper-doll-canvas="true"
             style={
               {
-                minHeight: 360,
-                maxHeight: 672,
+                height: 300,
+                minHeight: 280,
                 touchAction: "none",
               } as unknown as Parameters<typeof View>[0]["style"]
             }
           >
             <Text class="absolute left-3 top-3 text-xs text-[#687179]">
-              {canvasItems().length ? `${canvasItems().length} 件单品` : "把衣物放到这里"}
+              {canvasItems().length
+                ? `${canvasItems().length} 件单品`
+                : "点击衣橱中的衣物，或将其拖到这里"}
             </Text>
             {orderedItems().map((piece) => (
               <InteractiveView
-                class={`absolute w-28 overflow-hidden rounded-2xl border-2 bg-white p-1 ${selectedKey() === piece.key ? "border-[#128a76] shadow-lg" : "border-transparent"}`}
+                class={`absolute w-[120px] overflow-hidden rounded-2xl border-2 bg-white p-1 ${selectedKey() === piece.key ? "border-[#128a76] shadow-lg" : "border-transparent"}`}
                 style={{
                   left: `${piece.x}%`,
                   top: `${piece.y}%`,
