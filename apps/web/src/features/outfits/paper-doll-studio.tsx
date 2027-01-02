@@ -86,9 +86,26 @@ export function PaperDollStudio({
   const scaleDrag = useRef<ScaleState | null>(null);
   useEffect(() => setName(outfit?.name ?? ""), [outfit?.name]);
   useEffect(() => {
-    void api<{ items: Item[] }>("/items?limit=60")
-      .then(({ items: loaded }) => {
-        setItems(loaded);
+    const controller = new AbortController();
+    let active = true;
+    async function loadItems() {
+      try {
+        const loaded: Item[] = [];
+        let cursor: string | null = null;
+        do {
+          const query = new URLSearchParams({ limit: "60" });
+          if (cursor) query.set("cursor", cursor);
+          const page = await api<{ items: Item[]; nextCursor: string | null }>(`/items?${query}`, {
+            signal: controller.signal,
+          });
+          loaded.push(...page.items);
+          cursor = page.nextCursor;
+        } while (cursor && active);
+        if (!active) return;
+        const byId = new Map(loaded.map((item) => [item.id, item]));
+        for (const item of outfit?.items ?? []) byId.set(item.id, item);
+        const merged = [...byId.values()];
+        setItems(merged);
         const existing = (outfit?.items ?? []).map((item, index) => {
           const position = initialPositions[index % initialPositions.length] ?? initialPositions[0];
           return {
@@ -104,8 +121,16 @@ export function PaperDollStudio({
         });
         setLayers(existing);
         setSelectedId(existing[0]?.id ?? null);
-      })
-      .catch((cause) => setError(cause instanceof Error ? cause.message : "读取衣橱失败"));
+      } catch (cause) {
+        if (cause instanceof DOMException && cause.name === "AbortError") return;
+        if (active) setError(cause instanceof Error ? cause.message : "读取衣橱失败");
+      }
+    }
+    void loadItems();
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [outfit]);
   const visibleItems = useMemo(
     () => (category === "all" ? items : items.filter((item) => item.category === category)),
