@@ -82,6 +82,38 @@ it("创建完整穿搭、独立收藏与复制，状态先筛选再分页，清�
   const invalidCopy = await copyOutfit(env.DB, userId, outfit.id, 7);
   expect((await getOutfit(env.DB, userId, invalidCopy.id))?.status).toBe("invalid");
 });
+it("自由拼贴保存保留全部衣物部位与原始顺序", async () => {
+  const userId = await owner();
+  let revision = 0;
+  const ids: string[] = [];
+  for (const typeId of [
+    "top_shirt",
+    "bottom_trousers",
+    "onepiece_dress",
+    "shoes_sneakers",
+    "underwear_socks",
+    "accessory_bag",
+  ]) {
+    const item = await createItem(
+      env.DB,
+      userId,
+      revision,
+      itemInputSchema.parse({ name: typeId, typeId }),
+    );
+    ids.push(item.id);
+    revision = item.revision;
+  }
+
+  const saved = await saveOutfit(
+    env.DB,
+    userId,
+    revision,
+    outfitInputSchema.parse({ name: "自由拼贴", itemIds: ids }),
+  );
+
+  expect((await getOutfit(env.DB, userId, saved.id))?.items.map(({ id }) => id)).toEqual(ids);
+});
+
 it("超量上装和跨用户选衣不能写入，不消耗版本", async () => {
   const userId = await owner();
   const ids: string[] = [];

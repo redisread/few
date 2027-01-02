@@ -1633,8 +1633,8 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
-  padding: 20px;
+  overflow: visible;
+  padding: clamp(12px, 2vw, 20px);
 }
 .paper-doll-studio-head {
   display: flex;
@@ -1643,6 +1643,7 @@
   justify-content: space-between;
   gap: 16px;
   padding-right: 48px;
+  flex-wrap: wrap;
 }
 .paper-doll-studio-head > div {
   min-width: 0;
@@ -1792,7 +1793,182 @@
     height: 88px;
   }
 }
-
+.paper-doll-canvas-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+.paper-doll-canvas-column {
+  min-width: 0;
+}
+.paper-doll-free-canvas {
+  position: relative;
+  width: 100%;
+  height: 320px;
+  min-height: 320px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  background: var(--card);
+  touch-action: none;
+  box-shadow: 0 12px 26px rgb(0 0 0 / 0.08);
+}
+.paper-doll-canvas-empty {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(90%, 320px);
+  color: var(--muted-foreground);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.paper-doll-canvas-item {
+  position: absolute;
+  width: 148px;
+  height: 148px;
+  display: grid;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: transparent;
+  touch-action: none;
+  cursor: grab;
+  transform-origin: center;
+}
+.paper-doll-canvas-item:active {
+  cursor: grabbing;
+}
+.paper-doll-canvas-item.is-selected {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.paper-doll-scale-handle {
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  z-index: 2;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 2px solid var(--primary);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--primary);
+  cursor: nwse-resize;
+  font-size: 16px;
+  line-height: 1;
+  pointer-events: auto;
+  touch-action: none;
+}
+.paper-doll-canvas-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.14));
+}
+.paper-doll-canvas-tools {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+}
+.paper-doll-canvas-tools strong {
+  max-width: 100%;
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.paper-doll-canvas-closet {
+  max-height: clamp(340px, 52vh, 460px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  padding: 10px;
+}
+.paper-doll-category-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 10px;
+}
+.paper-doll-category-tabs button {
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  padding: 7px 10px;
+  color: var(--foreground);
+}
+.paper-doll-category-tabs button.is-selected {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+.paper-doll-item-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.paper-doll-item-grid button {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 6px;
+  text-align: left;
+}
+.paper-doll-item-grid button.is-selected {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+.paper-doll-item-grid img {
+  width: 100%;
+  height: 108px;
+  object-fit: contain;
+}
+.paper-doll-item-grid span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.paper-doll-item-placeholder {
+  display: grid;
+  height: 108px;
+  place-items: center;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.paper-doll-closet-empty {
+  grid-column: 1 / -1;
+  margin: 12px 4px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.paper-doll-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 767px) {
+  .paper-doll-canvas-layout {
+    grid-template-columns: 1fr;
+  }
+  .paper-doll-free-canvas {
+    height: 300px;
+    min-height: 280px;
+  }
+  .paper-doll-canvas-item {
+    width: 104px;
+    height: 104px;
+  }
+}
 .type-picker-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
